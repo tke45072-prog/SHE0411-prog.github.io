@@ -248,7 +248,7 @@ function netease(q){const ac=new AbortController();setTimeout(()=>ac.abort(),400
 $('q').addEventListener('input',e=>{clearTimeout(tm);const v=e.target.value.trim();if(!v){$('res').innerHTML='';return}tm=setTimeout(()=>search(v),300)});
 async function search(v){const my=++seq;$('spin').classList.add('on');
   const [n0,a,b,c]=await Promise.all([netease(v),deezer(v),apple(v,'us'),apple(v,'tw')]);if(my!==seq)return;$('spin').classList.remove('on');
-  const seen=new Set(),out=[];[...n0,...a,...b,...c].forEach(o=>{if(!o.art||!o.s)return;const k=(o.s+'|'+o.a).toLowerCase();if(seen.has(k))return;seen.add(k);out.push(o)});
+  const seen=new Set(),out=[];[...n0,...a,...b,...c].forEach(o=>{if(!o.art||!o.s||!o.n)return;const k=(o.s+'|'+o.a).toLowerCase();if(seen.has(k))return;seen.add(k);out.push(o)});
   const R=$('res');R.innerHTML='';
   if(!out.length){R.innerHTML='<div class="hint" style="grid-column:1/-1">没搜到这首，点上面「自己填一张」。</div>';return}
   out.slice(0,18).forEach((o,k)=>{const d=document.createElement('div');d.className='it';d.style.animationDelay=k*40+'ms';d._o=o;
