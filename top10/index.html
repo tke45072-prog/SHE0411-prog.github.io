@@ -33,6 +33,7 @@
 .slot.land .sp{animation:land .45s cubic-bezier(.34,1.56,.64,1)}
 @keyframes land{0%{transform:translateY(-18px) scale(1.06)}60%{transform:translateY(3px) scaleY(.96)}100%{transform:none}}
 /* reveal */
+.btn.ready{animation:pulse 1.6s ease-in-out infinite}@keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(30,40,48,.35)}50%{box-shadow:0 0 0 8px rgba(30,40,48,0)}}
 .rv{position:absolute;inset:0;pointer-events:none;z-index:15;overflow:hidden;border-radius:inherit}
 .rv .bg{position:absolute;inset:-12%;background:center/cover;filter:blur(30px) saturate(1.5) brightness(.85);transform:scale(1.15);opacity:0}
 .rv .frost{position:absolute;inset:0;background:linear-gradient(180deg,rgba(255,255,255,.08),rgba(0,0,0,.28));opacity:0}
@@ -242,7 +243,7 @@ function add(item,fromEl){
     {transform:`translate(${tx}px,${ty+tr.height*.2}px) scale(${sx},${sy*.5}) rotateY(88deg)`,opacity:.6}
   ],{duration:720,easing:'cubic-bezier(.45,0,.2,1)'}).onfinish=()=>{f.remove();done();haptic()}}
 function celebrate(){const sps=[...document.querySelectorAll('#shelf .sp')];sps.forEach((s,i)=>setTimeout(()=>{s.classList.remove('wave');void s.offsetWidth;s.classList.add('wave')},i*70));
-  setTimeout(()=>{toast('10 张齐了');if(!playing)$('play').click()},sps.length*70+700)}
+  setTimeout(()=>{toast('10 张齐了，点「播放动画」看看');$('play').classList.add('ready')},sps.length*70+700)}
 
 /* ---------- open cd ---------- */
 let openIdx=-1;
@@ -299,8 +300,8 @@ function camTo(r,s,dur){const st=$('stage').getBoundingClientRect();const cx=st.
   const a=cam.animate([{transform:from},{transform:to}],{duration:dur,easing:E,fill:'forwards'});anims.push(a);a.onfinish=()=>{cam.style.transform=to}}
 let bgFlip=0;
 function setBg(url){const on=$(bgFlip?'bgA':'bgB'),off=$(bgFlip?'bgB':'bgA');bgFlip^=1;on.style.backgroundImage=`url('${url}')`;
-  anims.push(on.animate([{opacity:+getComputedStyle(on).opacity},{opacity:1}],{duration:700,easing:'ease',fill:'forwards'}));
-  anims.push(off.animate([{opacity:+getComputedStyle(off).opacity},{opacity:0}],{duration:700,easing:'ease',fill:'forwards'}));
+  anims.push(on.animate([{opacity:+getComputedStyle(on).opacity},{opacity:1}],{duration:1100,easing:'ease',fill:'forwards'}));
+  anims.push(off.animate([{opacity:+getComputedStyle(off).opacity},{opacity:0}],{duration:1100,easing:'ease',fill:'forwards'}));
   anims.push($('frost').animate([{opacity:+getComputedStyle($('frost')).opacity},{opacity:1}],{duration:500,fill:'forwards'}))}
 function clearBg(){['bgA','bgB','frost'].forEach(id=>{const e=$(id);anims.push(e.animate([{opacity:+getComputedStyle(e).opacity},{opacity:0}],{duration:600,fill:'forwards'}))})}
 function reveal(it,rank,hold,big){
@@ -321,19 +322,19 @@ function runShow(){
   t+=n*60+700;
   // 2. countdown n..2 : camera glides to spine, spine pulls up, cover pops
   for(let k=n-1;k>=1;k--){const rank=k+1;
-    later(t,()=>{const s=sps()[k];if(!s)return;const r=s.getBoundingClientRect();camTo(r,1.35,450);
-      anims.push(s.firstChild.animate([{transform:'none'},{transform:'translateY(-30px)'},{transform:'translateY(-30px)'},{transform:'none'}],{duration:1300,easing:SP}));
-      later(250,()=>reveal(its[k],rank,1150,false))});
-    t+=1300}
+    later(t,()=>{const s=sps()[k];if(!s)return;const r=s.getBoundingClientRect();camTo(r,1.35,700);
+      anims.push(s.firstChild.animate([{transform:'none'},{transform:'translateY(-30px)'},{transform:'translateY(-30px)'},{transform:'none'}],{duration:2600,easing:SP}));
+      later(300,()=>reveal(its[k],rank,2400,false))});
+    t+=2600}
   // 3. #1 big moment
-  later(t,()=>{camTo(null,1,500);anims.push($('cam').animate([{opacity:1},{opacity:.12}],{duration:400,fill:'forwards'}));later(250,()=>reveal(its[0],1,2600,true))});
-  t+=2900;
+  later(t,()=>{camTo(null,1,500);anims.push($('cam').animate([{opacity:1},{opacity:.12}],{duration:400,fill:'forwards'}));later(300,()=>reveal(its[0],1,4600,true))});
+  t+=5000;
   // 4. outro: shelf back, wave
   later(t,()=>{clearBg();anims.push($('cam').animate([{opacity:.12},{opacity:1}],{duration:400,fill:'forwards'}));
     sps().forEach((s,i)=>later(i*70,()=>{s.firstChild.classList.remove('wave');void s.firstChild.offsetWidth;s.firstChild.classList.add('wave')}))});
   t+=n*70+1600;
   later(t,()=>{if(playing){anims.forEach(a=>a.cancel());anims=[];$('cam').style.transform='';runShow()}})}
-$('play').onclick=()=>{if(playing)return stopPlay();if(S.items.length<3){toast('至少放 3 张再播放');return}closeCD();
+$('play').onclick=()=>{$('play').classList.remove('ready');if(playing)return stopPlay();if(S.items.length<3){toast('至少放 3 张再播放');return}closeCD();
   playing=true;$('play').textContent='停止';runShow()};
 
 function boot(st){if(st&&Array.isArray(st.items))S=st;S.items.forEach((x,i)=>{if(!x.k)x.k='b'+i});$('ttl').innerHTML=S.title||DEF.title;render()}
