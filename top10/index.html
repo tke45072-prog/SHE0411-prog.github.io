@@ -1,6 +1,7 @@
 <!doctype html><html lang="zh-CN" data-theme="light"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>My Top 10 albums</title>
 <style>:root{--hatch-widget-surface:#fff;--hatch-widget-surface-muted:#eee;--hatch-widget-text:#111;--hatch-widget-muted:#777;--hatch-widget-border:#ddd;--hatch-widget-accent:#1E2830;--hatch-widget-on-accent:#fff;--hatch-widget-focus:#1E2830;--hatch-widget-shadow:rgba(0,0,0,.12)}body{margin:0;padding:12px;background:#fafafa}</style>
-<script>window.hatchWidget={getState:d=>{try{const v=localStorage.getItem('t10');return v?JSON.parse(v):d}catch(e){return d}},setState:s=>{try{localStorage.setItem('t10',JSON.stringify(s))}catch(e){}}};</script>
+<script>
+window.hatchWidget={getState:d=>{try{const v=localStorage.getItem('t10');return v?JSON.parse(v):d}catch(e){return d}},setState:s=>{try{localStorage.setItem('t10',JSON.stringify(s))}catch(e){}}};</script>
 </head><body>
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
@@ -124,7 +125,7 @@
       <div class="meta"><div class="nm" id="onm"></div><div class="al" id="oal"></div><button class="rm" id="orm">移出榜单</button></div>
     </div>
   </div>
-  <div class="bar"><button class="btn pri" id="play">播放动画</button><button class="btn" id="clear">清空</button></div>
+  <div class="bar"><button class="btn pri" id="play">播放动画</button><button class="btn" id="mute">声音 开</button><button class="btn" id="clear">清空</button></div>
   <div class="srch"><input id="q" placeholder="搜歌名或歌手，比如 退潮、Taco" autocomplete="off"><div class="spin" id="spin"></div></div>
   <div class="hint">搜歌，点一下就把它的专辑封面放上去，先点的排前面，位置不能换 · 手指在书脊上滑过会一根根顶起来，点一下抽出唱片。搜不到？<span class="up" id="upBtn">自己填一张</span></div>
   <div class="sheet" id="sheet"><input type="text" id="mn" placeholder="专辑名"><input type="text" id="ma" placeholder="歌手"><div style="display:flex;gap:8px"><label class="btn" style="display:flex;align-items:center;justify-content:center">选封面<input type="file" accept="image/*" id="file" hidden></label><button class="btn pri" id="madd">加进榜单</button></div></div>
@@ -141,6 +142,22 @@ const DEF={title:'My <b>Top 10</b> albums of 2026',items:[
 {k:'d4',a:'Tyler, The Creator',n:'CHROMAKOPIA',art:A+'Music221/v4/b6/ef/ee/b6efeefa-fc99-37d1-ad21-0d769b2a4958/196872796971.jpg/600x600bb.jpg'}]};
 let S=JSON.parse(JSON.stringify(DEF));
 const $=id=>document.getElementById(id);
+const AU=new Audio();AU.preload='auto';AU.crossOrigin='anonymous';let auUnlocked=false,fadeT=null,auTok=0;
+const MUTE_KEY='t10mute';let muted=false;try{muted=localStorage.getItem(MUTE_KEY)==='1'}catch(e){}
+function unlockAudio(){if(auUnlocked)return;auUnlocked=true;try{AU.src='data:audio/wav;base64,UklGRrQBAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YZABAACAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICA';AU.play().catch(()=>{})}catch(e){}}
+function fadeTo(v,ms,cb){clearInterval(fadeT);const st=AU.volume,t0=performance.now();fadeT=setInterval(()=>{const k=Math.min(1,(performance.now()-t0)/ms);AU.volume=Math.max(0,Math.min(1,st+(v-st)*k));if(k>=1){clearInterval(fadeT);cb&&cb()}},30)}
+const pvCache={};
+function findPreview(it){if(it.p)return Promise.resolve(it.p);const key=it.a+'|'+it.n;if(pvCache[key]!==undefined)return Promise.resolve(pvCache[key]);
+  const q=(it.s?it.s+' ':'')+it.a+' '+it.n;
+  return Promise.all([deezer(it.a+' '+it.n),apple(it.a+' '+it.n,'us'),apple(it.a+' '+it.n,'tw')]).then(([a,b,c])=>{const all=[...a,...b,...c].filter(r=>r.p);
+    const low=x=>(x||'').toLowerCase();const hit=all.find(r=>low(r.n)===low(it.n)&&low(r.a).includes(low(it.a).split(/[ ,/]/)[0]))||all.find(r=>low(r.a).includes(low(it.a).split(/[ ,/]/)[0]))||null;
+    const u=hit?hit.p:'';pvCache[key]=u;it.p=u;save();return u}).catch(()=>'')}
+function playItem(it,startAt){const tok=++auTok;if(muted||!it)return;
+  findPreview(it).then(u=>{if(tok!==auTok||!u)return;const go=()=>{AU.src=u;AU.currentTime=0;AU.volume=0;
+      const st=()=>{if(startAt)try{AU.currentTime=startAt}catch(e){}};AU.onloadedmetadata=st;
+      AU.play().then(()=>fadeTo(.9,700)).catch(()=>{})};
+    if(!AU.paused&&AU.volume>0)fadeTo(0,450,()=>{if(tok===auTok)go()});else go()})}
+function stopAudio(ms){++auTok;if(AU.paused)return;fadeTo(0,ms||600,()=>AU.pause())}
 const save=()=>{try{window.hatchWidget&&window.hatchWidget.setState(JSON.parse(JSON.stringify(S)))}catch(e){}};
 const toast=t=>{const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),1600)};
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -251,7 +268,7 @@ function celebrate(){const sps=[...document.querySelectorAll('#shelf .sp')];sps.
 
 /* ---------- open cd ---------- */
 let openIdx=-1;
-function openCD(i){const it=S.items[i];if(!it)return;openIdx=i;
+function openCD(i){const it=S.items[i];if(!it)return;openIdx=i;unlockAudio();playItem(it,0);
   $('case').style.backgroundImage=`url('${it.art}')`;$('discart').style.backgroundImage=`url('${it.art}')`;$('onm').textContent=it.a;$('oal').textContent=it.n;
   const o=$('open');o.classList.remove('play','cd');
   const slot=document.querySelectorAll('#shelf .slot[data-k]')[i],sp=slot&&slot.firstChild;const cs=$('case');
@@ -273,17 +290,17 @@ function openCD(i){const it=S.items[i];if(!it)return;openIdx=i;
       setTimeout(()=>{if(o.classList.contains('on'))o.classList.add('play')},900)};
     pull.cancel();sp.style.transform='translateY(-34%)'},420)}
 $('open').addEventListener('click',e=>{if(e.target.id==='orm')return;closeCD()});
-function closeCD(){$('open').classList.remove('on','play','cd');document.querySelectorAll('#shelf .sp').forEach(sp=>{if(sp.style.opacity==='0'||sp.style.transform.includes('-34%')){sp.style.transition='transform .7s cubic-bezier(.22,1,.36,1),opacity .4s';sp.style.opacity='';sp.style.transform=''}});openIdx=-1}
+function closeCD(){stopAudio(500);$('open').classList.remove('on','play','cd');document.querySelectorAll('#shelf .sp').forEach(sp=>{if(sp.style.opacity==='0'||sp.style.transform.includes('-34%')){sp.style.transition='transform .7s cubic-bezier(.22,1,.36,1),opacity .4s';sp.style.opacity='';sp.style.transform=''}});openIdx=-1}
 $('orm').onclick=e=>{e.stopPropagation();const i=openIdx;closeCD();setTimeout(()=>{const sl=document.querySelectorAll('#shelf .slot[data-k]')[i];
   if(sl){sl.animate([{transform:'none',opacity:1},{transform:'translateY(-40px) scale(.8)',opacity:0}],{duration:300,easing:'ease-in'}).onfinish=()=>{S.items.splice(i,1);S.edit=false;render({flip:true});save()}}},250)};
 
 /* ---------- search: Deezer (jsonp) + Apple ---------- */
 let tm,seq=0,jp=0;
 function deezer(q){return new Promise(res=>{const cb='__dz'+(++jp);const s=document.createElement('script');let ok=false;
-  window[cb]=d=>{ok=true;res((d&&d.data||[]).filter(r=>r.album).map(r=>({s:r.title,a:r.artist&&r.artist.name||'',n:r.album.title,art:r.album.cover_xl||r.album.cover_big,y:''})));cleanup()};
+  window[cb]=d=>{ok=true;res((d&&d.data||[]).filter(r=>r.album).map(r=>({s:r.title,a:r.artist&&r.artist.name||'',n:r.album.title,art:r.album.cover_xl||r.album.cover_big,y:'',p:r.preview||''})));cleanup()};
   const cleanup=()=>{delete window[cb];s.remove()};s.onerror=()=>{res([]);cleanup()};setTimeout(()=>{if(!ok){res([]);cleanup()}},5000);
   s.src=`https://api.deezer.com/search/track?q=${encodeURIComponent(q)}&limit=20&output=jsonp&callback=${cb}`;document.head.appendChild(s)})}
-function apple(q,c){return fetch(`https://itunes.apple.com/search?term=${encodeURIComponent(q)}&entity=song&limit=15&country=${c}`).then(r=>r.json()).then(d=>(d.results||[]).map(r=>({s:r.trackName,a:r.artistName,n:(r.collectionName||'').replace(/ - (Single|EP)$/,''),art:(r.artworkUrl100||'').replace('100x100bb','600x600bb'),y:(r.releaseDate||'').slice(0,4)}))).catch(()=>[])}
+function apple(q,c){return fetch(`https://itunes.apple.com/search?term=${encodeURIComponent(q)}&entity=song&limit=15&country=${c}`).then(r=>r.json()).then(d=>(d.results||[]).map(r=>({s:r.trackName,a:r.artistName,n:(r.collectionName||'').replace(/ - (Single|EP)$/,''),art:(r.artworkUrl100||'').replace('100x100bb','600x600bb'),y:(r.releaseDate||'').slice(0,4),p:r.previewUrl||''}))).catch(()=>[])}
 function netease(q){const ac=new AbortController();setTimeout(()=>ac.abort(),4000);
   return fetch(`https://music.163.com/api/cloudsearch/pc?type=1&limit=15&s=${encodeURIComponent(q)}`,{signal:ac.signal}).then(r=>r.json()).then(d=>((d.result||{}).songs||[]).map(r=>({s:r.name,a:(r.ar||[]).map(x=>x.name).join(' / '),n:r.al.name,art:(r.al.picUrl||'').replace('http://','https://')+'?param=600y600',y:''}))).catch(()=>[])}
 $('q').addEventListener('input',e=>{clearTimeout(tm);const v=e.target.value.trim();if(!v){$('res').innerHTML='';return}tm=setTimeout(()=>search(v),300)});
@@ -295,7 +312,7 @@ async function search(v){const my=++seq;$('spin').classList.add('on');
   out.slice(0,18).forEach((o,k)=>{const d=document.createElement('div');d.className='it';d.style.animationDelay=k*40+'ms';d._o=o;
     d.innerHTML=`<div class="cv" style="background-image:url('${o.art}')"></div><p><b>${esc(o.s)}</b></p><span>${esc(o.a)} ·《${esc(o.n)}》</span>`;
     d.addEventListener('pointerdown',()=>d.classList.add('down'));['pointerup','pointerleave','pointercancel'].forEach(ev=>d.addEventListener(ev,()=>d.classList.remove('down')));
-    d.onclick=()=>add({a:o.a,n:o.n,art:o.art},d.querySelector('.cv'));R.appendChild(d)});markUsed()}
+    d.onclick=()=>{unlockAudio();add({a:o.a,n:o.n,art:o.art,s:o.s,p:o.p||''},d.querySelector('.cv'))};R.appendChild(d)});markUsed()}
 function markUsed(){const ks=new Set(S.items.map(keyOf));document.querySelectorAll('#res .it').forEach(d=>d.classList.toggle('used',ks.has(keyOf(d._o))))}
 
 /* ---------- manual ---------- */
@@ -313,7 +330,7 @@ $('clear').onclick=()=>{if(playing)stopPlay();const sps=[...document.querySelect
 /* ---------- playback: every album gets its moment ---------- */
 let playing=false,anims=[],timers=[];
 const E='cubic-bezier(.65,0,.35,1)',SP='cubic-bezier(.2,.9,.25,1)';
-function stopPlay(){anims.forEach(a=>a.cancel());anims=[];timers.forEach(clearTimeout);timers=[];playing=false;$('play').textContent='播放动画';
+function stopPlay(){stopAudio(700);anims.forEach(a=>a.cancel());anims=[];timers.forEach(clearTimeout);timers=[];playing=false;$('play').textContent='播放动画';
   $('cam').style.transform='';document.querySelectorAll('#shelf .sp').forEach(s=>{s.style.transform='';s.style.opacity=''})}
 const later=(ms,f)=>timers.push(setTimeout(f,ms));
 function camTo(r,s,dur){const st=$('stage').getBoundingClientRect();const cx=st.left+st.width/2,cy=st.top+st.height/2;
@@ -336,7 +353,7 @@ function reveal(it,rank,hold,big){
     {opacity:1,transform:'translate(-50%,-50%) scale(1.03)',offset:.82},
     {opacity:0,transform:'translate(-50%,-62%) scale(.92)'}],{duration:hold,easing:'linear',fill:'forwards'}));
   anims.push($('rvk').animate([{transform:'translateY(20px)',opacity:0},{transform:'none',opacity:1,offset:.3,easing:SP},{transform:'none',opacity:1}],{duration:hold,fill:'forwards'}))}
-function runShow(){
+function runShow(){S.items.forEach(findPreview);
   const its=S.items.slice();const n=its.length;let t=0;
   const sps=()=>[...document.querySelectorAll('#shelf .slot[data-k]')];
   // 1. intro: whole shelf, spines rise one by one
@@ -344,24 +361,28 @@ function runShow(){
   t+=n*60+700;
   // 2. countdown n..2 : camera glides to spine, spine pulls up, cover pops
   for(let k=n-1;k>=1;k--){const rank=k+1;
-    later(t,()=>{const s=sps()[k];if(!s)return;const r=s.getBoundingClientRect();camTo(r,1.35,1100);
+    later(t,()=>{const s=sps()[k];if(!s)return;playItem(its[k],8);const r=s.getBoundingClientRect();camTo(r,1.35,1100);
       anims.push(s.firstChild.animate([{transform:'none'},{transform:'translateY(-30px)'},{transform:'translateY(-30px)'},{transform:'none'}],{duration:4200,easing:'cubic-bezier(.22,1,.36,1)'}));
       later(450,()=>reveal(its[k],rank,3800,false))});
     t+=4200}
   // 3. #1 big moment
-  later(t,()=>{camTo(null,1,1000);anims.push($('cam').animate([{opacity:1},{opacity:.12}],{duration:400,fill:'forwards'}));later(600,()=>reveal(its[0],1,7000,true))});
+  later(t,()=>{camTo(null,1,1000);anims.push($('cam').animate([{opacity:1},{opacity:.12}],{duration:400,fill:'forwards'}));later(600,()=>reveal(its[0],1,7000,true));playItem(its[0],8)});
   t+=7700;
   // 4. outro: shelf back, wave
-  later(t,()=>{clearBg();anims.push($('cam').animate([{opacity:.12},{opacity:1}],{duration:400,fill:'forwards'}));
+  later(t,()=>{clearBg();stopAudio(1200);anims.push($('cam').animate([{opacity:.12},{opacity:1}],{duration:400,fill:'forwards'}));
     sps().forEach((s,i)=>later(i*70,()=>{s.firstChild.classList.remove('wave');void s.firstChild.offsetWidth;s.firstChild.classList.add('wave')}))});
   t+=n*70+1600;
   later(t,()=>{if(playing){anims.forEach(a=>a.cancel());anims=[];$('cam').style.transform='';runShow()}})}
-$('play').onclick=()=>{$('play').classList.remove('ready');if(playing)return stopPlay();if(S.items.length<3){toast('至少放 3 张再播放');return}closeCD();
+$('play').onclick=()=>{unlockAudio();$('play').classList.remove('ready');if(playing)return stopPlay();if(S.items.length<3){toast('至少放 3 张再播放');return}closeCD();
   playing=true;$('play').textContent='停止';runShow()};
 
 function boot(st){if(st&&Array.isArray(st.items))S=st;S.items.forEach((x,i)=>{if(!x.k)x.k='b'+i});$('ttl').innerHTML=S.title||DEF.title;render()}
 if(window.hatchWidget&&window.hatchWidget.getState){Promise.resolve(window.hatchWidget.getState(JSON.parse(JSON.stringify(DEF)))).then(boot).catch(()=>boot())}else boot();
 window.addEventListener('hatch-widget-state',e=>{if(e.detail&&e.detail.state&&!playing&&!drag){S=e.detail.state;$('ttl').innerHTML=S.title;render()}});
+window.__t10={AU,get S(){return S}};
+function paintMute(){$('mute').textContent=muted?'声音 关':'声音 开'}paintMute();
+$('mute').onclick=()=>{unlockAudio();muted=!muted;try{localStorage.setItem(MUTE_KEY,muted?'1':'0')}catch(e){}paintMute();if(muted)stopAudio(300);else if(openIdx>=0)playItem(S.items[openIdx],0)};
 })();
+
 </script>
 </body></html>
