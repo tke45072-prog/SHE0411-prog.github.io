@@ -143,9 +143,9 @@ window.hatchWidget={getState:d=>{try{const v=localStorage.getItem('t10v2');retur
 .sp .clip.t{top:-1px;border-radius:3px 3px 1px 1px;border-bottom-color:rgba(0,0,0,.18)}
 .sp .clip.b{bottom:-1px;border-radius:1px 1px 3px 3px;border-top-color:rgba(0,0,0,.18)}
 .sp .clip::after{content:"";position:absolute;left:30%;right:30%;top:50%;height:2px;margin-top:-1px;border-radius:1px;background:rgba(255,255,255,.6);box-shadow:0 1px 0 rgba(0,0,0,.15)}
-.sp .ic{position:absolute;left:50%;bottom:50px;width:22px;height:22px;margin-left:-11px;z-index:1;display:flex;flex-direction:column;align-items:center;gap:3px;pointer-events:none}
-.sp .ic img{width:22px;height:22px;object-fit:contain;filter:drop-shadow(0 0 1.5px rgba(255,255,255,.75)) drop-shadow(0 1px 2px rgba(0,0,0,.45))}
-.sp .ic.two{bottom:50px;height:47px}
+.sp .ic{position:absolute;left:50%;bottom:48px;width:28px;margin-left:-14px;z-index:1;display:flex;flex-direction:column;align-items:center;gap:3px;pointer-events:none}
+.sp .ic img{width:28px;height:28px;padding:4px;box-sizing:border-box;object-fit:contain;border-radius:50%;background:radial-gradient(circle at 35% 30%,#2a2a2a,#050505 70%);box-shadow:0 0 0 1px rgba(255,255,255,.55),0 2px 5px rgba(0,0,0,.5)}
+.sp .ic.two{bottom:48px}
 .sp .tx{font-size:clamp(13px,4.1vw,18px)!important}
 .sp .tx.s1{font-size:clamp(11px,3.4vw,15px)!important}
 .sp .tx.s2{font-size:clamp(14px,4.5vw,19.5px)!important}
@@ -169,9 +169,9 @@ window.hatchWidget={getState:d=>{try{const v=localStorage.getItem('t10v2');retur
     </div>
   </div>
   <div class="bar"><button class="btn pri" id="play">播放动画</button><button class="btn" id="mute">声音 开</button><button class="btn" id="clear">清空</button></div>
-  <div class="bar" style="margin-top:-6px"><button class="btn" id="grav">重力感应</button><button class="btn" id="dl">下载海报</button></div>
+  <div class="bar" style="margin-top:-6px"><button class="btn" id="grav">重力感应</button><button class="btn" id="dl">下载海报</button><button class="btn" id="upBtn">DIY</button></div>
   <div class="srch"><input id="q" placeholder="搜歌名或歌手，比如 退潮、Taco" autocomplete="off"><div class="spin" id="spin"></div></div>
-  <div class="hint">先点的排前面，位置不能换 · 手指滑过书脊会顶起来，点一下抽出唱片 · 搜不到？<span class="up" id="upBtn">自己填一张</span></div>
+  <div class="hint">先点的排前面，位置不能换 · 手指滑过书脊会顶起来，点一下抽出唱片 · 搜不到就点「DIY」自己做一张</div>
   <div class="sheet" id="sheet"><input type="text" id="mn" placeholder="专辑名"><input type="text" id="ma" placeholder="歌手"><div style="display:flex;gap:8px"><label class="btn" style="display:flex;align-items:center;justify-content:center">选封面<input type="file" accept="image/*" id="file" hidden></label><button class="btn pri" id="madd">加进榜单</button></div></div>
   <div class="res" id="res"></div>
 </div>
@@ -244,7 +244,7 @@ function render(opts={}){
   const STY=styleList();S.items.forEach((it,i)=>{const s=document.createElement('div');s.className='slot';s.dataset.k=it.k;s.dataset.i=i;
     if(opts.grow===it.k)s.classList.add('grow');
     s.innerHTML=`<div class="sp"><div class="th" style="background-image:url('${it.art}')"></div><div class="tx s${STY[i]}">${esc(it.a)}<i>${esc(it.n)}</i></div>${(()=>{const ic=iconsOf(it);return ic.length?`<div class="ic${ic.length>1?" two":""}">${ic.map(k=>`<img src="${ICONS[k]}" alt="">`).join("")}</div>`:""})()}<div class="no">${i+1}</div></div>`;
-    const sp=s.firstChild;sp.insertAdjacentHTML('afterbegin','<div class="scr"></div><div class="clip t"></div><div class="clip b"></div>');pickColor(it.art,c=>{sp.style.backgroundColor=c.bg;if(!sp.classList.contains('art'))sp.style.color=c.fg;requestAnimationFrame(()=>paintArt(sp,it.art,c))});
+    const sp=s.firstChild;sp.insertAdjacentHTML('afterbegin','<div class="scr"></div><div class="clip t"></div><div class="clip b"></div>');pickColor(it.art,c=>{sp.style.backgroundColor=c.bg;if(!sp.classList.contains('art'))sp.style.color=c.fg;if(!it.diy)requestAnimationFrame(()=>paintArt(sp,it.art,c))});
     s.insertAdjacentHTML('beforeend','<div class="sd l"></div><div class="sd r"></div>');if(!isLocked())bindSpine(s);sh.appendChild(s)});
   sh.classList.toggle('locked',isLocked());$('empty').classList.toggle('on',S.items.length===0);
   const ghosts=10-S.items.length;
@@ -380,7 +380,7 @@ async function search(v){const my=++seq;$('spin').classList.add('on');
   const [n0,a,b,c]=await Promise.all([netease(v),deezer(v),apple(v,'us'),apple(v,'tw')]);if(my!==seq)return;$('spin').classList.remove('on');
   const seen=new Set(),out=[];[...n0,...a,...b,...c].forEach(o=>{if(!o.art||!o.s||!o.n)return;const k=(o.s+'|'+o.a).toLowerCase();if(seen.has(k))return;seen.add(k);out.push(o)});
   const R=$('res');R.innerHTML='';
-  if(!out.length){R.innerHTML='<div class="hint" style="grid-column:1/-1">没搜到这首，点上面「自己填一张」。</div>';return}
+  if(!out.length){R.innerHTML='<div class="hint" style="grid-column:1/-1">没搜到这首，点上面「DIY」自己做一张。</div>';return}
   out.slice(0,18).forEach((o,k)=>{const d=document.createElement('div');d.className='it';d.style.animationDelay=k*40+'ms';d._o=o;
     d.innerHTML=`<div class="cv" style="background-image:url('${o.art}')"></div><p><b>${esc(o.s)}</b></p><span>${esc(o.a)} ·《${esc(o.n)}》</span>`;
     d.addEventListener('pointerdown',()=>d.classList.add('down'));['pointerup','pointerleave','pointercancel'].forEach(ev=>d.addEventListener(ev,()=>d.classList.remove('down')));
@@ -392,7 +392,7 @@ let upArt='';
 $('upBtn').onclick=()=>$('sheet').classList.toggle('on');
 $('file').onchange=e=>{const f=e.target.files[0];if(!f)return;const fr=new FileReader();fr.onload=()=>{const im=new Image();im.onload=()=>{const c=document.createElement('canvas');c.width=c.height=300;const x=c.getContext('2d');const s=Math.min(im.width,im.height);x.drawImage(im,(im.width-s)/2,(im.height-s)/2,s,s,0,0,300,300);upArt=c.toDataURL('image/jpeg',.8);toast('封面选好了')};im.src=fr.result};fr.readAsDataURL(f);e.target.value=''};
 $('madd').onclick=()=>{const n=$('mn').value.trim();if(!n){toast('先填专辑名');return}if(!upArt){toast('选一张封面');return}
-  add({a:$('ma').value.trim(),n,art:upArt},$('madd'));$('mn').value='';$('ma').value='';upArt='';$('sheet').classList.remove('on')};
+  add({a:$('ma').value.trim(),n,art:upArt,diy:1},$('madd'));$('mn').value='';$('ma').value='';upArt='';$('sheet').classList.remove('on')};
 
 $('ttl').addEventListener('blur',()=>{S.title=$('ttl').innerHTML;save()});
 $('clear').onclick=()=>{if(playing)stopPlay();const sps=[...document.querySelectorAll('#shelf .slot[data-k]')];
@@ -514,7 +514,7 @@ async function makePoster(){const W=1080,H=1560,c=document.createElement('canvas
     s2.fillStyle='rgba(255,255,255,.55)';s2.fillRect(X+2+D*.5,DY*.5-0.6,sw-2,1.2);
     // front
     s2.save();rr(s2,X,0,sw,sh,5);s2.clip();s2.fillStyle=col.bg;s2.fillRect(X,0,sw,sh);
-    const fo=imgs[i]?(cf[it.art]||focusOf(imgs[i])):null;let FG=col.fg;
+    const fo=(imgs[i]&&!it.diy)?(cf[it.art]||focusOf(imgs[i])):null;let FG=col.fg;
     if(fo){const im=imgs[i],iw=im.naturalWidth,ih=im.naturalHeight,srcW=iw*(sw/sh)*(ih/iw)*(iw/ih);const sW=Math.min(iw,ih*sw/sh);let sx=fo.fx*iw-sW/2;sx=Math.max(0,Math.min(iw-sW,sx));s2.drawImage(im,sx,0,sW,ih,X,0,sw,sh);
       const lt=fo.lum>165;FG=lt?'#1E1B17':'#FAF7F0';const sg=s2.createLinearGradient(X,0,X+sw,0);const a1=lt?'rgba(255,255,255,.18)':'rgba(0,0,0,.22)',a2=lt?'rgba(255,255,255,.08)':'rgba(0,0,0,.08)';sg.addColorStop(0,a1);sg.addColorStop(.5,a2);sg.addColorStop(1,a1);s2.fillStyle=sg;s2.fillRect(X,0,sw,sh)}
     let gv=s2.createLinearGradient(0,0,0,sh);gv.addColorStop(0,'rgba(255,255,255,.12)');gv.addColorStop(.5,'rgba(255,255,255,0)');gv.addColorStop(1,'rgba(0,0,0,.16)');s2.fillStyle=gv;s2.fillRect(X,0,sw,sh);
@@ -525,10 +525,10 @@ async function makePoster(){const W=1080,H=1560,c=document.createElement('canvas
     const th=sw*.84;if(imgs[i]){s2.save();s2.shadowColor='rgba(0,0,0,.35)';s2.shadowBlur=6;s2.shadowOffsetY=2;s2.drawImage(imgs[i],X+(sw-th)/2,38,th,th);s2.restore();s2.strokeStyle='rgba(255,255,255,.25)';s2.lineWidth=1;s2.strokeRect(X+(sw-th)/2+.5,38+.5,th-1,th-1)}
     const st=STY[i],F=fontFor(st,Math.round(sw*.48)),up=t=>F[2]?t.toUpperCase():t;
     s2.fillStyle=FG;s2.save();s2.shadowColor=FG==='#1E1B17'?'rgba(255,255,255,.4)':'rgba(0,0,0,.45)';s2.shadowBlur=5;s2.shadowOffsetY=1;s2.translate(X+sw/2,38+th+22);s2.rotate(Math.PI/2);s2.textBaseline='middle';
-    const maxL=(sh-118-15-60-(iconsOf(it).length?iconsOf(it).length*66+10:0))-(38+th+22);const px=Math.round(sw*.48);
+    const maxL=(sh-118-15-60-(iconsOf(it).length?iconsOf(it).length*74+10:0))-(38+th+22);const px=Math.round(sw*.48);
     s2.font=F[0];let A=up(it.a||'');while(A.length>2&&spW(s2,A,F[3],px)>maxL){A=A.slice(0,-2)+'…'}const aw=spaced(s2,A,F[3],px,0,0);
     s2.globalAlpha=.78;s2.font=F[1];let nm=up(it.n||'');const room=maxL-aw-18;while(nm.length>2&&spW(s2,nm,F[3],px)>room){nm=nm.slice(0,-2)+'…'}if(room>30)spaced(s2,nm,F[3],px,aw+16,0);s2.restore();
-    s2.globalAlpha=.6;s2.fillStyle=FG;s2.strokeStyle=FG;s2.textAlign='center';{const ic=iconsOf(it);for(let q=0;q<ic.length;q++){const im=icImgs[ic[q]];if(!im)continue;const S2=58,yy=sh-150-S2-q*(S2+8)+14;const r=Math.min(S2/im.naturalWidth,S2/im.naturalHeight),dw=im.naturalWidth*r,dh=im.naturalHeight*r;s2.save();s2.globalAlpha=1;s2.shadowColor='rgba(255,255,255,.7)';s2.shadowBlur=4;s2.drawImage(im,X+sw/2-dw/2,yy+(S2-dh)/2,dw,dh);s2.shadowColor='rgba(0,0,0,.45)';s2.shadowBlur=5;s2.shadowOffsetY=2;s2.drawImage(im,X+sw/2-dw/2,yy+(S2-dh)/2,dw,dh);s2.restore()}}
+    s2.globalAlpha=.6;s2.fillStyle=FG;s2.strokeStyle=FG;s2.textAlign='center';{const ic=iconsOf(it);for(let q=0;q<ic.length;q++){const im=icImgs[ic[q]];if(!im)continue;const S2=66,yy=sh-150-S2-q*(S2+8)+14,cx=X+sw/2,cy=yy+S2/2;s2.save();s2.globalAlpha=1;s2.shadowColor='rgba(0,0,0,.5)';s2.shadowBlur=10;s2.shadowOffsetY=3;const bgr=s2.createRadialGradient(cx-8,cy-10,2,cx,cy,S2/2);bgr.addColorStop(0,'#2a2a2a');bgr.addColorStop(.7,'#050505');s2.fillStyle=bgr;s2.beginPath();s2.arc(cx,cy,S2/2,0,Math.PI*2);s2.fill();s2.shadowColor='transparent';s2.strokeStyle='rgba(255,255,255,.6)';s2.lineWidth=2;s2.stroke();const P=S2*.72,r=Math.min(P/im.naturalWidth,P/im.naturalHeight),dw=im.naturalWidth*r,dh=im.naturalHeight*r;s2.drawImage(im,cx-dw/2,cy-dh/2,dw,dh);s2.restore()}}
     s2.lineWidth=3;s2.beginPath();s2.arc(X+sw/2,sh-118,15,0,Math.PI*2);s2.stroke();s2.beginPath();s2.arc(X+sw/2,sh-118,4,0,Math.PI*2);s2.fill();
     s2.globalAlpha=.7;s2.font=`700 30px ${sans}`;s2.fillText(String(i+1),X+sw/2,sh-40);s2.textAlign='left';s2.globalAlpha=1;
     for(const top of [true,false]){const cy=top?0:sh-30;const cg=s2.createLinearGradient(X,0,X+sw,0);cg.addColorStop(0,'rgba(255,255,255,.62)');cg.addColorStop(.18,'rgba(255,255,255,.26)');cg.addColorStop(.5,'rgba(255,255,255,.1)');cg.addColorStop(.64,'rgba(255,255,255,.34)');cg.addColorStop(.8,'rgba(255,255,255,.12)');cg.addColorStop(1,'rgba(0,0,0,.14)');s2.fillStyle=cg;s2.fillRect(X,cy,sw,30);
