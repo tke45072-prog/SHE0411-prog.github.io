@@ -143,9 +143,9 @@ window.hatchWidget={getState:d=>{try{const v=localStorage.getItem('t10v2');retur
 .sp .clip.t{top:-1px;border-radius:3px 3px 1px 1px;border-bottom-color:rgba(0,0,0,.18)}
 .sp .clip.b{bottom:-1px;border-radius:1px 1px 3px 3px;border-top-color:rgba(0,0,0,.18)}
 .sp .clip::after{content:"";position:absolute;left:30%;right:30%;top:50%;height:2px;margin-top:-1px;border-radius:1px;background:rgba(255,255,255,.6);box-shadow:0 1px 0 rgba(0,0,0,.15)}
-.sp .ic{position:absolute;left:50%;bottom:48px;width:28px;margin-left:-14px;z-index:1;display:flex;flex-direction:column;align-items:center;gap:3px;pointer-events:none}
-.sp .ic img{width:28px;height:28px;padding:4px;box-sizing:border-box;object-fit:contain;border-radius:50%;background:radial-gradient(circle at 35% 30%,#2a2a2a,#050505 70%);box-shadow:0 0 0 1px rgba(255,255,255,.55),0 2px 5px rgba(0,0,0,.5)}
-.sp .ic.two{bottom:48px}
+.sp .ic{position:absolute;left:50%;bottom:50px;width:22px;height:22px;margin-left:-11px;z-index:1;display:flex;flex-direction:column;align-items:center;gap:3px;pointer-events:none}
+.sp .ic img{width:22px;height:22px;object-fit:contain;filter:drop-shadow(0 0 1.5px rgba(255,255,255,.75)) drop-shadow(0 1px 2px rgba(0,0,0,.45))}
+.sp .ic.two{bottom:50px;height:47px}
 .sp .tx{font-size:clamp(13px,4.1vw,18px)!important}
 .sp .tx.s1{font-size:clamp(11px,3.4vw,15px)!important}
 .sp .tx.s2{font-size:clamp(14px,4.5vw,19.5px)!important}
@@ -525,10 +525,10 @@ async function makePoster(){const W=1080,H=1560,c=document.createElement('canvas
     const th=sw*.84;if(imgs[i]){s2.save();s2.shadowColor='rgba(0,0,0,.35)';s2.shadowBlur=6;s2.shadowOffsetY=2;s2.drawImage(imgs[i],X+(sw-th)/2,38,th,th);s2.restore();s2.strokeStyle='rgba(255,255,255,.25)';s2.lineWidth=1;s2.strokeRect(X+(sw-th)/2+.5,38+.5,th-1,th-1)}
     const st=STY[i],F=fontFor(st,Math.round(sw*.48)),up=t=>F[2]?t.toUpperCase():t;
     s2.fillStyle=FG;s2.save();s2.shadowColor=FG==='#1E1B17'?'rgba(255,255,255,.4)':'rgba(0,0,0,.45)';s2.shadowBlur=5;s2.shadowOffsetY=1;s2.translate(X+sw/2,38+th+22);s2.rotate(Math.PI/2);s2.textBaseline='middle';
-    const maxL=(sh-118-15-60-(iconsOf(it).length?iconsOf(it).length*74+10:0))-(38+th+22);const px=Math.round(sw*.48);
+    const maxL=(sh-118-15-60-(iconsOf(it).length?iconsOf(it).length*66+10:0))-(38+th+22);const px=Math.round(sw*.48);
     s2.font=F[0];let A=up(it.a||'');while(A.length>2&&spW(s2,A,F[3],px)>maxL){A=A.slice(0,-2)+'…'}const aw=spaced(s2,A,F[3],px,0,0);
     s2.globalAlpha=.78;s2.font=F[1];let nm=up(it.n||'');const room=maxL-aw-18;while(nm.length>2&&spW(s2,nm,F[3],px)>room){nm=nm.slice(0,-2)+'…'}if(room>30)spaced(s2,nm,F[3],px,aw+16,0);s2.restore();
-    s2.globalAlpha=.6;s2.fillStyle=FG;s2.strokeStyle=FG;s2.textAlign='center';{const ic=iconsOf(it);for(let q=0;q<ic.length;q++){const im=icImgs[ic[q]];if(!im)continue;const S2=66,yy=sh-150-S2-q*(S2+8)+14,cx=X+sw/2,cy=yy+S2/2;s2.save();s2.globalAlpha=1;s2.shadowColor='rgba(0,0,0,.5)';s2.shadowBlur=10;s2.shadowOffsetY=3;const bgr=s2.createRadialGradient(cx-8,cy-10,2,cx,cy,S2/2);bgr.addColorStop(0,'#2a2a2a');bgr.addColorStop(.7,'#050505');s2.fillStyle=bgr;s2.beginPath();s2.arc(cx,cy,S2/2,0,Math.PI*2);s2.fill();s2.shadowColor='transparent';s2.strokeStyle='rgba(255,255,255,.6)';s2.lineWidth=2;s2.stroke();const P=S2*.72,r=Math.min(P/im.naturalWidth,P/im.naturalHeight),dw=im.naturalWidth*r,dh=im.naturalHeight*r;s2.drawImage(im,cx-dw/2,cy-dh/2,dw,dh);s2.restore()}}
+    s2.globalAlpha=.6;s2.fillStyle=FG;s2.strokeStyle=FG;s2.textAlign='center';{const ic=iconsOf(it);for(let q=0;q<ic.length;q++){const im=icImgs[ic[q]];if(!im)continue;const S2=58,yy=sh-150-S2-q*(S2+8)+14;const r=Math.min(S2/im.naturalWidth,S2/im.naturalHeight),dw=im.naturalWidth*r,dh=im.naturalHeight*r;s2.save();s2.globalAlpha=1;s2.shadowColor='rgba(255,255,255,.7)';s2.shadowBlur=4;s2.drawImage(im,X+sw/2-dw/2,yy+(S2-dh)/2,dw,dh);s2.shadowColor='rgba(0,0,0,.45)';s2.shadowBlur=5;s2.shadowOffsetY=2;s2.drawImage(im,X+sw/2-dw/2,yy+(S2-dh)/2,dw,dh);s2.restore()}}
     s2.lineWidth=3;s2.beginPath();s2.arc(X+sw/2,sh-118,15,0,Math.PI*2);s2.stroke();s2.beginPath();s2.arc(X+sw/2,sh-118,4,0,Math.PI*2);s2.fill();
     s2.globalAlpha=.7;s2.font=`700 30px ${sans}`;s2.fillText(String(i+1),X+sw/2,sh-40);s2.textAlign='left';s2.globalAlpha=1;
     for(const top of [true,false]){const cy=top?0:sh-30;const cg=s2.createLinearGradient(X,0,X+sw,0);cg.addColorStop(0,'rgba(255,255,255,.62)');cg.addColorStop(.18,'rgba(255,255,255,.26)');cg.addColorStop(.5,'rgba(255,255,255,.1)');cg.addColorStop(.64,'rgba(255,255,255,.34)');cg.addColorStop(.8,'rgba(255,255,255,.12)');cg.addColorStop(1,'rgba(0,0,0,.14)');s2.fillStyle=cg;s2.fillRect(X,cy,sw,30);
