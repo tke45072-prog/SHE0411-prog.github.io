@@ -9,15 +9,17 @@
 .cam{position:absolute;inset:0;transform-origin:50% 50%}
 .ttl{position:absolute;top:8.5%;left:0;right:0;text-align:center;font-family:"Didot","Bodoni 72","Playfair Display",Georgia,serif;font-size:clamp(20px,6.4vw,30px);color:var(--ink);outline:none;padding:0 16px;user-select:text;-webkit-user-select:text}
 .ttl b{font-weight:400;background:linear-gradient(transparent 58%,#FFD84D 58%);padding:0 2px}
-.shelf{position:absolute;left:3%;right:3%;top:21%;height:62%;display:flex;align-items:flex-end;touch-action:none}
-.slot{position:relative;height:100%;flex:1 1 0;min-width:0;padding:0 1px;will-change:transform;touch-action:none}
+.shelf{position:absolute;left:3%;right:3%;top:21%;height:62%;display:flex;align-items:flex-end;justify-content:center;gap:3px;touch-action:none}
+.slot{position:relative;height:100%;flex:0 0 min(8.6%,36px);min-width:0;padding:0;will-change:transform;touch-action:none}
 .slot.grow{animation:grow .55s cubic-bezier(.2,.9,.25,1)}
 @keyframes grow{from{flex-grow:0.0001}to{flex-grow:1}}
 .slot.shrink{animation:shrink .55s cubic-bezier(.2,.9,.25,1) forwards}
 @keyframes shrink{to{flex-grow:0.0001;opacity:0}}
-.sp{position:relative;width:100%;height:100%;border-radius:3px 3px 2px 2px;box-shadow:inset -3px 0 4px rgba(0,0,0,.18),inset 2px 0 2px rgba(255,255,255,.25),0 6px 10px rgba(0,0,0,.12);display:flex;flex-direction:column;align-items:center;overflow:hidden;background:#bbb;transition:transform .35s cubic-bezier(.2,.9,.25,1),box-shadow .35s,filter .3s;cursor:grab}
-.sp .th{width:92%;aspect-ratio:1;margin-top:3px;border-radius:2px;background:center/cover;flex:none;box-shadow:0 1px 2px rgba(0,0,0,.25)}
-.sp .tx{writing-mode:vertical-rl;font-size:clamp(11px,3.4vw,15px);font-weight:700;letter-spacing:.3px;margin-top:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-height:calc(100% - 60px);line-height:1.15}
+.sp{position:relative;width:100%;height:100%;border-radius:2px;border:1px solid rgba(255,255,255,.45);box-shadow:inset 0 0 0 1px rgba(0,0,0,.18),0 8px 12px rgba(0,0,0,.18),1px 0 0 rgba(0,0,0,.25);display:flex;flex-direction:column;align-items:center;overflow:hidden;background:#bbb;transition:transform .35s cubic-bezier(.2,.9,.25,1),box-shadow .35s,filter .3s;cursor:grab}
+.sp::before{content:"";position:absolute;inset:0;z-index:2;pointer-events:none;background:linear-gradient(90deg,rgba(255,255,255,.55) 0 1.5px,rgba(255,255,255,.12) 2px 22%,transparent 40%,rgba(255,255,255,.18) 62%,transparent 70% 86%,rgba(0,0,0,.22)),linear-gradient(180deg,transparent 0 3.2%,rgba(0,0,0,.35) 3.2% 3.6%,rgba(255,255,255,.5) 3.6% 4%,transparent 4% 96%,rgba(255,255,255,.5) 96% 96.4%,rgba(0,0,0,.35) 96.4% 96.8%,transparent 96.8%)}
+.sp::after{content:"";position:absolute;left:50%;bottom:26px;width:12px;height:12px;margin-left:-6px;border-radius:50%;opacity:.55;border:1.5px solid currentColor;box-sizing:border-box;background:radial-gradient(circle,currentColor 0 1.5px,transparent 2px)}
+.sp .th{width:84%;aspect-ratio:1;margin-top:9%;border-radius:2px;background:center/cover;flex:none;box-shadow:0 1px 2px rgba(0,0,0,.25)}
+.sp .tx{writing-mode:vertical-rl;font-size:clamp(11px,3.4vw,15px);font-weight:700;letter-spacing:.3px;margin-top:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-height:calc(100% - 90px);line-height:1.15}
 .sp .tx i{font-style:normal;font-weight:400;opacity:.75;margin-top:6px}
 .sp .no{position:absolute;bottom:6px;font-size:12px;opacity:.65;font-weight:700}
 .sp.press{transform:translateY(-6px)}
@@ -31,9 +33,14 @@
 .slot.land .sp{animation:land .45s cubic-bezier(.34,1.56,.64,1)}
 @keyframes land{0%{transform:translateY(-18px) scale(1.06)}60%{transform:translateY(3px) scaleY(.96)}100%{transform:none}}
 /* reveal */
-.rv{position:absolute;inset:0;pointer-events:none;z-index:15}
+.rv{position:absolute;inset:0;pointer-events:none;z-index:15;overflow:hidden;border-radius:inherit}
+.rv .bg{position:absolute;inset:-12%;background:center/cover;filter:blur(30px) saturate(1.5) brightness(.85);transform:scale(1.15);opacity:0}
+.rv .frost{position:absolute;inset:0;background:linear-gradient(180deg,rgba(255,255,255,.08),rgba(0,0,0,.28));opacity:0}
+.rv .card{z-index:2}
+.rv .card .nm,.rv .card .al,.rv .card .rk{color:#fff;text-shadow:0 2px 12px rgba(0,0,0,.35)}
+.rv .card .nm{margin-top:16px;font-weight:700}.rv .card .al{opacity:.85;margin-top:2px}
 .rv .card{position:absolute;left:50%;top:46%;width:60%;transform:translate(-50%,-50%);text-align:center;opacity:0}
-.rv .card .cv{width:100%;aspect-ratio:1;border-radius:4px;background:center/cover;box-shadow:0 20px 44px rgba(0,0,0,.3)}
+.rv .card .cv{width:100%;aspect-ratio:1;border-radius:6px;background:center/cover;box-shadow:0 24px 50px rgba(0,0,0,.45)}
 .rv .rk{position:absolute;left:-14%;top:-12%;font-family:"Didot","Bodoni 72",Georgia,serif;font-size:64px;line-height:1;color:var(--ink);font-style:italic}
 .rv .nm{font-size:17px}.rv .al{font-size:14px}
 .sp.wave{animation:wave .7s cubic-bezier(.2,.9,.25,1)}
@@ -105,7 +112,7 @@
       <div class="shelf" id="shelf"></div>
       <div class="foot">Make yours · <b>听不懂榜单</b></div>
     </div>
-    <div class="rv" id="rv"><div class="card" id="rvc"><div class="rk" id="rvk"></div><div class="cv" id="rvcv"></div><div class="nm" id="rvn"></div><div class="al" id="rva"></div></div></div>
+    <div class="rv" id="rv"><div class="bg" id="bgA"></div><div class="bg" id="bgB"></div><div class="frost" id="frost"></div><div class="card" id="rvc"><div class="rk" id="rvk"></div><div class="cv" id="rvcv"></div><div class="nm" id="rvn"></div><div class="al" id="rva"></div></div></div>
     <div class="big" id="big"><div class="cv" id="bigcv"></div><div class="nm" id="bignm"></div><div class="al" id="bigal"></div></div>
     <div class="open" id="open">
       <div class="wrap"><div class="disc" id="disc"><div class="rec"><i id="discart"></i></div><div class="sheen"></div></div><div class="case" id="case"></div></div>
@@ -290,10 +297,16 @@ function camTo(r,s,dur){const st=$('stage').getBoundingClientRect();const cx=st.
   const cam=$('cam');const from=cam.style.transform||'none';
   const to=r?`translate(${-(r.left+r.width/2-cx)*s}px,${-(r.top+r.height/2-cy)*s}px) scale(${s})`:'none';
   const a=cam.animate([{transform:from},{transform:to}],{duration:dur,easing:E,fill:'forwards'});anims.push(a);a.onfinish=()=>{cam.style.transform=to}}
+let bgFlip=0;
+function setBg(url){const on=$(bgFlip?'bgA':'bgB'),off=$(bgFlip?'bgB':'bgA');bgFlip^=1;on.style.backgroundImage=`url('${url}')`;
+  anims.push(on.animate([{opacity:+getComputedStyle(on).opacity},{opacity:1}],{duration:700,easing:'ease',fill:'forwards'}));
+  anims.push(off.animate([{opacity:+getComputedStyle(off).opacity},{opacity:0}],{duration:700,easing:'ease',fill:'forwards'}));
+  anims.push($('frost').animate([{opacity:+getComputedStyle($('frost')).opacity},{opacity:1}],{duration:500,fill:'forwards'}))}
+function clearBg(){['bgA','bgB','frost'].forEach(id=>{const e=$(id);anims.push(e.animate([{opacity:+getComputedStyle(e).opacity},{opacity:0}],{duration:600,fill:'forwards'}))})}
 function reveal(it,rank,hold,big){
   $('rvcv').style.backgroundImage=`url('${it.art}')`;$('rvk').textContent=rank;$('rvn').textContent=it.a;$('rva').textContent=it.n;
   const c=$('rvc');c.style.width=big?'68%':'58%';
-  anims.push($('rv').animate([{background:'rgba(243,238,228,0)'},{background:'rgba(243,238,228,.88)',offset:.2},{background:'rgba(243,238,228,.88)',offset:.85},{background:'rgba(243,238,228,0)'}],{duration:hold,fill:'forwards'}));
+  setBg(it.art);
   anims.push(c.animate([
     {opacity:0,transform:'translate(-50%,-30%) rotateX(60deg) scale(.6)'},
     {opacity:1,transform:'translate(-50%,-50%) rotateX(0) scale(1)',offset:.22,easing:SP},
@@ -316,7 +329,7 @@ function runShow(){
   later(t,()=>{camTo(null,1,500);anims.push($('cam').animate([{opacity:1},{opacity:.12}],{duration:400,fill:'forwards'}));later(250,()=>reveal(its[0],1,2600,true))});
   t+=2900;
   // 4. outro: shelf back, wave
-  later(t,()=>{anims.push($('cam').animate([{opacity:.12},{opacity:1}],{duration:400,fill:'forwards'}));
+  later(t,()=>{clearBg();anims.push($('cam').animate([{opacity:.12},{opacity:1}],{duration:400,fill:'forwards'}));
     sps().forEach((s,i)=>later(i*70,()=>{s.firstChild.classList.remove('wave');void s.firstChild.offsetWidth;s.firstChild.classList.add('wave')}))});
   t+=n*70+1600;
   later(t,()=>{if(playing){anims.forEach(a=>a.cancel());anims=[];$('cam').style.transform='';runShow()}})}
