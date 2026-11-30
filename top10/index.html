@@ -51,15 +51,26 @@
 .wrap{position:relative;width:58%;aspect-ratio:1}
 .case{position:absolute;inset:0;border-radius:3px;background:center/cover;box-shadow:0 18px 40px rgba(0,0,0,.3);transform:translateY(40px) scale(.5);opacity:0;transition:transform .55s cubic-bezier(.2,.9,.25,1),opacity .3s;z-index:2}
 .case::after{content:"";position:absolute;inset:0;border-radius:3px;background:linear-gradient(115deg,rgba(255,255,255,.35),rgba(255,255,255,0) 40%)}
-.disc{position:absolute;top:4%;left:4%;width:92%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,#f3eee4 0 9%,#cfcac2 9.5% 11%,transparent 11.5%),conic-gradient(from 0deg,#d9d9de,#f7f7fa,#b9c4d6,#f2e6f5,#d3d3d8,#fafafa,#c9d6e3,#d9d9de);box-shadow:0 8px 20px rgba(0,0,0,.2);transition:transform .7s cubic-bezier(.2,.9,.25,1),opacity .3s;z-index:1;opacity:0}
-.disc i{position:absolute;inset:22%;border-radius:50%;background:center/cover;opacity:.9;-webkit-mask:radial-gradient(circle,transparent 0 20%,#000 21%);mask:radial-gradient(circle,transparent 0 20%,#000 21%)}
+.disc{position:absolute;top:2%;left:2%;width:96%;aspect-ratio:1;border-radius:50%;transition:transform .8s cubic-bezier(.2,.9,.25,1),opacity .3s;z-index:1;opacity:0;box-shadow:0 14px 30px rgba(0,0,0,.35)}
+.rec{position:absolute;inset:0;border-radius:50%;background:repeating-radial-gradient(circle,#111 0 1.2px,#1c1c1c 1.6px 2.4px),#111}
+.rec::before{content:"";position:absolute;inset:0;border-radius:50%;background:radial-gradient(circle,transparent 0 31%,rgba(255,255,255,.06) 31.5% 32.5%,transparent 33% 60%,rgba(255,255,255,.05) 60.5% 61.5%,transparent 62%)}
+.disc i{position:absolute;inset:32%;border-radius:50%;background:center/cover;box-shadow:0 0 0 2px #0b0b0b}
+.disc i::after{content:"";position:absolute;left:50%;top:50%;width:9%;height:9%;margin:-4.5% 0 0 -4.5%;border-radius:50%;background:#f3eee4;box-shadow:inset 0 1px 2px rgba(0,0,0,.5)}
+.sheen{position:absolute;inset:0;border-radius:50%;pointer-events:none;background:conic-gradient(from 20deg,transparent 0 8%,rgba(255,255,255,.16) 12%,transparent 18% 50%,rgba(255,255,255,.12) 62%,transparent 68%)}
+.arm{position:absolute;right:-30%;top:-8%;width:46%;height:80%;transform-origin:78% 8%;transform:rotate(-38deg);transition:transform .7s cubic-bezier(.34,1.3,.64,1) .1s;z-index:3;opacity:0;pointer-events:none}
+.arm::before{content:"";position:absolute;right:16%;top:0;width:18%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,#e9e9e9 0 30%,#9a9a9a 32% 60%,#6c6c6c 62%);box-shadow:0 3px 6px rgba(0,0,0,.3)}
+.arm::after{content:"";position:absolute;right:23%;top:7%;width:4%;height:86%;border-radius:3px;background:linear-gradient(90deg,#b9b9b9,#f2f2f2,#9c9c9c);box-shadow:-6px 0 0 -2px transparent;transform:rotate(8deg);transform-origin:top}
+.arm b{position:absolute;left:44%;bottom:0;width:16%;height:12%;border-radius:2px;background:#2a2a2a;transform:rotate(30deg)}
 .open.on .case{transform:translateX(-22%) scale(.86);opacity:1}
-.open.on .disc{transform:translateX(34%) rotate(240deg);opacity:1}
+.open.on .disc{transform:translateX(36%);opacity:1}
+.open.on .arm{opacity:1}
+.open.play .arm{transform:rotate(-6deg)}
 .open .meta{margin-top:18px;text-align:center;opacity:0;transform:translateY(10px);transition:all .4s .2s}
 .open.on .meta{opacity:1;transform:none}
 .open .rm{margin-top:12px;border:1px solid rgba(30,27,23,.25);background:none;border-radius:20px;padding:6px 14px;font-size:13px;color:var(--ink);cursor:pointer}
-.spin-disc{animation:sd 3s linear infinite}
-@keyframes sd{to{transform:translateX(34%) rotate(600deg)}}
+.open .rec{transform:rotate(0)}
+.open.on .rec{animation:sd 1.8s linear infinite}
+@keyframes sd{to{transform:rotate(360deg)}}
 /* controls */
 .bar{display:flex;gap:8px;margin:14px 0 10px}
 .btn{flex:1;height:44px;border-radius:14px;border:1px solid var(--hatch-widget-border);background:var(--hatch-widget-surface);color:var(--hatch-widget-text);font-size:15px;font-weight:600;cursor:pointer;transition:transform .15s}
@@ -97,13 +108,13 @@
     <div class="rv" id="rv"><div class="card" id="rvc"><div class="rk" id="rvk"></div><div class="cv" id="rvcv"></div><div class="nm" id="rvn"></div><div class="al" id="rva"></div></div></div>
     <div class="big" id="big"><div class="cv" id="bigcv"></div><div class="nm" id="bignm"></div><div class="al" id="bigal"></div></div>
     <div class="open" id="open">
-      <div class="wrap"><div class="disc" id="disc"><i id="discart"></i></div><div class="case" id="case"></div></div>
+      <div class="wrap"><div class="disc" id="disc"><div class="rec"><i id="discart"></i></div><div class="sheen"></div></div><div class="case" id="case"></div></div>
       <div class="meta"><div class="nm" id="onm"></div><div class="al" id="oal"></div><button class="rm" id="orm">移出榜单</button></div>
     </div>
   </div>
   <div class="bar"><button class="btn pri" id="play">播放动画</button><button class="btn" id="clear">清空</button></div>
   <div class="srch"><input id="q" placeholder="搜歌名或歌手，比如 退潮、Taco" autocomplete="off"><div class="spin" id="spin"></div></div>
-  <div class="hint">搜歌，点一下就把它的专辑封面放上去，先点的排前面，位置不能换 · 手指在书脊上滑过会一根根顶起来，点一下打开 CD。搜不到？<span class="up" id="upBtn">自己填一张</span></div>
+  <div class="hint">搜歌，点一下就把它的专辑封面放上去，先点的排前面，位置不能换 · 手指在书脊上滑过会一根根顶起来，点一下抽出唱片。搜不到？<span class="up" id="upBtn">自己填一张</span></div>
   <div class="sheet" id="sheet"><input type="text" id="mn" placeholder="专辑名"><input type="text" id="ma" placeholder="歌手"><div style="display:flex;gap:8px"><label class="btn" style="display:flex;align-items:center;justify-content:center">选封面<input type="file" accept="image/*" id="file" hidden></label><button class="btn pri" id="madd">加进榜单</button></div></div>
   <div class="res" id="res"></div>
 </div>
@@ -230,9 +241,9 @@ function celebrate(){const sps=[...document.querySelectorAll('#shelf .sp')];sps.
 let openIdx=-1;
 function openCD(i){const it=S.items[i];if(!it)return;openIdx=i;
   $('case').style.backgroundImage=`url('${it.art}')`;$('discart').style.backgroundImage=`url('${it.art}')`;$('onm').textContent=it.a;$('oal').textContent=it.n;
-  const o=$('open');o.classList.add('on');$('disc').classList.remove('spin-disc');setTimeout(()=>{if(o.classList.contains('on'))$('disc').classList.add('spin-disc')},720)}
+  const o=$('open');o.classList.remove('play');o.classList.add('on');setTimeout(()=>{if(o.classList.contains('on'))o.classList.add('play')},650)}
 $('open').addEventListener('click',e=>{if(e.target.id==='orm')return;closeCD()});
-function closeCD(){$('disc').classList.remove('spin-disc');$('open').classList.remove('on');openIdx=-1}
+function closeCD(){$('open').classList.remove('on','play');openIdx=-1}
 $('orm').onclick=e=>{e.stopPropagation();const i=openIdx;closeCD();setTimeout(()=>{const sl=document.querySelectorAll('#shelf .slot[data-k]')[i];
   if(sl){sl.animate([{transform:'none',opacity:1},{transform:'translateY(-40px) scale(.8)',opacity:0}],{duration:300,easing:'ease-in'}).onfinish=()=>{S.items.splice(i,1);S.edit=false;render({flip:true});save()}}},250)};
 
