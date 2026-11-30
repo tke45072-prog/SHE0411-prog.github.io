@@ -48,10 +48,8 @@ window.hatchWidget={getState:d=>{try{const v=localStorage.getItem('t10v2');retur
 .sp.wave{animation:wave .7s cubic-bezier(.2,.9,.25,1)}
 @keyframes wave{0%{transform:none;filter:none}40%{transform:translateY(-16px);filter:brightness(1.25)}100%{transform:none;filter:none}}
 .ghost{width:100%;height:100%;border:1.5px dashed rgba(30,27,23,.2);border-radius:3px;display:flex;align-items:flex-end;justify-content:center;padding-bottom:8px;font-size:11px;color:rgba(30,27,23,.33)}
-.empty{position:absolute;left:0;right:0;top:44%;text-align:center;font-family:"Didot","Bodoni 72","Bodoni Moda",Georgia,serif;font-style:italic;font-size:clamp(17px,5vw,21px);color:var(--ink);opacity:0;transform:translateY(8px);transition:opacity .6s,transform .8s cubic-bezier(.22,1,.36,1);pointer-events:none;z-index:3}
-.empty small{display:block;margin-top:8px;font-family:-apple-system,"PingFang SC",sans-serif;font-style:normal;font-size:12px;letter-spacing:.12em;opacity:.55}
-.empty.on{opacity:1;transform:none;pointer-events:auto;cursor:pointer}
-.empty .tap{display:inline-block;padding:10px 18px;border-radius:22px;background:rgba(251,248,242,.85);box-shadow:0 6px 18px rgba(60,45,25,.10)}
+.empty{position:absolute;left:7%;top:84.5%;font-family:"Didot","Bodoni 72","Bodoni Moda",Georgia,serif;font-style:italic;font-size:12px;letter-spacing:.04em;color:var(--ink);opacity:0;transition:opacity .8s ease;pointer-events:none}
+.empty.on{opacity:.4}
 .foot{position:absolute;bottom:6.5%;left:0;right:0;text-align:center;font-size:12px;color:rgba(30,27,23,.55)}
 .foot b{color:var(--ink)}
 .big{position:absolute;left:50%;top:47%;width:62%;transform:translate(-50%,-50%);opacity:0;pointer-events:none;text-align:center}
@@ -93,9 +91,9 @@ window.hatchWidget={getState:d=>{try{const v=localStorage.getItem('t10v2');retur
 .btn{flex:none;height:38px;padding:0 16px;border-radius:19px;border:1px solid var(--line);background:transparent;color:var(--ink);font-size:13.5px;font-weight:500;letter-spacing:.02em;cursor:pointer;transition:transform .15s}
 .btn:active{transform:scale(.96)}
 .btn.pri{height:46px;padding:0 26px;border-radius:23px;font-size:15px;font-weight:600;background:var(--ink);color:var(--cream);border-color:transparent;box-shadow:0 8px 18px rgba(30,27,23,.18)}
-.srch{position:relative}
-.srch input{width:100%;height:50px;border-radius:25px;border:1px solid rgba(255,255,255,.7);background:rgba(251,248,242,.72);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);box-shadow:0 6px 20px rgba(60,45,25,.08),inset 0 1px 0 rgba(255,255,255,.8);padding-left:20px!important;color:var(--hatch-widget-text);font-size:16px;padding:0 40px 0 14px;outline:none;transition:border-color .2s,box-shadow .2s;user-select:text;-webkit-user-select:text}
-.srch input:focus{border-color:var(--hatch-widget-accent);box-shadow:0 0 0 3px var(--hatch-widget-focus,rgba(0,0,0,.08))}
+.srch{position:relative;border-radius:25px;background:rgba(251,248,242,.72);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);box-shadow:0 6px 20px rgba(60,45,25,.08),inset 0 1px 0 rgba(255,255,255,.8);transform:translateZ(0)}
+.srch input{width:100%;height:50px;border-radius:25px;border:1px solid rgba(255,255,255,.7);background:transparent;-webkit-appearance:none;appearance:none;line-height:normal;padding-left:20px!important;color:var(--hatch-widget-text);font-size:16px;padding:0 40px 0 14px;outline:none;transition:border-color .2s,box-shadow .2s;user-select:text;-webkit-user-select:text}
+.srch input:focus{border-color:rgba(30,27,23,.35);box-shadow:none}
 .spin{position:absolute;right:18px;top:17px;width:16px;height:16px;border:2px solid var(--hatch-widget-border);border-top-color:var(--hatch-widget-accent);border-radius:50%;opacity:0;transition:opacity .2s;animation:rot .7s linear infinite}
 .spin.on{opacity:1}@keyframes rot{to{transform:rotate(360deg)}}
 .res{display:grid;grid-template-columns:repeat(2,1fr);gap:14px;margin-top:16px}
@@ -120,7 +118,7 @@ window.hatchWidget={getState:d=>{try{const v=localStorage.getItem('t10v2');retur
     <div class="cam" id="cam">
       <div class="ttl" id="ttl" contenteditable="true" spellcheck="false">My <b>Top 10</b> albums of 2026</div>
       <div class="shelf" id="shelf"></div>
-      <div class="empty" id="empty"><span class="tap">搜一首歌，放上你的第一张<small>SEARCH A SONG</small></span></div>
+      <div class="empty" id="empty">Choose your first song</div>
       <div class="foot">Make yours · <b>听不懂榜单</b></div>
     </div>
     <div class="rv" id="rv"><div class="bg" id="bgA"></div><div class="bg" id="bgB"></div><div class="frost" id="frost"></div><div class="card" id="rvc"><div class="rk" id="rvk"></div><div class="cv" id="rvcv"></div><div class="nm" id="rvn"></div><div class="al" id="rva"></div></div></div>
@@ -390,7 +388,6 @@ window.addEventListener('hatch-widget-state',e=>{if(e.detail&&e.detail.state&&!p
 window.__t10={AU,PL,blobs,get S(){return S}};
 function paintMute(){$('mute').textContent=muted?'声音 关':'声音 开'}paintMute();
 $('mute').onclick=()=>{unlockAudio();muted=!muted;try{localStorage.setItem(MUTE_KEY,muted?'1':'0')}catch(e){}paintMute();if(muted)stopAudio(300);else if(openIdx>=0)playItem(S.items[openIdx],0)};
-$('empty').onclick=()=>{const q=$('q');q.focus();q.scrollIntoView({behavior:'smooth',block:'center'})};
 })();
 
 </script>
