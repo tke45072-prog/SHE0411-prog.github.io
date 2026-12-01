@@ -300,7 +300,7 @@ function lift(x){const sps=[...document.querySelectorAll('#shelf .slot[data-k] .
   if(i!==lastIdx){lastIdx=i;haptic()}}
 function drop(){document.querySelectorAll('#shelf .sp').forEach(sp=>{sp.style.transform='';sp.style.boxShadow='';sp.classList.remove('up')});lastIdx=-1}
 (function(){const sh=$('shelf');
-  sh.addEventListener('pointerdown',e=>{if(!isLocked()||playing)return;e.preventDefault();sh.setPointerCapture(e.pointerId);rub={x0:e.clientX,y0:e.clientY,moved:false,long:false};const R0=rub,i0=idxAt(e.clientX);lift(e.clientX);if(i0>=0)rub.tm=setTimeout(()=>{if(rub===R0&&!R0.moved){R0.long=true;lpHold=true;drop();showMem(i0)}},550)});
+  sh.addEventListener('pointerdown',e=>{if(!isLocked()||playing)return;e.preventDefault();unlockAudio();sh.setPointerCapture(e.pointerId);rub={x0:e.clientX,y0:e.clientY,moved:false,long:false};const R0=rub,i0=idxAt(e.clientX);lift(e.clientX);if(i0>=0)rub.tm=setTimeout(()=>{if(rub===R0&&!R0.moved){R0.long=true;lpHold=true;drop();showMem(i0)}},550)});
   sh.addEventListener('pointermove',e=>{if(!isLocked()||playing)return;
     if(rub){if(Math.abs(e.clientX-rub.x0)>6||Math.abs(e.clientY-rub.y0)>6){rub.moved=true;clearTimeout(rub.tm)}if(!rub.long)lift(e.clientX)}
     else if(e.pointerType==='mouse')lift(e.clientX)});
@@ -591,11 +591,11 @@ const MDB=new Promise(r=>{try{const q=indexedDB.open('t10mem',1);q.onupgradeneed
 async function memPut(k,blobs){const d=await MDB;if(!d)return;await new Promise(r=>{const t=d.transaction('p','readwrite');t.objectStore('p').put(blobs,k);t.oncomplete=r;t.onerror=r})}
 async function memGet(k){const d=await MDB;if(!d)return null;return await new Promise(r=>{const q=d.transaction('p').objectStore('p').get(k);q.onsuccess=()=>r(q.result||null);q.onerror=()=>r(null)})}
 function blobToCanvas(b){return new Promise(r=>{const u=URL.createObjectURL(b);const im=new Image();im.onload=()=>{const c=document.createElement('canvas');c.width=im.naturalWidth;c.height=im.naturalHeight;c.getContext('2d').drawImage(im,0,0);URL.revokeObjectURL(u);r(c)};im.onerror=()=>{URL.revokeObjectURL(u);r(null)};im.src=u})}
-function showPv(blob){pvBlob=blob;if(pvUrl)URL.revokeObjectURL(pvUrl);pvUrl=URL.createObjectURL(pvBlob);pvName='album-photo.png';$('pvimg').src=pvUrl;$('pv').classList.add('on')}
+let pvMusic=false;function showPv(blob,it){if(it){pvMusic=true;playItem(it,0)}pvBlob=blob;if(pvUrl)URL.revokeObjectURL(pvUrl);pvUrl=URL.createObjectURL(pvBlob);pvName='album-photo.png';$('pvimg').src=pvUrl;$('pv').classList.add('on')}
 let lpAt=0,lpHold=false;
 async function showMem(i){const it=S.items[i];if(!it)return;lpAt=performance.now();haptic();
   const bl=await memGet(kOf(it));if(!bl||!bl.length){toast('这张还没配照片，点开专辑点「配照片」');return}
-  try{const ph=await Promise.all(bl.map(blobToCanvas));showPv(await makeMemPage(it,ph))}catch(e){toast('打开失败，再试一次')}}
+  try{const ph=await Promise.all(bl.map(blobToCanvas));showPv(await makeMemPage(it,ph),it)}catch(e){toast('打开失败，再试一次')}}
 /* photo pairing page (jayce 2026-12-01) */
 let memIdx=-1;
 function readPhoto(f){return new Promise(r=>{const u=URL.createObjectURL(f);const im=new Image();im.onload=()=>{const M=1600,s=Math.min(1,M/Math.max(im.naturalWidth,im.naturalHeight));const c=document.createElement('canvas');c.width=Math.round(im.naturalWidth*s);c.height=Math.round(im.naturalHeight*s);c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);r(c)};im.onerror=()=>{URL.revokeObjectURL(u);r(null)};im.src=u})}
@@ -651,14 +651,14 @@ async function makeMemPage(it,photos){const W=1080,H=1920,c=document.createEleme
   return await new Promise(r=>c.toBlob(r,'image/png'))}
 async function buildMem(files){const it=S.items[memIdx];if(!it)return;const fs=[...files].slice(0,2);if(!fs.length)return;
   if(files.length>2)toast('最多两张，用了前两张');toast('生成中…');
-  try{const ph=await Promise.all(fs.map(readPhoto));showPv(await makeMemPage(it,ph));const jb=await Promise.all(ph.filter(Boolean).map(c=>new Promise(r=>c.toBlob(r,'image/jpeg',.88))));await memPut(kOf(it),jb)}catch(e){toast('生成失败，再试一次')}}
+  try{const ph=await Promise.all(fs.map(readPhoto));showPv(await makeMemPage(it,ph),it);const jb=await Promise.all(ph.filter(Boolean).map(c=>new Promise(r=>c.toBlob(r,'image/jpeg',.88))));await memPut(kOf(it),jb)}catch(e){toast('生成失败，再试一次')}}
 $('pho').onclick=e=>{e.stopPropagation();memIdx=openIdx;$('phf').value='';$('phf').click()};
 $('phf').onchange=e=>{const f=e.target.files;if(f&&f.length){closeCD();buildMem(f)}};
 window.__mem=(i,ph)=>{memIdx=i;return makeMemPage(S.items[i],ph)};
 
 $('dl').onclick=async()=>{unlockAudio();if(!S.items.length){toast('先放几张专辑再下载');return}const b=$('dl');b.textContent='生成中…';
   try{pvBlob=await makePoster();if(pvUrl)URL.revokeObjectURL(pvUrl);pvUrl=URL.createObjectURL(pvBlob);pvName='my-top10-2026.png';$('pvimg').src=pvUrl;$('pv').classList.add('on')}catch(e){toast('生成失败，再点一次试试')}b.textContent='下载海报'};
-$('pvx').onclick=()=>$('pv').classList.remove('on');
+$('pvx').onclick=()=>{$('pv').classList.remove('on');if(pvMusic){pvMusic=false;stopAudio(600)}};
 $('pvsave').onclick=async()=>{if(!pvBlob)return;const f=new File([pvBlob],pvName,{type:'image/png'});
   try{if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f]});return}}catch(e){if(e&&e.name==='AbortError')return}
   const a=document.createElement('a');a.href=pvUrl;a.download=pvName;document.body.appendChild(a);a.click();a.remove();toast('如果没有保存，长按图片存到相册')};
