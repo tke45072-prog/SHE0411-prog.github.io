@@ -1,5 +1,6 @@
 <!doctype html><html lang="zh-CN" data-theme="light"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>This Year On Repeat</title>
-<style>:root{--hatch-widget-surface:#fff;--hatch-widget-surface-muted:#eee;--hatch-widget-text:#111;--hatch-widget-muted:#777;--hatch-widget-border:#ddd;--hatch-widget-accent:#1E2830;--hatch-widget-on-accent:#fff;--hatch-widget-focus:#1E2830;--hatch-widget-shadow:rgba(0,0,0,.12)}body{margin:0;padding:14px 14px 40px;background:#000}</style>
+<style>:root{--hatch-widget-surface:#fff;--hatch-widget-surface-muted:#eee;--hatch-widget-text:#111;--hatch-widget-muted:#777;--hatch-widget-border:#ddd;--hatch-widget-accent:#1E2830;--hatch-widget-on-accent:#fff;--hatch-widget-focus:#1E2830;--hatch-widget-shadow:rgba(0,0,0,.12)}body{margin:0;padding:14px 14px 40px;background:#000}#shelf{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+</style>
 <script>
 window.hatchWidget={getState:d=>{try{const v=localStorage.getItem('t10v2');return v?JSON.parse(v):d}catch(e){return d}},setState:s=>{try{localStorage.setItem('t10v2',JSON.stringify(s))}catch(e){}}};</script>
 </head><body>
@@ -196,7 +197,7 @@ body.dk .pv{background:rgba(6,6,6,.97)}body.dk .pv p{color:rgba(255,255,255,.55)
   <div class="bar"><button class="btn pri" id="play">播放动画</button><button class="btn" id="mute">声音 开</button><button class="btn" id="clear">清空</button></div>
   <div class="bar" style="margin-top:-6px"><button class="btn" id="grav">重力感应</button><button class="btn" id="dl">下载海报</button><button class="btn" id="upBtn">DIY</button><button class="btn" id="theme" style="display:none">黑底</button></div>
   <div class="srch"><input id="q" placeholder="搜歌名或歌手，比如 退潮、Taco" autocomplete="off"><div class="spin" id="spin"></div></div>
-  <div class="hint">先点的排前面，位置不能换 · 手指滑过书脊会顶起来，点一下抽出唱片 · 搜不到就点「DIY」自己做一张</div>
+  <div class="hint">先点的排前面，位置不能换 · 手指滑过书脊会顶起来，点一下抽出唱片 · 配过照片的长按书脊直接看 · 搜不到就点「DIY」自己做一张</div>
   <div class="sheet" id="sheet"><input type="text" id="mn" placeholder="专辑名"><input type="text" id="ma" placeholder="歌手"><div style="display:flex;gap:8px"><label class="btn" style="display:flex;align-items:center;justify-content:center">选封面<input type="file" accept="image/*" id="file" hidden></label><button class="btn pri" id="madd">加进榜单</button></div></div>
   <div class="res" id="res"></div>
 </div>
@@ -299,12 +300,12 @@ function lift(x){const sps=[...document.querySelectorAll('#shelf .slot[data-k] .
   if(i!==lastIdx){lastIdx=i;haptic()}}
 function drop(){document.querySelectorAll('#shelf .sp').forEach(sp=>{sp.style.transform='';sp.style.boxShadow='';sp.classList.remove('up')});lastIdx=-1}
 (function(){const sh=$('shelf');
-  sh.addEventListener('pointerdown',e=>{if(!isLocked()||playing)return;e.preventDefault();sh.setPointerCapture(e.pointerId);rub={x0:e.clientX,y0:e.clientY,moved:false};lift(e.clientX)});
+  sh.addEventListener('pointerdown',e=>{if(!isLocked()||playing)return;e.preventDefault();sh.setPointerCapture(e.pointerId);rub={x0:e.clientX,y0:e.clientY,moved:false,long:false};const R0=rub,i0=idxAt(e.clientX);lift(e.clientX);if(i0>=0)rub.tm=setTimeout(()=>{if(rub===R0&&!R0.moved){R0.long=true;lpHold=true;drop();showMem(i0)}},550)});
   sh.addEventListener('pointermove',e=>{if(!isLocked()||playing)return;
-    if(rub){if(Math.abs(e.clientX-rub.x0)>6||Math.abs(e.clientY-rub.y0)>6)rub.moved=true;lift(e.clientX)}
+    if(rub){if(Math.abs(e.clientX-rub.x0)>6||Math.abs(e.clientY-rub.y0)>6){rub.moved=true;clearTimeout(rub.tm)}if(!rub.long)lift(e.clientX)}
     else if(e.pointerType==='mouse')lift(e.clientX)});
-  const up=e=>{if(!rub)return;const tap=!rub.moved;rub=null;const i=idxAt(e.clientX);drop();if(tap&&i>=0)openCD(i)};
-  sh.addEventListener('pointerup',up);sh.addEventListener('pointercancel',()=>{rub=null;drop()});
+  const up=e=>{if(!rub)return;clearTimeout(rub.tm);if(rub.long)setTimeout(()=>lpHold=false,400);const tap=!rub.moved&&!rub.long;rub=null;const i=idxAt(e.clientX);drop();if(tap&&i>=0)openCD(i)};
+  sh.addEventListener('pointerup',up);sh.addEventListener('pointercancel',()=>{if(rub)clearTimeout(rub.tm);rub=null;drop()});
   sh.addEventListener('pointerleave',e=>{if(!rub)drop()})})();
 
 
@@ -366,7 +367,7 @@ function celebrate(){const sps=[...document.querySelectorAll('#shelf .sp')];sps.
 
 /* ---------- open cd ---------- */
 let openIdx=-1;
-function openCD(i){const it=S.items[i];if(!it)return;openIdx=i;unlockAudio();playItem(it,0);
+function openCD(i){if(lpHold||performance.now()-lpAt<600)return;const it=S.items[i];if(!it)return;memGet(kOf(it)).then(b=>{$('pho').textContent=(b&&b.length)?'换照片':'配照片'});openIdx=i;unlockAudio();playItem(it,0);
   $('case').style.backgroundImage=`url('${it.art}')`;$('discart').style.backgroundImage=`url('${it.art}')`;$('onm').textContent=it.a;$('oal').textContent=it.n;
   const o=$('open');o.classList.remove('play','cd');
   const slot=document.querySelectorAll('#shelf .slot[data-k]')[i],sp=slot&&slot.firstChild;const cs=$('case');
@@ -585,6 +586,16 @@ async function makePoster(){const W=1080,H=1560,c=document.createElement('canvas
   x.textAlign='left';x.font=f1;x.fillStyle=DKP?'rgba(255,255,255,.5)':'rgba(30,27,23,.55)';x.fillText(t1,fx,H-92);x.font=f2;x.fillStyle=DKP?'#F4F1EA':'#1E1B17';x.fillText(t2,fx+w1,H-92);
   return new Promise(r=>c.toBlob(b=>r(b),'image/png'))}
 let pvBlob=null,pvUrl='',pvName='my-top10-2026.png';
+/* saved photo pairs (IndexedDB, on this phone only) */
+const MDB=new Promise(r=>{try{const q=indexedDB.open('t10mem',1);q.onupgradeneeded=()=>q.result.createObjectStore('p');q.onsuccess=()=>r(q.result);q.onerror=()=>r(null)}catch(e){r(null)}});
+async function memPut(k,blobs){const d=await MDB;if(!d)return;await new Promise(r=>{const t=d.transaction('p','readwrite');t.objectStore('p').put(blobs,k);t.oncomplete=r;t.onerror=r})}
+async function memGet(k){const d=await MDB;if(!d)return null;return await new Promise(r=>{const q=d.transaction('p').objectStore('p').get(k);q.onsuccess=()=>r(q.result||null);q.onerror=()=>r(null)})}
+function blobToCanvas(b){return new Promise(r=>{const u=URL.createObjectURL(b);const im=new Image();im.onload=()=>{const c=document.createElement('canvas');c.width=im.naturalWidth;c.height=im.naturalHeight;c.getContext('2d').drawImage(im,0,0);URL.revokeObjectURL(u);r(c)};im.onerror=()=>{URL.revokeObjectURL(u);r(null)};im.src=u})}
+function showPv(blob){pvBlob=blob;if(pvUrl)URL.revokeObjectURL(pvUrl);pvUrl=URL.createObjectURL(pvBlob);pvName='album-photo.png';$('pvimg').src=pvUrl;$('pv').classList.add('on')}
+let lpAt=0,lpHold=false;
+async function showMem(i){const it=S.items[i];if(!it)return;lpAt=performance.now();haptic();
+  const bl=await memGet(kOf(it));if(!bl||!bl.length){toast('这张还没配照片，点开专辑点「配照片」');return}
+  try{const ph=await Promise.all(bl.map(blobToCanvas));showPv(await makeMemPage(it,ph))}catch(e){toast('打开失败，再试一次')}}
 /* photo pairing page (jayce 2026-12-01) */
 let memIdx=-1;
 function readPhoto(f){return new Promise(r=>{const u=URL.createObjectURL(f);const im=new Image();im.onload=()=>{const M=1600,s=Math.min(1,M/Math.max(im.naturalWidth,im.naturalHeight));const c=document.createElement('canvas');c.width=Math.round(im.naturalWidth*s);c.height=Math.round(im.naturalHeight*s);c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);r(c)};im.onerror=()=>{URL.revokeObjectURL(u);r(null)};im.src=u})}
@@ -640,7 +651,7 @@ async function makeMemPage(it,photos){const W=1080,H=1920,c=document.createEleme
   return await new Promise(r=>c.toBlob(r,'image/png'))}
 async function buildMem(files){const it=S.items[memIdx];if(!it)return;const fs=[...files].slice(0,2);if(!fs.length)return;
   if(files.length>2)toast('最多两张，用了前两张');toast('生成中…');
-  try{const ph=await Promise.all(fs.map(readPhoto));pvBlob=await makeMemPage(it,ph);if(pvUrl)URL.revokeObjectURL(pvUrl);pvUrl=URL.createObjectURL(pvBlob);pvName='album-photo.png';$('pvimg').src=pvUrl;$('pv').classList.add('on')}catch(e){toast('生成失败，再试一次')}}
+  try{const ph=await Promise.all(fs.map(readPhoto));showPv(await makeMemPage(it,ph));const jb=await Promise.all(ph.filter(Boolean).map(c=>new Promise(r=>c.toBlob(r,'image/jpeg',.88))));await memPut(kOf(it),jb)}catch(e){toast('生成失败，再试一次')}}
 $('pho').onclick=e=>{e.stopPropagation();memIdx=openIdx;$('phf').value='';$('phf').click()};
 $('phf').onchange=e=>{const f=e.target.files;if(f&&f.length){closeCD();buildMem(f)}};
 window.__mem=(i,ph)=>{memIdx=i;return makeMemPage(S.items[i],ph)};
