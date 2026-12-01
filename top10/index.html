@@ -1,4 +1,4 @@
-<!doctype html><html lang="zh-CN" data-theme="light"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>My Top 10 albums</title>
+<!doctype html><html lang="zh-CN" data-theme="light"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>This Year On Repeat</title>
 <style>:root{--hatch-widget-surface:#fff;--hatch-widget-surface-muted:#eee;--hatch-widget-text:#111;--hatch-widget-muted:#777;--hatch-widget-border:#ddd;--hatch-widget-accent:#1E2830;--hatch-widget-on-accent:#fff;--hatch-widget-focus:#1E2830;--hatch-widget-shadow:rgba(0,0,0,.12)}body{margin:0;padding:14px 14px 40px;background:#F3EEE4}</style>
 <script>
 window.hatchWidget={getState:d=>{try{const v=localStorage.getItem('t10v2');return v?JSON.parse(v):d}catch(e){return d}},setState:s=>{try{localStorage.setItem('t10v2',JSON.stringify(s))}catch(e){}}};</script>
@@ -156,7 +156,7 @@ window.hatchWidget={getState:d=>{try{const v=localStorage.getItem('t10v2');retur
 <div class="t10" id="app">
   <div class="stage" id="stage">
     <div class="cam" id="cam">
-      <div class="ttl" id="ttl" contenteditable="true" spellcheck="false">My <b>Top 10</b> albums of 2026</div>
+      <div class="ttl" id="ttl" contenteditable="true" spellcheck="false">This Year <b>On Repeat</b></div>
       <div class="shelf" id="shelf"></div>
       <div class="empty" id="empty">Choose your first song</div>
       <div class="foot">Make yours · <b>听不懂榜单</b></div>
@@ -180,7 +180,7 @@ window.hatchWidget={getState:d=>{try{const v=localStorage.getItem('t10v2');retur
 <script>
 (function(){
 const A='https://is1-ssl.mzstatic.com/image/thumb/';
-const DEF={title:'My <b>Top 10</b> albums of 2026',items:[]};
+const DEF={title:'This Year <b>On Repeat</b>',items:[]};
 let S=JSON.parse(JSON.stringify(DEF));
 const $=id=>document.getElementById(id);
 const MUTE_KEY='t10mute';let muted=false;try{muted=localStorage.getItem(MUTE_KEY)==='1'}catch(e){}
@@ -448,7 +448,7 @@ function runShow(){warmAll();
 $('play').onclick=()=>{unlockAudio();$('play').classList.remove('ready');if(playing)return stopPlay();if(S.items.length<3){toast('至少放 3 张再播放');return}closeCD();
   playing=true;$('play').textContent='停止';runShow()};
 
-function boot(st){if(st&&Array.isArray(st.items))S=st;S.items.forEach((x,i)=>{if(!x.k)x.k='b'+i});$('ttl').innerHTML=S.title||DEF.title;render();warmAll()}
+function boot(st){if(st&&Array.isArray(st.items))S=st;if(S.title==='My <b>Top 10</b> albums of 2026')S.title=DEF.title;S.items.forEach((x,i)=>{if(!x.k)x.k='b'+i});$('ttl').innerHTML=S.title||DEF.title;render();warmAll()}
 if(window.hatchWidget&&window.hatchWidget.getState){Promise.resolve(window.hatchWidget.getState(JSON.parse(JSON.stringify(DEF)))).then(boot).catch(()=>boot())}else boot();
 window.addEventListener('hatch-widget-state',e=>{if(e.detail&&e.detail.state&&!playing&&!drag){S=e.detail.state;$('ttl').innerHTML=S.title;render()}});
 window.__t10={AU,PL,blobs,get S(){return S}};
@@ -488,7 +488,7 @@ function rr(x,X,Y,W,H,R){x.beginPath();x.moveTo(X+R,Y);x.arcTo(X+W,Y,X+W,Y+H,R);
 async function makePoster(){const W=1080,H=1560,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');
   x.fillStyle='#F3EEE4';x.fillRect(0,0,W,H);
   const serif='"Didot","Bodoni 72","Bodoni Moda","Playfair Display",Georgia,serif',sans='-apple-system,"PingFang SC","Helvetica Neue",sans-serif';
-  const raw=($('ttl').innerText||'My Top 10 albums of 2026').trim();const hm=(($('ttl').querySelector('b')||{}).innerText||'').trim();
+  const raw=($('ttl').innerText||'This Year On Repeat').trim();const hm=(($('ttl').querySelector('b')||{}).innerText||'').trim();
   let fs=84;x.font=`italic 400 ${fs}px ${serif}`;while(x.measureText(raw).width>W-120&&fs>40){fs-=2;x.font=`italic 400 ${fs}px ${serif}`}
   const tw=x.measureText(raw).width,tx=(W-tw)/2,ty=196;
   if(hm&&raw.includes(hm)){const pre=raw.slice(0,raw.indexOf(hm));const px=tx+x.measureText(pre).width,hw=x.measureText(hm).width;x.fillStyle='#FFD84D';x.fillRect(px-4,ty-fs*.36,hw+8,fs*.42)}
