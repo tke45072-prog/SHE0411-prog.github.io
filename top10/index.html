@@ -156,7 +156,7 @@ window.hatchWidget={getState:d=>{try{const v=localStorage.getItem('t10v2');retur
 body.dk{background:#000!important}
 .t10.dk{--cream:#0A0A0A;--ink:#F4F1EA;--card:#161616;--line:rgba(255,255,255,.18);--soft:rgba(255,255,255,.55);--hatch-widget-surface:#161616;--hatch-widget-surface-muted:#222;--hatch-widget-text:#F4F1EA;--hatch-widget-muted:rgba(255,255,255,.55);--hatch-widget-border:rgba(255,255,255,.18);--hatch-widget-accent:#F4F1EA;--hatch-widget-on-accent:#0A0A0A;--hatch-widget-focus:rgba(255,255,255,.15)}
 .t10 .stage,.t10 .ttl,.t10 .shelf{transition:background .6s ease,color .6s ease,left .6s cubic-bezier(.22,1,.36,1),right .6s cubic-bezier(.22,1,.36,1),top .6s cubic-bezier(.22,1,.36,1),height .6s cubic-bezier(.22,1,.36,1)}
-.dk .ttl{font-family:-apple-system,"Helvetica Neue","PingFang SC",sans-serif;font-style:normal;font-weight:800;letter-spacing:-1.2px;font-size:clamp(26px,8.4vw,36px)}
+.dk .ttl{color:#fff;font-family:-apple-system,"Helvetica Neue","PingFang SC",sans-serif;font-style:normal;font-weight:800;letter-spacing:-1.2px;font-size:clamp(26px,8.4vw,36px)}
 .dk .ttl b{font-weight:800;background:#FFD84D;color:#111;border-radius:7px;padding:0 6px}
 .dk .shelf{left:10%;right:10%;top:24%;height:53%}
 .dk .sp{border:2px solid #d6d6d6;border-radius:3px;box-shadow:inset 0 0 0 1px rgba(0,0,0,.4),0 0 0 1px rgba(255,255,255,.35),0 10px 16px rgba(0,0,0,.7)}
@@ -515,11 +515,11 @@ async function makePoster(){const W=1080,H=1560,c=document.createElement('canvas
   const raw=($('ttl').innerText||'This Year On Repeat').trim();const hm=(($('ttl').querySelector('b')||{}).innerText||'').trim();
   const TF=DKP?(z=>`800 ${z}px ${sans}`):(z=>`italic 400 ${z}px ${serif}`);let fs=DKP?96:84;x.font=TF(fs);while(x.measureText(raw).width>W-120&&fs>40){fs-=2;x.font=TF(fs)}
   const tw=x.measureText(raw).width,tx=(W-tw)/2,ty=196;
-  if(hm&&raw.includes(hm)){const pre=raw.slice(0,raw.indexOf(hm));const px=tx+x.measureText(pre).width,hw=x.measureText(hm).width;x.fillStyle='#FFD84D';if(DKP){x.fillStyle=DKP?'#F4F1EA':'#1E1B17';x.fillText(raw,tx,ty);x.fillStyle='#FFD84D';rr(x,px-12,ty-fs*.8,hw+24,fs*1.02,16);x.fill();x.fillStyle='#111';x.fillText(hm,px,ty)}else x.fillRect(px-4,ty-fs*.36,hw+8,fs*.42)}
-  if(!DKP||!(hm&&raw.includes(hm))){x.fillStyle=DKP?'#F4F1EA':'#1E1B17';x.textBaseline='alphabetic';x.fillText(raw,tx,ty)}
-  const its=S.items.slice(0,10),n=10,KP=DKP?.84:1,gap=DKP?19:23,sw=Math.min(92,(W-120-gap*(n-1))/n)*KP,tot=sw*n+gap*(n-1),x0=(W-tot)/2,y0=DKP?330:300,sh=Math.round(900*KP);
+  if(hm&&raw.includes(hm)){const pre=raw.slice(0,raw.indexOf(hm));const px=tx+x.measureText(pre).width,hw=x.measureText(hm).width;x.fillStyle='#FFD84D';if(DKP){x.fillStyle="#FFFFFF";x.fillText(raw,tx,ty);x.fillStyle='#FFD84D';rr(x,px-12,ty-fs*.8,hw+24,fs*1.02,16);x.fill();x.fillStyle='#111';x.fillText(hm,px,ty)}else x.fillRect(px-4,ty-fs*.36,hw+8,fs*.42)}
+  if(!DKP||!(hm&&raw.includes(hm))){x.fillStyle=DKP?"#FFFFFF":"#1E1B17";x.textBaseline="alphabetic";x.fillText(raw,tx,ty)}
+  const its=S.items.slice(0,10),n=10,KP=DKP?.84:1,gap=DKP?19:23,sw=Math.min(92,(W-120-gap*(n-1))/n)*KP,tot=sw*n+gap*(n-1),x0=(W-tot)/2,y0=DKP?400:330,sh=Math.round(900*KP);
   const imgs=await Promise.all(its.map(it=>loadImg(it.art)));const icImgs={};await Promise.all(Object.keys(ICONS).map(async k=>{icImgs[k]=await loadImg(ICONS[k])}));const STY=styleList();
-  const OY=24,D=11,DY=-7;
+  const OY=24,D=0,DY=0,FLAT=true;
   const spines=document.createElement('canvas');spines.width=W;spines.height=sh+OY+30;const s2=spines.getContext('2d');s2.translate(0,OY);
   const rgb=c=>{const m=(c||'').match(/\d+/g);return m?m.slice(0,3).map(Number):[43,43,43]};
   const mix=(c,t,k)=>`rgb(${c.map((v,j)=>Math.round(v+(t[j]-v)*k))})`;
@@ -529,13 +529,13 @@ async function makePoster(){const W=1080,H=1560,c=document.createElement('canvas
   for(let i=0;i<n;i++){const X=x0+i*(sw+gap);const it=its[i];
     if(!it){s2.setLineDash([10,8]);s2.strokeStyle=DKP?'rgba(255,255,255,.22)':'rgba(30,27,23,.22)';s2.lineWidth=3;rr(s2,X+1.5,1.5,sw-3,sh-3,6);s2.stroke();s2.setLineDash([]);s2.fillStyle=DKP?'rgba(255,255,255,.35)':'rgba(30,27,23,.33)';s2.font=`500 26px ${sans}`;s2.textAlign='center';s2.fillText(String(i+1),X+sw/2,sh-24);s2.textAlign='left';continue}
     const col=cc[it.art]||{bg:'rgb(43,43,43)',fg:'#FAF7F0'};const C=rgb(col.bg);
-    // side face (depth)
+    if(!FLAT){
     s2.beginPath();s2.moveTo(X+sw,2);s2.lineTo(X+sw+D,2+DY);s2.lineTo(X+sw+D,sh-2+DY);s2.lineTo(X+sw,sh-2);s2.closePath();
     let gs=s2.createLinearGradient(X+sw,0,X+sw+D,0);gs.addColorStop(0,mix(C,[0,0,0],.55));gs.addColorStop(1,mix(C,[0,0,0],.3));s2.fillStyle=gs;s2.fill();
     s2.fillStyle='rgba(255,255,255,.18)';s2.fillRect(X+sw+D*.45,sh*.04+DY*.5,1.2,sh*.92);
     // top face
     s2.beginPath();s2.moveTo(X+2,0);s2.lineTo(X+2+D,DY);s2.lineTo(X+sw+D,DY);s2.lineTo(X+sw,0);s2.closePath();s2.fillStyle=mix(C,[255,255,255],.45);s2.fill();
-    s2.fillStyle='rgba(255,255,255,.55)';s2.fillRect(X+2+D*.5,DY*.5-0.6,sw-2,1.2);
+    s2.fillStyle='rgba(255,255,255,.55)';s2.fillRect(X+2+D*.5,DY*.5-0.6,sw-2,1.2);}
     // front
     s2.save();rr(s2,X,0,sw,sh,5);s2.clip();s2.fillStyle=col.bg;s2.fillRect(X,0,sw,sh);
     const fo=(imgs[i]&&!it.diy)?(cf[it.art]||focusOf(imgs[i])):null;let FG=col.fg;
@@ -566,16 +566,16 @@ async function makePoster(){const W=1080,H=1560,c=document.createElement('canvas
   const base=y0+sh;
   const tb=x.createLinearGradient(0,base-40,0,H);if(!DKP){tb.addColorStop(0,'rgba(120,95,60,0)');tb.addColorStop(.12,'rgba(120,95,60,.07)');tb.addColorStop(1,'rgba(120,95,60,.13)');x.fillStyle=tb;x.fillRect(0,base-40,W,H-base+40);}
   const vg=x.createRadialGradient(W/2,H*.45,W*.25,W/2,H*.5,W*.95);vg.addColorStop(0,'rgba(0,0,0,0)');vg.addColorStop(1,DKP?'rgba(0,0,0,0)':'rgba(60,40,15,.16)');x.fillStyle=vg;x.fillRect(0,0,W,H);
-  const nz=document.createElement('canvas');nz.width=nz.height=160;const nx=nz.getContext('2d');const id=nx.createImageData(160,160);for(let k=0;k<id.data.length;k+=4){const v=Math.random()*255;id.data[k]=id.data[k+1]=id.data[k+2]=v;id.data[k+3]=DKP?7:14}nx.putImageData(id,0,0);x.fillStyle=x.createPattern(nz,'repeat');x.fillRect(0,0,W,H);
+  const nz=document.createElement('canvas');nz.width=nz.height=160;const nx=nz.getContext('2d');const id=nx.createImageData(160,160);for(let k=0;k<id.data.length;k+=4){const v=Math.random()*255;id.data[k]=id.data[k+1]=id.data[k+2]=v;id.data[k+3]=DKP?7:14}nx.putImageData(id,0,0);if(!FLAT){x.fillStyle=x.createPattern(nz,'repeat');x.fillRect(0,0,W,H)}
   // shadows: long soft ambient + tight contact
-  x.save();x.filter='blur(28px)';x.fillStyle='rgba(40,28,12,.28)';x.beginPath();x.ellipse(W/2+18,base+6,tot/2+30,26,0,0,Math.PI*2);x.fill();x.restore();
+  if(!FLAT){x.save();x.filter='blur(28px)';x.fillStyle='rgba(40,28,12,.28)';x.beginPath();x.ellipse(W/2+18,base+6,tot/2+30,26,0,0,Math.PI*2);x.fill();x.restore();
   x.save();x.filter='blur(6px)';x.fillStyle='rgba(20,14,6,.45)';for(let i=0;i<n;i++){if(!its[i])continue;const X=x0+i*(sw+gap);x.fillRect(X+2,base-6,sw+D-2,10)}x.restore();
-  x.save();x.shadowColor='rgba(30,20,8,.28)';x.shadowBlur=40;x.shadowOffsetX=16;x.shadowOffsetY=26;x.drawImage(spines,0,y0-OY);x.restore();
+  }x.save();if(!FLAT){x.shadowColor='rgba(30,20,8,.28)';x.shadowBlur=40;x.shadowOffsetX=16;x.shadowOffsetY=26}x.drawImage(spines,0,y0-OY);x.restore();
   // reflection
   const rh=sh*.24,ry=base+6;const rc=document.createElement('canvas');rc.width=W;rc.height=rh;const r2=rc.getContext('2d');
   r2.save();r2.translate(0,rh);r2.scale(1,-1);r2.drawImage(spines,0,OY+sh-rh,W,rh,0,0,W,rh);r2.restore();
   r2.globalCompositeOperation='destination-in';const fg=r2.createLinearGradient(0,0,0,rh);fg.addColorStop(0,'rgba(0,0,0,.2)');fg.addColorStop(1,'rgba(0,0,0,0)');r2.fillStyle=fg;r2.fillRect(0,0,W,rh);
-  x.drawImage(rc,0,ry);
+  if(!FLAT)x.drawImage(rc,0,ry);
   x.textAlign='center';x.textBaseline='alphabetic';const f1=`400 32px ${sans}`,f2=`700 32px ${sans}`;x.font=f1;const t1='Make yours  ·  ';const w1=x.measureText(t1).width;x.font=f2;const t2='听不懂榜单';const w2=x.measureText(t2).width;const fx=(W-w1-w2)/2;
   x.textAlign='left';x.font=f1;x.fillStyle=DKP?'rgba(255,255,255,.5)':'rgba(30,27,23,.55)';x.fillText(t1,fx,H-92);x.font=f2;x.fillStyle=DKP?'#F4F1EA':'#1E1B17';x.fillText(t2,fx+w1,H-92);
   return new Promise(r=>c.toBlob(b=>r(b),'image/png'))}
