@@ -152,6 +152,27 @@ window.hatchWidget={getState:d=>{try{const v=localStorage.getItem('t10v2');retur
 .sp .tx.s3{font-size:clamp(15px,4.7vw,20px)!important}
 .sp .tx.s4{font-size:clamp(12px,3.6vw,15.5px)!important}
 .sp .tx{max-height:calc(100% - 150px)!important}
+
+body.dk{background:#000!important}
+.t10.dk{--cream:#0A0A0A;--ink:#F4F1EA;--card:#161616;--line:rgba(255,255,255,.18);--soft:rgba(255,255,255,.55);--hatch-widget-surface:#161616;--hatch-widget-surface-muted:#222;--hatch-widget-text:#F4F1EA;--hatch-widget-muted:rgba(255,255,255,.55);--hatch-widget-border:rgba(255,255,255,.18);--hatch-widget-accent:#F4F1EA;--hatch-widget-on-accent:#0A0A0A;--hatch-widget-focus:rgba(255,255,255,.15)}
+.t10 .stage,.t10 .ttl,.t10 .shelf{transition:background .6s ease,color .6s ease,left .6s cubic-bezier(.22,1,.36,1),right .6s cubic-bezier(.22,1,.36,1),top .6s cubic-bezier(.22,1,.36,1),height .6s cubic-bezier(.22,1,.36,1)}
+.dk .ttl{font-family:-apple-system,"Helvetica Neue","PingFang SC",sans-serif;font-style:normal;font-weight:800;letter-spacing:-1.2px;font-size:clamp(26px,8.4vw,36px)}
+.dk .ttl b{font-weight:800;background:#FFD84D;color:#111;border-radius:7px;padding:0 6px}
+.dk .shelf{left:10%;right:10%;top:24%;height:53%}
+.dk .sp{border:2px solid #d6d6d6;border-radius:3px;box-shadow:inset 0 0 0 1px rgba(0,0,0,.4),0 0 0 1px rgba(255,255,255,.35),0 10px 16px rgba(0,0,0,.7)}
+.dk .sp .clip{background:linear-gradient(90deg,#fafafa,#c4c4c4 28%,#ededed 55%,#a8a8a8 82%,#dcdcdc);border-color:#f2f2f2}
+.dk .ghost{border-color:rgba(255,255,255,.22);color:rgba(255,255,255,.35)}
+.dk .foot{color:rgba(255,255,255,.5)}.dk .al{color:rgba(255,255,255,.6)}
+.dk .open.on{background:rgba(10,10,10,.95)}
+.dk .open .rm{border-color:rgba(255,255,255,.3)}
+.dk .srch{background:rgba(34,34,34,.75);box-shadow:0 6px 20px rgba(0,0,0,.4),inset 0 1px 0 rgba(255,255,255,.08)}
+.dk .srch input{border-color:rgba(255,255,255,.12)}.dk .srch input:focus{border-color:rgba(255,255,255,.35)}
+.dk .it{background:rgba(28,28,28,.85);border-color:rgba(255,255,255,.08);box-shadow:0 6px 18px rgba(0,0,0,.35)}
+.dk .sheet{border-color:rgba(255,255,255,.1)}
+.dk .btn.on{background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.4)}
+.dk .btn.pri{box-shadow:0 8px 18px rgba(0,0,0,.5)}
+.dk .btn.ready{animation-name:pulsedk}@keyframes pulsedk{0%,100%{box-shadow:0 0 0 0 rgba(255,255,255,.35)}50%{box-shadow:0 0 0 8px rgba(255,255,255,0)}}
+body.dk .pv{background:rgba(6,6,6,.97)}body.dk .pv p{color:rgba(255,255,255,.55)}body.dk .pv .btn{color:#F4F1EA;border-color:rgba(255,255,255,.25)}body.dk .pv .btn.pri{background:#F4F1EA;color:#0A0A0A}
 </style>
 <div class="t10" id="app">
   <div class="stage" id="stage">
@@ -169,7 +190,7 @@ window.hatchWidget={getState:d=>{try{const v=localStorage.getItem('t10v2');retur
     </div>
   </div>
   <div class="bar"><button class="btn pri" id="play">播放动画</button><button class="btn" id="mute">声音 开</button><button class="btn" id="clear">清空</button></div>
-  <div class="bar" style="margin-top:-6px"><button class="btn" id="grav">重力感应</button><button class="btn" id="dl">下载海报</button><button class="btn" id="upBtn">DIY</button></div>
+  <div class="bar" style="margin-top:-6px"><button class="btn" id="grav">重力感应</button><button class="btn" id="dl">下载海报</button><button class="btn" id="upBtn">DIY</button><button class="btn" id="theme">黑底</button></div>
   <div class="srch"><input id="q" placeholder="搜歌名或歌手，比如 退潮、Taco" autocomplete="off"><div class="spin" id="spin"></div></div>
   <div class="hint">先点的排前面，位置不能换 · 手指滑过书脊会顶起来，点一下抽出唱片 · 搜不到就点「DIY」自己做一张</div>
   <div class="sheet" id="sheet"><input type="text" id="mn" placeholder="专辑名"><input type="text" id="ma" placeholder="歌手"><div style="display:flex;gap:8px"><label class="btn" style="display:flex;align-items:center;justify-content:center">选封面<input type="file" accept="image/*" id="file" hidden></label><button class="btn pri" id="madd">加进榜单</button></div></div>
@@ -390,6 +411,9 @@ function markUsed(){const ks=new Set(S.items.map(keyOf));document.querySelectorA
 /* ---------- manual ---------- */
 let upArt='';
 $('upBtn').onclick=()=>$('sheet').classList.toggle('on');
+let DK=false;try{DK=localStorage.getItem('t10dark')==='1'}catch(e){}
+function applyDK(){$('app').classList.toggle('dk',DK);document.body.classList.toggle('dk',DK);$('theme').textContent=DK?'米底':'黑底';try{localStorage.setItem('t10dark',DK?'1':'0')}catch(e){}}
+applyDK();$('theme').onclick=()=>{DK=!DK;applyDK()};window.__dk=()=>DK;
 $('file').onchange=e=>{const f=e.target.files[0];if(!f)return;const fr=new FileReader();fr.onload=()=>{const im=new Image();im.onload=()=>{const c=document.createElement('canvas');c.width=c.height=300;const x=c.getContext('2d');const s=Math.min(im.width,im.height);x.drawImage(im,(im.width-s)/2,(im.height-s)/2,s,s,0,0,300,300);upArt=c.toDataURL('image/jpeg',.8);toast('封面选好了')};im.src=fr.result};fr.readAsDataURL(f);e.target.value=''};
 $('madd').onclick=()=>{const n=$('mn').value.trim();if(!n){toast('先填专辑名');return}if(!upArt){toast('选一张封面');return}
   add({a:$('ma').value.trim(),n,art:upArt,diy:1},$('madd'));$('mn').value='';$('ma').value='';upArt='';$('sheet').classList.remove('on')};
@@ -486,14 +510,14 @@ window.__grav=G;window.__onOri=onOri;
 function loadImg(u){return new Promise(r=>{if(!u)return r(null);const im=new Image();im.crossOrigin='anonymous';im.onload=()=>r(im);im.onerror=()=>r(null);im.src=u})}
 function rr(x,X,Y,W,H,R){x.beginPath();x.moveTo(X+R,Y);x.arcTo(X+W,Y,X+W,Y+H,R);x.arcTo(X+W,Y+H,X,Y+H,R);x.arcTo(X,Y+H,X,Y,R);x.arcTo(X,Y,X+W,Y,R);x.closePath()}
 async function makePoster(){const W=1080,H=1560,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');
-  x.fillStyle='#F3EEE4';x.fillRect(0,0,W,H);
+  const DKP=document.body.classList.contains('dk');x.fillStyle=DKP?'#0A0A0A':'#F3EEE4';x.fillRect(0,0,W,H);
   const serif='"Didot","Bodoni 72","Bodoni Moda","Playfair Display",Georgia,serif',sans='-apple-system,"PingFang SC","Helvetica Neue",sans-serif';
   const raw=($('ttl').innerText||'This Year On Repeat').trim();const hm=(($('ttl').querySelector('b')||{}).innerText||'').trim();
-  let fs=84;x.font=`italic 400 ${fs}px ${serif}`;while(x.measureText(raw).width>W-120&&fs>40){fs-=2;x.font=`italic 400 ${fs}px ${serif}`}
+  const TF=DKP?(z=>`800 ${z}px ${sans}`):(z=>`italic 400 ${z}px ${serif}`);let fs=DKP?96:84;x.font=TF(fs);while(x.measureText(raw).width>W-120&&fs>40){fs-=2;x.font=TF(fs)}
   const tw=x.measureText(raw).width,tx=(W-tw)/2,ty=196;
-  if(hm&&raw.includes(hm)){const pre=raw.slice(0,raw.indexOf(hm));const px=tx+x.measureText(pre).width,hw=x.measureText(hm).width;x.fillStyle='#FFD84D';x.fillRect(px-4,ty-fs*.36,hw+8,fs*.42)}
-  x.fillStyle='#1E1B17';x.textBaseline='alphabetic';x.fillText(raw,tx,ty);
-  const its=S.items.slice(0,10),n=10,gap=23,sw=Math.min(92,(W-120-gap*(n-1))/n),tot=sw*n+gap*(n-1),x0=(W-tot)/2,y0=300,sh=900;
+  if(hm&&raw.includes(hm)){const pre=raw.slice(0,raw.indexOf(hm));const px=tx+x.measureText(pre).width,hw=x.measureText(hm).width;x.fillStyle='#FFD84D';if(DKP){x.fillStyle=DKP?'#F4F1EA':'#1E1B17';x.fillText(raw,tx,ty);x.fillStyle='#FFD84D';rr(x,px-12,ty-fs*.8,hw+24,fs*1.02,16);x.fill();x.fillStyle='#111';x.fillText(hm,px,ty)}else x.fillRect(px-4,ty-fs*.36,hw+8,fs*.42)}
+  if(!DKP||!(hm&&raw.includes(hm))){x.fillStyle=DKP?'#F4F1EA':'#1E1B17';x.textBaseline='alphabetic';x.fillText(raw,tx,ty)}
+  const its=S.items.slice(0,10),n=10,KP=DKP?.84:1,gap=DKP?19:23,sw=Math.min(92,(W-120-gap*(n-1))/n)*KP,tot=sw*n+gap*(n-1),x0=(W-tot)/2,y0=DKP?330:300,sh=Math.round(900*KP);
   const imgs=await Promise.all(its.map(it=>loadImg(it.art)));const icImgs={};await Promise.all(Object.keys(ICONS).map(async k=>{icImgs[k]=await loadImg(ICONS[k])}));const STY=styleList();
   const OY=24,D=11,DY=-7;
   const spines=document.createElement('canvas');spines.width=W;spines.height=sh+OY+30;const s2=spines.getContext('2d');s2.translate(0,OY);
@@ -503,7 +527,7 @@ async function makePoster(){const W=1080,H=1560,c=document.createElement('canvas
   const spaced=(ctx,t,ls,px,x0,y0)=>{if(!ls){ctx.fillText(t,x0,y0);return ctx.measureText(t).width}let xx=x0;for(const ch of t){ctx.fillText(ch,xx,y0);xx+=ctx.measureText(ch).width+ls*px}return xx-x0};
   const spW=(ctx,t,ls,px)=>ls?[...t].reduce((u,ch)=>u+ctx.measureText(ch).width+ls*px,0):ctx.measureText(t).width;
   for(let i=0;i<n;i++){const X=x0+i*(sw+gap);const it=its[i];
-    if(!it){s2.setLineDash([10,8]);s2.strokeStyle='rgba(30,27,23,.22)';s2.lineWidth=3;rr(s2,X+1.5,1.5,sw-3,sh-3,6);s2.stroke();s2.setLineDash([]);s2.fillStyle='rgba(30,27,23,.33)';s2.font=`500 26px ${sans}`;s2.textAlign='center';s2.fillText(String(i+1),X+sw/2,sh-24);s2.textAlign='left';continue}
+    if(!it){s2.setLineDash([10,8]);s2.strokeStyle=DKP?'rgba(255,255,255,.22)':'rgba(30,27,23,.22)';s2.lineWidth=3;rr(s2,X+1.5,1.5,sw-3,sh-3,6);s2.stroke();s2.setLineDash([]);s2.fillStyle=DKP?'rgba(255,255,255,.35)':'rgba(30,27,23,.33)';s2.font=`500 26px ${sans}`;s2.textAlign='center';s2.fillText(String(i+1),X+sw/2,sh-24);s2.textAlign='left';continue}
     const col=cc[it.art]||{bg:'rgb(43,43,43)',fg:'#FAF7F0'};const C=rgb(col.bg);
     // side face (depth)
     s2.beginPath();s2.moveTo(X+sw,2);s2.lineTo(X+sw+D,2+DY);s2.lineTo(X+sw+D,sh-2+DY);s2.lineTo(X+sw,sh-2);s2.closePath();
@@ -537,11 +561,12 @@ async function makePoster(){const W=1080,H=1560,c=document.createElement('canvas
     // inner edge shading
     s2.strokeStyle='rgba(0,0,0,.28)';s2.lineWidth=3;rr(s2,X+1.5,1.5,sw-3,sh-3,5);s2.stroke();s2.restore();
     s2.strokeStyle='rgba(255,255,255,.55)';s2.lineWidth=1.6;rr(s2,X+.8,.8,sw-1.6,sh-1.6,5);s2.stroke()}
+  if(DKP){for(let i=0;i<n;i++){if(!its[i])continue;const X=x0+i*(sw+gap);const sg=s2.createLinearGradient(X,0,X+sw,0);sg.addColorStop(0,'#fbfbfb');sg.addColorStop(.3,'#bdbdbd');sg.addColorStop(.6,'#efefef');sg.addColorStop(1,'#9d9d9d');s2.strokeStyle=sg;s2.lineWidth=5;rr(s2,X+2.5,2.5,sw-5,sh-5,7);s2.stroke();s2.strokeStyle='rgba(0,0,0,.45)';s2.lineWidth=1.5;rr(s2,X+5.5,5.5,sw-11,sh-11,5);s2.stroke()}}
   // backdrop: paper grain, vignette, table surface
   const base=y0+sh;
-  const tb=x.createLinearGradient(0,base-40,0,H);tb.addColorStop(0,'rgba(120,95,60,0)');tb.addColorStop(.12,'rgba(120,95,60,.07)');tb.addColorStop(1,'rgba(120,95,60,.13)');x.fillStyle=tb;x.fillRect(0,base-40,W,H-base+40);
-  const vg=x.createRadialGradient(W/2,H*.45,W*.25,W/2,H*.5,W*.95);vg.addColorStop(0,'rgba(0,0,0,0)');vg.addColorStop(1,'rgba(60,40,15,.16)');x.fillStyle=vg;x.fillRect(0,0,W,H);
-  const nz=document.createElement('canvas');nz.width=nz.height=160;const nx=nz.getContext('2d');const id=nx.createImageData(160,160);for(let k=0;k<id.data.length;k+=4){const v=Math.random()*255;id.data[k]=id.data[k+1]=id.data[k+2]=v;id.data[k+3]=14}nx.putImageData(id,0,0);x.fillStyle=x.createPattern(nz,'repeat');x.fillRect(0,0,W,H);
+  const tb=x.createLinearGradient(0,base-40,0,H);if(!DKP){tb.addColorStop(0,'rgba(120,95,60,0)');tb.addColorStop(.12,'rgba(120,95,60,.07)');tb.addColorStop(1,'rgba(120,95,60,.13)');x.fillStyle=tb;x.fillRect(0,base-40,W,H-base+40);}
+  const vg=x.createRadialGradient(W/2,H*.45,W*.25,W/2,H*.5,W*.95);vg.addColorStop(0,'rgba(0,0,0,0)');vg.addColorStop(1,DKP?'rgba(0,0,0,0)':'rgba(60,40,15,.16)');x.fillStyle=vg;x.fillRect(0,0,W,H);
+  const nz=document.createElement('canvas');nz.width=nz.height=160;const nx=nz.getContext('2d');const id=nx.createImageData(160,160);for(let k=0;k<id.data.length;k+=4){const v=Math.random()*255;id.data[k]=id.data[k+1]=id.data[k+2]=v;id.data[k+3]=DKP?7:14}nx.putImageData(id,0,0);x.fillStyle=x.createPattern(nz,'repeat');x.fillRect(0,0,W,H);
   // shadows: long soft ambient + tight contact
   x.save();x.filter='blur(28px)';x.fillStyle='rgba(40,28,12,.28)';x.beginPath();x.ellipse(W/2+18,base+6,tot/2+30,26,0,0,Math.PI*2);x.fill();x.restore();
   x.save();x.filter='blur(6px)';x.fillStyle='rgba(20,14,6,.45)';for(let i=0;i<n;i++){if(!its[i])continue;const X=x0+i*(sw+gap);x.fillRect(X+2,base-6,sw+D-2,10)}x.restore();
@@ -552,7 +577,7 @@ async function makePoster(){const W=1080,H=1560,c=document.createElement('canvas
   r2.globalCompositeOperation='destination-in';const fg=r2.createLinearGradient(0,0,0,rh);fg.addColorStop(0,'rgba(0,0,0,.2)');fg.addColorStop(1,'rgba(0,0,0,0)');r2.fillStyle=fg;r2.fillRect(0,0,W,rh);
   x.drawImage(rc,0,ry);
   x.textAlign='center';x.textBaseline='alphabetic';const f1=`400 32px ${sans}`,f2=`700 32px ${sans}`;x.font=f1;const t1='Make yours  ·  ';const w1=x.measureText(t1).width;x.font=f2;const t2='听不懂榜单';const w2=x.measureText(t2).width;const fx=(W-w1-w2)/2;
-  x.textAlign='left';x.font=f1;x.fillStyle='rgba(30,27,23,.55)';x.fillText(t1,fx,H-92);x.font=f2;x.fillStyle='#1E1B17';x.fillText(t2,fx+w1,H-92);
+  x.textAlign='left';x.font=f1;x.fillStyle=DKP?'rgba(255,255,255,.5)':'rgba(30,27,23,.55)';x.fillText(t1,fx,H-92);x.font=f2;x.fillStyle=DKP?'#F4F1EA':'#1E1B17';x.fillText(t2,fx+w1,H-92);
   return new Promise(r=>c.toBlob(b=>r(b),'image/png'))}
 let pvBlob=null,pvUrl='';
 $('dl').onclick=async()=>{unlockAudio();if(!S.items.length){toast('先放几张专辑再下载');return}const b=$('dl');b.textContent='生成中…';
