@@ -190,7 +190,7 @@ body.dk .pv{background:rgba(6,6,6,.97)}body.dk .pv p{color:rgba(255,255,255,.55)
     <div class="big" id="big"><div class="cv" id="bigcv"></div><div class="nm" id="bignm"></div><div class="al" id="bigal"></div></div>
     <div class="open" id="open">
       <div class="wrap"><div class="disc" id="disc"><div class="rec"><i id="discart"></i></div><div class="sheen"></div></div><div class="case" id="case"></div></div>
-      <div class="meta"><div class="nm" id="onm"></div><div class="al" id="oal"></div><button class="rm" id="orm">移出榜单</button></div>
+      <div class="meta"><div class="nm" id="onm"></div><div class="al" id="oal"></div><button class="rm" id="pho">配照片</button> <button class="rm" id="orm">移出榜单</button></div>
     </div>
   </div>
   <div class="bar"><button class="btn pri" id="play">播放动画</button><button class="btn" id="mute">声音 开</button><button class="btn" id="clear">清空</button></div>
@@ -200,7 +200,7 @@ body.dk .pv{background:rgba(6,6,6,.97)}body.dk .pv p{color:rgba(255,255,255,.55)
   <div class="sheet" id="sheet"><input type="text" id="mn" placeholder="专辑名"><input type="text" id="ma" placeholder="歌手"><div style="display:flex;gap:8px"><label class="btn" style="display:flex;align-items:center;justify-content:center">选封面<input type="file" accept="image/*" id="file" hidden></label><button class="btn pri" id="madd">加进榜单</button></div></div>
   <div class="res" id="res"></div>
 </div>
-<div class="toast" id="toast"></div>
+<div class="toast" id="toast"></div><input type="file" accept="image/*" multiple id="phf" hidden>
 <div class="pv" id="pv"><img id="pvimg" alt="poster"><div class="row"><button class="btn pri" id="pvsave">保存到相册</button><button class="btn" id="pvx">关闭</button></div><p>也可以长按图片保存</p></div>
 <script>
 (function(){
@@ -387,7 +387,7 @@ function openCD(i){const it=S.items[i];if(!it)return;openIdx=i;unlockAudio();pla
     a.onfinish=()=>{cs.style.transition='';if(o.classList.contains('on'))o.classList.add('cd');
       setTimeout(()=>{if(o.classList.contains('on'))o.classList.add('play')},900)};
     pull.cancel();sp.style.transform='translateY(-34%)'},420)}
-$('open').addEventListener('click',e=>{if(e.target.id==='orm')return;closeCD()});
+$('open').addEventListener('click',e=>{if(e.target.id==='orm'||e.target.id==='pho')return;closeCD()});
 function closeCD(){stopAudio(500);$('open').classList.remove('on','play','cd');document.querySelectorAll('#shelf .sp').forEach(sp=>{if(sp.style.opacity==='0'||sp.style.transform.includes('-34%')){sp.style.transition='transform .7s cubic-bezier(.22,1,.36,1),opacity .4s';sp.style.opacity='';sp.style.transform=''}});openIdx=-1}
 $('orm').onclick=e=>{e.stopPropagation();const i=openIdx;closeCD();setTimeout(()=>{const sl=document.querySelectorAll('#shelf .slot[data-k]')[i];
   if(sl){sl.animate([{transform:'none',opacity:1},{transform:'translateY(-40px) scale(.8)',opacity:0}],{duration:300,easing:'ease-in'}).onfinish=()=>{S.items.splice(i,1);S.edit=false;render({flip:true});save()}}},250)};
@@ -584,13 +584,49 @@ async function makePoster(){const W=1080,H=1560,c=document.createElement('canvas
   x.textAlign='center';x.textBaseline='alphabetic';const f1=`400 32px ${sans}`,f2=`700 32px ${sans}`;x.font=f1;const t1='Make yours  ·  ';const w1=x.measureText(t1).width;x.font=f2;const t2='听不懂榜单';const w2=x.measureText(t2).width;const fx=(W-w1-w2)/2;
   x.textAlign='left';x.font=f1;x.fillStyle=DKP?'rgba(255,255,255,.5)':'rgba(30,27,23,.55)';x.fillText(t1,fx,H-92);x.font=f2;x.fillStyle=DKP?'#F4F1EA':'#1E1B17';x.fillText(t2,fx+w1,H-92);
   return new Promise(r=>c.toBlob(b=>r(b),'image/png'))}
-let pvBlob=null,pvUrl='';
+let pvBlob=null,pvUrl='',pvName='my-top10-2026.png';
+/* photo pairing page (jayce 2026-12-01) */
+let memIdx=-1;
+function readPhoto(f){return new Promise(r=>{const u=URL.createObjectURL(f);const im=new Image();im.onload=()=>{const M=1600,s=Math.min(1,M/Math.max(im.naturalWidth,im.naturalHeight));const c=document.createElement('canvas');c.width=Math.round(im.naturalWidth*s);c.height=Math.round(im.naturalHeight*s);c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);r(c)};im.onerror=()=>{URL.revokeObjectURL(u);r(null)};im.src=u})}
+function coverDraw(x,im,X,Y,W,H){const iw=im.naturalWidth||im.width,ih=im.naturalHeight||im.height,s=Math.max(W/iw,H/ih),sw=W/s,sh=H/s;x.drawImage(im,(iw-sw)/2,(ih-sh)/2,sw,sh,X,Y,W,H)}
+async function makeMemPage(it,photos){const W=1080,H=1920,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');
+  const cov=await loadImg(it.art);
+  let bg=[30,27,58];if(cov){const t=document.createElement('canvas');t.width=t.height=16;const tx=t.getContext('2d');tx.drawImage(cov,0,0,16,16);const d=tx.getImageData(0,0,16,16).data;let r=0,g=0,b=0,k=0;for(let i=0;i<d.length;i+=4){r+=d[i];g+=d[i+1];b+=d[i+2];k++}r/=k;g/=k;b/=k;const L=.299*r+.587*g+.114*b||1;const f=Math.min(1,34/L);bg=[r*f,g*f,b*f].map(v=>Math.round(Math.max(8,v)))}
+  x.fillStyle=`rgb(${bg})`;x.fillRect(0,0,W,H);
+  /* spine */
+  const SX=36,SW=150;let lt=false;
+  if(cov){let fo=cf[it.art];try{if(!fo)fo=focusOf(cov)}catch(e){fo={fx:.5,lumT:100}}lt=(fo.lumT!=null?fo.lumT:fo.lum)>145;
+    if(it.diy){x.fillStyle=`rgb(${bg})`;x.fillRect(SX,0,SW,H)}else{const iw=cov.naturalWidth,ih=cov.naturalHeight,sW=Math.min(iw,ih*SW/H);let sx=fo.fx*iw-sW/2;sx=Math.max(0,Math.min(iw-sW,sx));x.drawImage(cov,sx,0,sW,ih,SX,0,SW,H)}}
+  else{x.fillStyle='#222';x.fillRect(SX,0,SW,H)}
+  if(it.diy)lt=false;
+  const pg=x.createLinearGradient(SX,0,SX+SW,0);pg.addColorStop(0,'rgba(255,255,255,.55)');pg.addColorStop(.05,'rgba(255,255,255,.12)');pg.addColorStop(.12,'rgba(255,255,255,0)');pg.addColorStop(.88,'rgba(255,255,255,0)');pg.addColorStop(.95,'rgba(255,255,255,.14)');pg.addColorStop(1,'rgba(255,255,255,.5)');x.fillStyle=pg;x.fillRect(SX,0,SW,H);
+  x.fillStyle='rgba(255,255,255,.35)';x.fillRect(SX-6,0,4,H);x.fillRect(SX+SW+2,0,4,H);
+  /* vertical text */
+  const FG=lt?'#111111':'#FFFFFF';const txt=((it.a||'')+'      '+(it.n||'')).toUpperCase();
+  const top=330,bot=H-300,avail=bot-top;let fs=54,sp=fs*.32;const meas=()=>{x.font=`300 ${fs}px -apple-system,"Helvetica Neue","PingFang SC",sans-serif`;let w=0;for(const ch of txt)w+=x.measureText(ch).width+sp;return w};
+  while(meas()>avail&&fs>22){fs-=2;sp=fs*.32}
+  x.save();x.translate(SX+SW/2,top);x.rotate(Math.PI/2);x.fillStyle=FG;x.textBaseline='middle';x.shadowColor=lt?'rgba(255,255,255,.8)':'rgba(0,0,0,.7)';x.shadowBlur=10;let px=0;for(const ch of txt){x.fillText(ch,px,0);px+=x.measureText(ch).width+sp}x.restore();
+  /* artist icon or disc at the bottom */
+  const ic=iconsOf(it);if(ic.length&&ICONS[ic[0]]){const im=await loadImg(ICONS[ic[0]]);if(im){const S2=100,r=Math.min(S2/im.naturalWidth,S2/im.naturalHeight),dw=im.naturalWidth*r,dh=im.naturalHeight*r;x.drawImage(im,SX+(SW-dw)/2,H-210-dh/2,dw,dh)}}
+  else{x.strokeStyle=FG;x.fillStyle=FG;x.globalAlpha=.8;x.lineWidth=3;x.beginPath();x.arc(SX+SW/2,H-210,26,0,Math.PI*2);x.stroke();x.beginPath();x.arc(SX+SW/2,H-210,7,0,Math.PI*2);x.fill();x.globalAlpha=1}
+  /* photos */
+  const P=photos.filter(Boolean);
+  if(P.length>=2){coverDraw(x,P[0],242,0,694,692);coverDraw(x,P[1],416,712,W-416,1300)}
+  else if(P.length===1){const pw=W-242-60,ph=Math.min(1500,Math.round(pw*(P[0].height/P[0].width)));coverDraw(x,P[0],242,Math.round((H-ph)/2),pw,ph)}
+  return await new Promise(r=>c.toBlob(r,'image/png'))}
+async function buildMem(files){const it=S.items[memIdx];if(!it)return;const fs=[...files].slice(0,2);if(!fs.length)return;
+  if(files.length>2)toast('最多两张，用了前两张');toast('生成中…');
+  try{const ph=await Promise.all(fs.map(readPhoto));pvBlob=await makeMemPage(it,ph);if(pvUrl)URL.revokeObjectURL(pvUrl);pvUrl=URL.createObjectURL(pvBlob);pvName='album-photo.png';$('pvimg').src=pvUrl;$('pv').classList.add('on')}catch(e){toast('生成失败，再试一次')}}
+$('pho').onclick=e=>{e.stopPropagation();memIdx=openIdx;$('phf').value='';$('phf').click()};
+$('phf').onchange=e=>{const f=e.target.files;if(f&&f.length){closeCD();buildMem(f)}};
+window.__mem=(i,ph)=>{memIdx=i;return makeMemPage(S.items[i],ph)};
+
 $('dl').onclick=async()=>{unlockAudio();if(!S.items.length){toast('先放几张专辑再下载');return}const b=$('dl');b.textContent='生成中…';
-  try{pvBlob=await makePoster();if(pvUrl)URL.revokeObjectURL(pvUrl);pvUrl=URL.createObjectURL(pvBlob);$('pvimg').src=pvUrl;$('pv').classList.add('on')}catch(e){toast('生成失败，再点一次试试')}b.textContent='下载海报'};
+  try{pvBlob=await makePoster();if(pvUrl)URL.revokeObjectURL(pvUrl);pvUrl=URL.createObjectURL(pvBlob);pvName='my-top10-2026.png';$('pvimg').src=pvUrl;$('pv').classList.add('on')}catch(e){toast('生成失败，再点一次试试')}b.textContent='下载海报'};
 $('pvx').onclick=()=>$('pv').classList.remove('on');
-$('pvsave').onclick=async()=>{if(!pvBlob)return;const f=new File([pvBlob],'my-top10-2026.png',{type:'image/png'});
+$('pvsave').onclick=async()=>{if(!pvBlob)return;const f=new File([pvBlob],pvName,{type:'image/png'});
   try{if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f]});return}}catch(e){if(e&&e.name==='AbortError')return}
-  const a=document.createElement('a');a.href=pvUrl;a.download='my-top10-2026.png';document.body.appendChild(a);a.click();a.remove();toast('如果没有保存，长按图片存到相册')};
+  const a=document.createElement('a');a.href=pvUrl;a.download=pvName;document.body.appendChild(a);a.click();a.remove();toast('如果没有保存，长按图片存到相册')};
 window.__makePoster=makePoster;
 })();
 
