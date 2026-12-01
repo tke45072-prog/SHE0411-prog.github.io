@@ -611,8 +611,10 @@ async function makeMemPage(it,photos){const W=1080,H=1920,c=document.createEleme
   else{x.strokeStyle=FG;x.fillStyle=FG;x.globalAlpha=.8;x.lineWidth=3;x.beginPath();x.arc(SX+SW/2,H-210,26,0,Math.PI*2);x.stroke();x.beginPath();x.arc(SX+SW/2,H-210,7,0,Math.PI*2);x.fill();x.globalAlpha=1}
   /* photos */
   const P=photos.filter(Boolean);
-  if(P.length>=2){coverDraw(x,P[0],242,0,694,692);coverDraw(x,P[1],416,712,W-416,1300)}
-  else if(P.length===1){const pw=W-242-60,ph=Math.min(1500,Math.round(pw*(P[0].height/P[0].width)));coverDraw(x,P[0],242,Math.round((H-ph)/2),pw,ph)}
+  const L0=242,R0=W-40,T0=40,B0=H-40,GAP=24,AW=R0-L0;
+  if(P.length>=2){const i1=P[0].height/P[0].width,i2=P[1].height/P[1].width;let w=Math.min(AW*.86,(B0-T0-GAP)/(i1+i2));const h1=w*i1,h2=w*i2,y1=T0+((B0-T0)-(h1+h2+GAP))/2;
+    x.drawImage(P[0],L0,y1,w,h1);x.drawImage(P[1],R0-w,y1+h1+GAP,w,h2)}
+  else if(P.length===1){const i1=P[0].height/P[0].width;let w=AW,h=w*i1;if(h>B0-T0){h=B0-T0;w=h/i1}x.drawImage(P[0],L0+(AW-w)/2,(H-h)/2,w,h)}
   return await new Promise(r=>c.toBlob(r,'image/png'))}
 async function buildMem(files){const it=S.items[memIdx];if(!it)return;const fs=[...files].slice(0,2);if(!fs.length)return;
   if(files.length>2)toast('最多两张，用了前两张');toast('生成中…');
