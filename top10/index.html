@@ -588,6 +588,9 @@ let pvBlob=null,pvUrl='',pvName='my-top10-2026.png';
 /* photo pairing page (jayce 2026-12-01) */
 let memIdx=-1;
 function readPhoto(f){return new Promise(r=>{const u=URL.createObjectURL(f);const im=new Image();im.onload=()=>{const M=1600,s=Math.min(1,M/Math.max(im.naturalWidth,im.naturalHeight));const c=document.createElement('canvas');c.width=Math.round(im.naturalWidth*s);c.height=Math.round(im.naturalHeight*s);c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);r(c)};im.onerror=()=>{URL.revokeObjectURL(u);r(null)};im.src=u})}
+function featherDraw(x,im,X,Y,w,h){w=Math.round(w);h=Math.round(h);const o=document.createElement('canvas');o.width=w;o.height=h;const g=o.getContext('2d');g.drawImage(im,0,0,w,h);g.globalCompositeOperation='destination-in';const F=Math.round(Math.min(w,h)*.16);
+  let lg=g.createLinearGradient(0,0,w,0);lg.addColorStop(0,'rgba(0,0,0,0)');lg.addColorStop(F/w,'rgba(0,0,0,1)');lg.addColorStop(1-F/w,'rgba(0,0,0,1)');lg.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=lg;g.fillRect(0,0,w,h);
+  lg=g.createLinearGradient(0,0,0,h);lg.addColorStop(0,'rgba(0,0,0,0)');lg.addColorStop(F/h,'rgba(0,0,0,1)');lg.addColorStop(1-F/h,'rgba(0,0,0,1)');lg.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=lg;g.fillRect(0,0,w,h);x.drawImage(o,Math.round(X),Math.round(Y))}
 function coverDraw(x,im,X,Y,W,H){const iw=im.naturalWidth||im.width,ih=im.naturalHeight||im.height,s=Math.max(W/iw,H/ih),sw=W/s,sh=H/s;x.drawImage(im,(iw-sw)/2,(ih-sh)/2,sw,sh,X,Y,W,H)}
 async function makeMemPage(it,photos){const W=1080,H=1920,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');
   const cov=await loadImg(it.art);
@@ -611,10 +614,10 @@ async function makeMemPage(it,photos){const W=1080,H=1920,c=document.createEleme
   else{x.strokeStyle=FG;x.fillStyle=FG;x.globalAlpha=.8;x.lineWidth=3;x.beginPath();x.arc(SX+SW/2,H-210,26,0,Math.PI*2);x.stroke();x.beginPath();x.arc(SX+SW/2,H-210,7,0,Math.PI*2);x.fill();x.globalAlpha=1}
   /* photos */
   const P=photos.filter(Boolean);
-  const L0=242,R0=W-40,T0=40,B0=H-40,GAP=24,AW=R0-L0;
+  const L0=232,R0=W-20,T0=30,B0=H-30,GAP=-40,AW=R0-L0;
   if(P.length>=2){const i1=P[0].height/P[0].width,i2=P[1].height/P[1].width;let w=Math.min(AW*.86,(B0-T0-GAP)/(i1+i2));const h1=w*i1,h2=w*i2,y1=T0+((B0-T0)-(h1+h2+GAP))/2;
-    x.drawImage(P[0],L0,y1,w,h1);x.drawImage(P[1],R0-w,y1+h1+GAP,w,h2)}
-  else if(P.length===1){const i1=P[0].height/P[0].width;let w=AW,h=w*i1;if(h>B0-T0){h=B0-T0;w=h/i1}x.drawImage(P[0],L0+(AW-w)/2,(H-h)/2,w,h)}
+    featherDraw(x,P[0],L0,y1,w,h1);featherDraw(x,P[1],R0-w,y1+h1+GAP,w,h2)}
+  else if(P.length===1){const i1=P[0].height/P[0].width;let w=AW,h=w*i1;if(h>B0-T0){h=B0-T0;w=h/i1}featherDraw(x,P[0],L0+(AW-w)/2,(H-h)/2,w,h)}
   return await new Promise(r=>c.toBlob(r,'image/png'))}
 async function buildMem(files){const it=S.items[memIdx];if(!it)return;const fs=[...files].slice(0,2);if(!fs.length)return;
   if(files.length>2)toast('最多两张，用了前两张');toast('生成中…');
