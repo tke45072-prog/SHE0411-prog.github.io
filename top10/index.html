@@ -10,7 +10,7 @@ window.hatchWidget={getState:d=>{try{const v=localStorage.getItem('t10v2');retur
 .cam{position:absolute;inset:0;transform-origin:50% 50%}
 .ttl{position:absolute;top:8.5%;left:0;right:0;text-align:center;font-family:"Didot","Bodoni 72","Playfair Display",Georgia,serif;font-size:clamp(22px,7vw,32px);font-style:italic;letter-spacing:-.3px;color:var(--ink);outline:none;padding:0 16px;user-select:text;-webkit-user-select:text}
 .ttl b{font-weight:400;background:linear-gradient(transparent 58%,#FFD84D 58%);padding:0 2px}
-.shelf{position:absolute;left:3%;right:3%;top:21%;height:62%;display:flex;align-items:flex-end;justify-content:center;gap:3px;touch-action:none}
+.shelf{position:absolute;left:3%;right:3%;top:21%;height:62%;display:flex;align-items:flex-end;justify-content:center;gap:5px;touch-action:none}
 .slot{position:relative;height:100%;flex:0 0 min(8.6%,36px);min-width:0;padding:0;will-change:transform;touch-action:none}
 .slot.grow{animation:grow .55s cubic-bezier(.2,.9,.25,1)}
 @keyframes grow{from{flex-grow:0.0001}to{flex-grow:1}}
@@ -466,7 +466,7 @@ function step(){G.raf=0;const sl=[...document.querySelectorAll('#shelf .slot[dat
   for(let i=0;i<n;i++){if(G.ang[i]==null){G.ang[i]=0;G.vel[i]=0}
     const lag=t>=0?(n-1-i):i; const k=.018+.004*(1-lag/Math.max(1,n-1));
     const a=(t-G.ang[i])*k;G.vel[i]=(G.vel[i]+a)*.86;G.ang[i]+=G.vel[i];if(Math.abs(G.vel[i])>1e-5||Math.abs(t-G.ang[i])>1e-4)moving=true}
-  const gap=3;
+  const gap=5;
   for(let pass=0;pass<2;pass++){
     for(let i=0;i<n-1;i++){const th=G.ang[i];if(th>0){const eps=Math.max(0,(gap*Math.cos(th)-w*Math.sin(th)**2)/h)*.85;if(th-eps>G.ang[i+1]){G.ang[i+1]=th-eps;G.vel[i+1]=Math.max(G.vel[i+1],G.vel[i])}}}
     for(let i=n-1;i>0;i--){const th=G.ang[i];if(th<0){const eps=Math.max(0,(gap*Math.cos(th)-w*Math.sin(th)**2)/h)*.85;if(th+eps<G.ang[i-1]){G.ang[i-1]=th+eps;G.vel[i-1]=Math.min(G.vel[i-1],G.vel[i])}}}}
@@ -493,7 +493,7 @@ async function makePoster(){const W=1080,H=1560,c=document.createElement('canvas
   const tw=x.measureText(raw).width,tx=(W-tw)/2,ty=196;
   if(hm&&raw.includes(hm)){const pre=raw.slice(0,raw.indexOf(hm));const px=tx+x.measureText(pre).width,hw=x.measureText(hm).width;x.fillStyle='#FFD84D';x.fillRect(px-4,ty-fs*.36,hw+8,fs*.42)}
   x.fillStyle='#1E1B17';x.textBaseline='alphabetic';x.fillText(raw,tx,ty);
-  const its=S.items.slice(0,10),n=10,gap=14,sw=Math.min(92,(W-120-gap*(n-1))/n),tot=sw*n+gap*(n-1),x0=(W-tot)/2,y0=300,sh=900;
+  const its=S.items.slice(0,10),n=10,gap=23,sw=Math.min(92,(W-120-gap*(n-1))/n),tot=sw*n+gap*(n-1),x0=(W-tot)/2,y0=300,sh=900;
   const imgs=await Promise.all(its.map(it=>loadImg(it.art)));const icImgs={};await Promise.all(Object.keys(ICONS).map(async k=>{icImgs[k]=await loadImg(ICONS[k])}));const STY=styleList();
   const OY=24,D=11,DY=-7;
   const spines=document.createElement('canvas');spines.width=W;spines.height=sh+OY+30;const s2=spines.getContext('2d');s2.translate(0,OY);
