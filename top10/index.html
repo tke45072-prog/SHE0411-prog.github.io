@@ -1,5 +1,5 @@
 <!doctype html><html lang="zh-CN" data-theme="light"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>This Year On Repeat</title>
-<style>:root{--hatch-widget-surface:#fff;--hatch-widget-surface-muted:#eee;--hatch-widget-text:#111;--hatch-widget-muted:#777;--hatch-widget-border:#ddd;--hatch-widget-accent:#1E2830;--hatch-widget-on-accent:#fff;--hatch-widget-focus:#1E2830;--hatch-widget-shadow:rgba(0,0,0,.12)}body{margin:0;padding:14px 14px 40px;background:#F3EEE4}</style>
+<style>:root{--hatch-widget-surface:#fff;--hatch-widget-surface-muted:#eee;--hatch-widget-text:#111;--hatch-widget-muted:#777;--hatch-widget-border:#ddd;--hatch-widget-accent:#1E2830;--hatch-widget-on-accent:#fff;--hatch-widget-focus:#1E2830;--hatch-widget-shadow:rgba(0,0,0,.12)}body{margin:0;padding:14px 14px 40px;background:#000}</style>
 <script>
 window.hatchWidget={getState:d=>{try{const v=localStorage.getItem('t10v2');return v?JSON.parse(v):d}catch(e){return d}},setState:s=>{try{localStorage.setItem('t10v2',JSON.stringify(s))}catch(e){}}};</script>
 </head><body>
@@ -190,7 +190,7 @@ body.dk .pv{background:rgba(6,6,6,.97)}body.dk .pv p{color:rgba(255,255,255,.55)
     </div>
   </div>
   <div class="bar"><button class="btn pri" id="play">播放动画</button><button class="btn" id="mute">声音 开</button><button class="btn" id="clear">清空</button></div>
-  <div class="bar" style="margin-top:-6px"><button class="btn" id="grav">重力感应</button><button class="btn" id="dl">下载海报</button><button class="btn" id="upBtn">DIY</button><button class="btn" id="theme">黑底</button></div>
+  <div class="bar" style="margin-top:-6px"><button class="btn" id="grav">重力感应</button><button class="btn" id="dl">下载海报</button><button class="btn" id="upBtn">DIY</button><button class="btn" id="theme" style="display:none">黑底</button></div>
   <div class="srch"><input id="q" placeholder="搜歌名或歌手，比如 退潮、Taco" autocomplete="off"><div class="spin" id="spin"></div></div>
   <div class="hint">先点的排前面，位置不能换 · 手指滑过书脊会顶起来，点一下抽出唱片 · 搜不到就点「DIY」自己做一张</div>
   <div class="sheet" id="sheet"><input type="text" id="mn" placeholder="专辑名"><input type="text" id="ma" placeholder="歌手"><div style="display:flex;gap:8px"><label class="btn" style="display:flex;align-items:center;justify-content:center">选封面<input type="file" accept="image/*" id="file" hidden></label><button class="btn pri" id="madd">加进榜单</button></div></div>
@@ -411,7 +411,7 @@ function markUsed(){const ks=new Set(S.items.map(keyOf));document.querySelectorA
 /* ---------- manual ---------- */
 let upArt='';
 $('upBtn').onclick=()=>$('sheet').classList.toggle('on');
-let DK=false;try{DK=localStorage.getItem('t10dark')==='1'}catch(e){}
+let DK=true;/* cream mode hidden 2026-12-01 per jayce */
 function applyDK(){$('app').classList.toggle('dk',DK);document.body.classList.toggle('dk',DK);$('theme').textContent=DK?'米底':'黑底';try{localStorage.setItem('t10dark',DK?'1':'0')}catch(e){}}
 applyDK();$('theme').onclick=()=>{DK=!DK;applyDK()};window.__dk=()=>DK;
 $('file').onchange=e=>{const f=e.target.files[0];if(!f)return;const fr=new FileReader();fr.onload=()=>{const im=new Image();im.onload=()=>{const c=document.createElement('canvas');c.width=c.height=300;const x=c.getContext('2d');const s=Math.min(im.width,im.height);x.drawImage(im,(im.width-s)/2,(im.height-s)/2,s,s,0,0,300,300);upArt=c.toDataURL('image/jpeg',.8);toast('封面选好了')};im.src=fr.result};fr.readAsDataURL(f);e.target.value=''};
