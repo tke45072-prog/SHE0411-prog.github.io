@@ -194,7 +194,7 @@ body.dk .pv{background:rgba(6,6,6,.97)}body.dk .pv p{color:rgba(255,255,255,.55)
       <div class="meta"><div class="nm" id="onm"></div><div class="al" id="oal"></div><button class="rm" id="pho">配照片</button> <button class="rm" id="orm">移出榜单</button></div>
     </div>
   </div>
-  <div class="bar"><button class="btn pri" id="play">播放动画</button><button class="btn" id="mute">声音 开</button><button class="btn" id="clear">清空</button></div>
+  <div class="bar"><button class="btn pri" id="play" hidden style="display:none">播放动画</button><button class="btn" id="mute">声音 开</button><button class="btn" id="clear">清空</button></div>
   <div class="bar" style="margin-top:-6px"><button class="btn" id="grav">重力感应</button><button class="btn" id="dl">下载海报</button><button class="btn" id="upBtn">DIY</button><button class="btn" id="theme" style="display:none">黑底</button></div>
   <div class="srch"><input id="q" placeholder="搜歌名或歌手，比如 退潮、Taco" autocomplete="off"><div class="spin" id="spin"></div></div>
   <div class="hint">先点的排前面，位置不能换 · 手指滑过书脊会顶起来，点一下抽出唱片 · 配过照片的长按书脊直接看 · 搜不到就点「DIY」自己做一张</div>
@@ -363,7 +363,7 @@ function add(item,fromEl){
     {transform:`translate(${tx}px,${ty+tr.height*.2}px) scale(${sx},${sy*.5}) rotateY(88deg)`,opacity:.6}
   ],{duration:720,easing:'cubic-bezier(.45,0,.2,1)'}).onfinish=()=>{f.remove();done();haptic()}}
 function celebrate(){const sps=[...document.querySelectorAll('#shelf .sp')];sps.forEach((s,i)=>setTimeout(()=>{s.classList.remove('wave');void s.offsetWidth;s.classList.add('wave')},i*70));
-  setTimeout(()=>{toast('10 张齐了，点「播放动画」看看');$('play').classList.add('ready')},sps.length*70+700)}
+  setTimeout(()=>{toast('10 张齐了，点专辑听听看');$('play').classList.add('ready')},sps.length*70+700)}
 
 /* ---------- open cd ---------- */
 let openIdx=-1;
