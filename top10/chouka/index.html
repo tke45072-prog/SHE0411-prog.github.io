@@ -38,6 +38,34 @@ header .ttl{position:absolute;left:50%;transform:translateX(-50%);font-size:12px
 .g b small{font-family:-apple-system,"PingFang SC",sans-serif;font-size:12px;color:rgba(244,241,234,.45);margin-left:10px;letter-spacing:.05em}
 .g em{font-style:normal;font-size:9.5px;color:rgba(244,241,234,.45)}
 
+#pick{display:block;padding:0}
+#pick .ph1{position:absolute;left:0;right:0;top:calc(env(safe-area-inset-top) + 70px);text-align:center}
+#pick h1{font-size:44px;font-weight:400;line-height:1;letter-spacing:.01em}
+#pick .sub{font-size:10px;color:rgba(244,241,234,.45);margin:12px 0 0}
+#vwrap{position:absolute;left:0;right:0;top:0;bottom:0;touch-action:none;perspective:1200px;perspective-origin:50% 45%}
+.vr{position:absolute;left:0;top:0;will-change:transform,opacity;transform-style:flat}
+.vr .vsh{position:absolute;left:4%;right:4%;top:8%;bottom:-6%;border-radius:50%;background:radial-gradient(closest-side,rgba(0,0,0,.75),transparent);transform:translateY(6%)}
+.vr .vrot{position:absolute;inset:0;border-radius:50%;will-change:transform}
+.vr .vtex{position:absolute;inset:0;width:100%;height:100%;display:block;-webkit-user-drag:none;pointer-events:none}
+.vr .vlab{position:absolute;left:29.5%;top:29.5%;width:41%;height:41%;border-radius:50%;overflow:hidden;box-shadow:0 0 0 1px rgba(0,0,0,.5),inset 0 0 6px rgba(0,0,0,.35)}
+.vr .vlab svg{width:100%;height:100%;display:block}
+.vr .vsheen{position:absolute;inset:0;border-radius:50%;pointer-events:none;will-change:transform;
+ background:conic-gradient(from 0deg,transparent 0deg,rgba(255,255,255,.05) 22deg,rgba(255,255,255,.26) 38deg,rgba(255,255,255,.05) 54deg,transparent 78deg,transparent 180deg,rgba(255,255,255,.04) 202deg,rgba(255,255,255,.19) 218deg,rgba(255,255,255,.04) 234deg,transparent 258deg);
+ -webkit-mask-image:radial-gradient(circle,transparent 0 36%,#000 37% 97.5%,transparent 98.5%);mask-image:radial-gradient(circle,transparent 0 36%,#000 37% 97.5%,transparent 98.5%)}
+.vr .vdim{position:absolute;inset:-1px;border-radius:50%;background:#050505;pointer-events:none}
+.vr .vring{position:absolute;left:28.6%;top:28.6%;width:42.8%;height:42.8%;border-radius:50%;opacity:0;pointer-events:none;box-shadow:0 0 0 1.5px rgba(255,255,255,.75),0 0 22px 2px var(--c),0 0 6px var(--c)}
+.vr.done .vring{opacity:.9;animation:rb 3.6s ease-in-out infinite}
+@keyframes rb{50%{opacity:.45}}
+#vcap{position:absolute;left:0;right:0;text-align:center;pointer-events:none;transition:opacity .45s cubic-bezier(.22,1,.36,1),transform .45s cubic-bezier(.22,1,.36,1)}
+#vcap.sw{opacity:0;transform:translateY(6px)}
+#vcap .n{font-size:26px;font-weight:400}
+#vcap .s{font-size:10px;color:rgba(244,241,234,.5);margin-top:9px}
+#vhint{position:absolute;left:0;right:0;text-align:center;font-size:10px;color:rgba(244,241,234,.42);pointer-events:none;transition:opacity .4s}
+#vhint .ar{display:block;margin:0 auto 10px;width:1px;height:22px;background:linear-gradient(0deg,transparent,rgba(244,241,234,.55));animation:up 2.4s ease-in-out infinite}
+#vdots{position:absolute;left:0;right:0;display:flex;justify-content:center;gap:8px;pointer-events:none}
+#vdots i{width:4px;height:4px;border-radius:50%;background:rgba(244,241,234,.22);transition:background .5s,transform .5s}
+#vdots i.on{background:rgba(244,241,234,.85);transform:scale(1.35)}
+
 #stage{position:fixed;inset:0;z-index:20;pointer-events:none;opacity:0;transition:opacity .9s}
 .lay{position:absolute;inset:0;perspective:1100px;perspective-origin:50% 20%;pointer-events:none}#crate{z-index:1}#top{z-index:3}
 #stage.on{opacity:1}
@@ -48,6 +76,8 @@ header .ttl{position:absolute;left:50%;transform:translateX(-50%);font-size:12px
 .cd .lid{left:0;top:0;width:100%;height:100%;opacity:.9}
 .cd .cov{position:absolute;left:15.5%;top:4.23%;width:80.86%;height:91.54%;overflow:hidden;border-radius:.6%;background:#111}
 .cd .cov img{width:100%;height:100%;object-fit:cover}
+.cd .cov{transition:opacity .9s cubic-bezier(.22,1,.36,1)}
+.cd.hid .cov{opacity:0!important;background:transparent!important}.cd.hid .cov *{display:none!important}.cd.hid .disc{visibility:hidden}
 .cd .disc{position:absolute;left:13.55%;top:2.05%;width:84.7%;aspect-ratio:1;transform:translateX(0);transition:transform 1.6s cubic-bezier(.22,1,.36,1)}
 .cd .disc img{width:100%;height:100%}
 .cd.play .disc{transform:translateX(41.6%)}
@@ -128,9 +158,11 @@ header .ttl{position:absolute;left:50%;transform:translateX(-50%);font-size:12px
 <header><a href="../" id="back">‹ Top 10</a><span class="ttl mono">抽卡</span><button id="gyro">开启倾斜光效</button></header>
 
 <section class="scr on" id="pick">
-  <h1 class="serif">抽卡</h1>
-  <div class="sub mono">CRATE DIGGING · 选一个流派，抽 5 张</div>
-  <div id="glist"></div>
+  <div class="ph1"><h1 class="serif">抽卡</h1><div class="sub mono">左右滑 选一张唱片 · 往上推</div></div>
+  <div id="vwrap"></div>
+  <div id="vcap"><div class="n serif" id="vcN"></div><div class="s mono" id="vcS"></div></div>
+  <div id="vhint" class="mono"><span class="ar"></span>往上推 开始抽</div>
+  <div id="vdots"></div>
 </section>
 
 <div id="stage">
@@ -149,13 +181,14 @@ header .ttl{position:absolute;left:50%;transform:translateX(-50%);font-size:12px
 </section>
 <div id="zoom"><div class="zc" id="zc"></div><div class="al serif" id="zAl"></div><div class="ar mono" id="zAr"></div><div class="row"><button class="pill" id="zPlay">播放</button><button class="pill pri" id="zX">关闭</button></div></div>
 
+<script src="labels.js?v=3"></script>
 <script>
 (function(){
 const GEN=[['HIPHOP','HIPHOP','说唱','#d6b45a'],['KPOP','K-POP','韩流','#ff6fae'],['POP','欧美流行','POP','#3d86f5'],['CPOP','华语乐坛','华语','#d33a40'],['RNB','R&B','节奏布鲁斯','#9466f2']];
 const RAR=[{p:.82},{p:.10,pause:150,k:.62},{p:.08,pause:220,k:.5}];
 const A=n=>(window.CKA&&CKA[n])||'';const SHELL=r=>A(['common-front','gold-front','holo-front-base'][r]);
-const assetsReady=new Promise(res=>{if(window.CKA)return res();const sc=document.createElement('script');sc.src='assets.js?v=2';sc.async=true;let tries=0;
- sc.onload=()=>res();sc.onerror=()=>{if(++tries<3){const s2=document.createElement('script');s2.src='assets.js?v=2&r='+tries;s2.onload=()=>res();s2.onerror=sc.onerror;document.head.appendChild(s2)}else res()};document.head.appendChild(sc)});
+const assetsReady=new Promise(res=>{if(window.CKA)return res();const sc=document.createElement('script');sc.src='assets.js?v=3';sc.async=true;let tries=0;
+ sc.onload=()=>res();sc.onerror=()=>{if(++tries<3){const s2=document.createElement('script');s2.src='assets.js?v=3&r='+tries;s2.onload=()=>res();s2.onerror=sc.onerror;document.head.appendChild(s2)}else res()};document.head.appendChild(sc)});
 // ---- covers: preload, retry, alternate hosts/sizes, placeholder ----
 const COV={};
 function coverUrls(u){const out=[u,u];const m=u.match(/^https:\/\/is(\d)-ssl\.mzstatic\.com\/(.*)\/(\d+)x(\d+)bb\.jpg$/);
@@ -189,17 +222,93 @@ function setBg(col){const a=bgFlip?$('#bgA'):$('#bgB'),b=bgFlip?$('#bgB'):$('#bg
  a.classList.add('on');b.classList.remove('on');$('#spot').style.opacity=col?'.35':'1'}
 function setGlow(r){const g=$('#glow');g.className='';void g.offsetWidth;if(r===1)g.className='gold';if(r===2)g.className='holo';if(r)requestAnimationFrame(()=>g.classList.add('on','breathe'))}
 
-function renderPick(){const L=$('#glist');L.innerHTML='';GEN.forEach(([k,n,cn,c])=>{const d=document.createElement('div');d.className='g';d.style.color=c;
- const done=st[k]&&st[k].o>=5,mid=st[k]&&st[k].o>0&&st[k].o<5;
- d.innerHTML=`<i></i><b class="serif" style="color:#F4F1EA">${n}<small>${cn}</small></b><em class="mono">${done?'已抽 · 查看':mid?'继续 '+st[k].o+'/5':''}</em>`;
- d.onclick=()=>choose(k);L.appendChild(d)})}
+// ---- vinyl genre picker ----
+const LAB={HIPHOP:{tc:'#121212',lines:[['hh_cn',70,46,60,30],['hh_en',28,110,144,42,-7]],name:'中文 HIPHOP',cn:'说唱'},
+ KPOP:{tc:'#ffffff',lines:[['kp_cn',78,48,44,26],['kp_en',32,112,136,36]],name:'K-POP',cn:'韩流'},
+ RNB:{tc:'#f6efe2',lines:[['rb_sc',44,48,112,28],['rb_en',48,104,104,52]],name:'R&B',cn:'节奏布鲁斯'},
+ POP:{tc:'#ffffff',lines:[['pp_cn',60,50,80,22],['pp_en',38,106,124,46]],name:'欧美流行',cn:'POP'},
+ CPOP:{tc:'#fbeedd',lines:[['cp_en',76,50,48,18],['cp_cn',30,104,140,42]],name:'华语乐坛',cn:'C-POP'}};
+let VTEX=null;
+function vinylTex(){if(VTEX)return VTEX;const S=720,c=document.createElement('canvas');c.width=c.height=S;const x=c.getContext('2d'),R=S/2;
+ x.translate(R,R);x.beginPath();x.arc(0,0,R-1,0,7);x.fillStyle='#09090a';x.fill();
+ let seed=7;const rnd=()=>{seed=(seed*16807)%2147483647;return seed/2147483647};
+ const gaps=[.52,.64,.77,.88];
+ for(let r=R*.405;r<R*.965;r+=1.15){const f=r/R;let l=14+rnd()*12;if(gaps.some(g=>Math.abs(f-g)<.008))l=5;if(f>.94)l=8;
+  x.beginPath();x.arc(0,0,r,0,7);x.strokeStyle=`rgba(${l*3},${l*3},${l*3+3},.55)`;x.lineWidth=.7;x.stroke()}
+ x.beginPath();x.arc(0,0,R*.975,0,7);x.strokeStyle='rgba(255,255,255,.10)';x.lineWidth=2;x.stroke();
+ x.beginPath();x.arc(0,0,R-1.5,0,7);x.strokeStyle='rgba(255,255,255,.18)';x.lineWidth=1;x.stroke();
+ x.beginPath();x.arc(0,0,R*.41,0,7);x.strokeStyle="rgba(0,0,0,.8)";x.lineWidth=5;x.stroke();
+ VTEX=c.toDataURL('image/png');return VTEX}
+function labelSVG(k,col,uid){const L=LAB[k],P=window.CKL||{};let g='';
+ L.lines.forEach(([id,x,y,w,h,rot])=>{const p=P[id];if(!p)return;g+=`<svg x="${x}" y="${y}" width="${w}" height="${h}" viewBox="${p.vb.join(' ')}" preserveAspectRatio="xMidYMid meet" overflow="visible"${rot?` transform="rotate(${rot} 100 130)"`:''}><path d="${p.d}" fill="${L.tc}"/></svg>`});
+ return `<svg viewBox="0 0 200 200"><defs><radialGradient id="lg${uid}" cx="42%" cy="38%" r="70%"><stop offset="0" stop-color="${hexMix(col,'#ffffff',.14)}"/><stop offset=".7" stop-color="${col}"/><stop offset="1" stop-color="${hexMix(col,'#000000',.35)}"/></radialGradient><path id="ap${uid}" d="M100,100 m-86,0 a86,86 0 1,1 172,0 a86,86 0 1,1 -172,0"/></defs>
+ <circle cx="100" cy="100" r="100" fill="url(#lg${uid})"/><circle cx="100" cy="100" r="93" fill="none" stroke="rgba(0,0,0,.18)" stroke-width="1"/><circle cx="100" cy="100" r="22" fill="none" stroke="rgba(0,0,0,.16)" stroke-width="1"/>
+ <text font-family="SF Mono,Menlo,monospace" font-size="6.4" letter-spacing="2.2" fill="${L.tc}" fill-opacity=".55"><textPath href="#ap${uid}">TOP 10 RECORDS · SIDE A · 33⅓ RPM · STEREO · TOP 10 RECORDS · SIDE A ·</textPath></text>
+ ${g}<circle cx="100" cy="100" r="5" fill="#050505"/><circle cx="100" cy="100" r="7" fill="none" stroke="rgba(0,0,0,.35)" stroke-width="1.2"/></svg>`}
+const V={pos:0,vel:0,target:0,els:[],ang:[0,0,0,0,0],spin:[0,0,0,0,0],dy:0,dyv:0,drag:null,sel:false,cap:-1,D:300,sp:230,cy:400};
+function vLayout(){const vw=innerWidth,vh=innerHeight;V.D=Math.min(vw*.72,330);V.sp=V.D*.80;V.cy=vh*.50;
+ V.els.forEach(e=>{e.style.width=e.style.height=V.D+'px'});
+ $('#vcap').style.top=(V.cy+V.D/2+28)+'px';$('#vhint').style.top=(V.cy-V.D/2-58)+'px';$('#vdots').style.top=(V.cy+V.D/2+96)+'px'}
+function renderPick(){const W=$('#vwrap');W.innerHTML='';V.els=[];const tex=vinylTex();
+ GEN.forEach(([k,n,cn,c],i)=>{const d=document.createElement('div');d.className='vr';d.style.setProperty('--c',c);
+  const done=st[k]&&st[k].o>=5;if(done)d.classList.add('done');
+  d.innerHTML=`<div class="vsh"></div><div class="vrot"><img class="vtex" src="${tex}" alt=""><div class="vlab">${labelSVG(k,c,i)}</div></div><div class="vsheen"></div><div class="vring"></div><div class="vdim"></div>`;
+  W.appendChild(d);V.els.push(d)});
+ $('#vdots').innerHTML=GEN.map(()=>'<i></i>').join('');
+ V.sel=false;V.dy=0;V.dyv=0;V.vel=0;V.pos=V.target=Math.max(0,Math.min(4,Math.round(V.target)));V.cap=-1;vLayout();if(!V.running){V.running=true;vlt=0;requestAnimationFrame(vFrame)}}
+function vCaption(i){if(i===V.cap)return;const first=V.cap<0;V.cap=i;const k=GEN[i][0],L=LAB[k];
+ const set=()=>{$('#vcN').textContent=L.name;$('#vcN').style.color='#F4F1EA';
+  const o=st[k]?st[k].o:0;$('#vcS').textContent=(o>=5?'已抽 · 往上推 查看':o>0?'继续 '+o+' / 5 · 往上推':L.cn+' · 40 张 · 抽 5 张');
+  [...$('#vdots').children].forEach((d,j)=>d.classList.toggle('on',j===i));$('#vcap').classList.remove('sw')};
+ if(first){set();return}$('#vcap').classList.add('sw');clearTimeout(V.ct);V.ct=setTimeout(set,220)}
+let vlt=0;
+function vFrame(t){const dt=Math.min(3,vlt?(t-vlt)/16.67:1);vlt=t;
+ if(!V.drag||V.drag.ax!=='x'){for(let s=0;s<Math.max(1,Math.round(dt));s++){V.vel+=(V.target-V.pos)*.045;V.vel*=.80;V.pos+=V.vel}}
+ if(!V.drag&&!V.sel){for(let s=0;s<Math.max(1,Math.round(dt));s++){V.dyv+=-V.dy*.06;V.dyv*=.78;V.dy+=V.dyv}}
+ const vw=innerWidth,ci=Math.round(Math.max(0,Math.min(4,V.pos)));
+ const tx=tilt.src==='gyro'?tilt.tx:Math.sin(t/3100)*.35,ty=tilt.src==='gyro'?tilt.ty:Math.cos(t/3900)*.25;
+ V.els.forEach((e,i)=>{const d=i-V.pos,ad=Math.abs(d),c=Math.min(ad,1.6);
+  const isC=i===ci&&!V.sel;V.spin[i]+=((isC&&ad<.5?1:0)-V.spin[i])*.03*dt;V.ang[i]+=V.spin[i]*dt*360/(60*15);
+  const x=vw/2+d*V.sp*(1-.08*Math.min(ad,2))-V.D/2,y=V.cy-V.D/2+(i===ci?V.dy:0)+c*c*10;
+  const sc=1-.30*Math.min(ad,1.3);const ry=Math.max(-1,Math.min(1,d))*-18+tx*5;const rx=ty*-4+(i===ci?Math.max(-12,V.dy/V.D*-28):0);
+  e.style.transform=`translate3d(${x}px,${y}px,0) rotateY(${ry}deg) rotateX(${rx}deg) scale(${sc})`;
+  e.style.zIndex=String(10-Math.round(ad*2));
+  if(!V.sel||i!==ci)e.style.opacity=String(Math.max(0,1-Math.max(0,ad-1)*.9));
+  e.querySelector('.vrot').style.transform=`rotate(${V.ang[i]-V.pos*120}deg)`;
+  e.querySelector('.vsheen').style.transform=`rotate(${-30+d*25+tx*28}deg)`;
+  e.querySelector('.vdim').style.opacity=String(Math.min(.62,ad*.6))});
+ if(!V.sel){vCaption(ci);$('#vhint').style.opacity=V.dy<-6?'0':''}
+ if(mode==='pick'||V.sel)requestAnimationFrame(vFrame);else{vlt=0;V.running=false}}
+function vSelect(i){if(V.sel||busy)return;V.sel=true;const e=V.els[i];vib(10);
+ e.style.transition='opacity .9s cubic-bezier(.5,0,.75,0) .25s';e.style.opacity='0';
+ V.els.forEach((o,j)=>{if(j!==i){o.style.transition='opacity .6s';o.style.opacity='0'}});
+ $('#vcap').classList.add('sw');$('#vhint').style.opacity='0';
+ const y0=V.dy,t0=performance.now(),T=1000;const ease=u=>1-Math.pow(1-u,3);
+ (function fly(t){const u=Math.min(1,(t-t0)/T);V.dy=y0+(-innerHeight*.62-y0)*(u<.5?2*u*u:1-Math.pow(-2*u+2,2)/2);if(u<1)requestAnimationFrame(fly)})(t0);
+ setTimeout(()=>{choose(GEN[i][0])},620);
+ setTimeout(()=>{V.sel=false;V.els.forEach(o=>{o.style.transition='';});$('#vhint').style.opacity=''},1700)}
+const vw$=()=>$('#vwrap');
+function vDown(e){if(mode!=='pick'||V.sel)return;V.drag={x0:e.clientX,y0:e.clientY,p0:V.pos,ax:null,t0:performance.now(),h:[[performance.now(),e.clientX,e.clientY]],id:e.pointerId};try{vw$().setPointerCapture(e.pointerId)}catch(_){}}
+function vMove(e){const d=V.drag;if(!d||e.pointerId!==d.id)return;const dx=e.clientX-d.x0,dy=e.clientY-d.y0;
+ if(!d.ax&&Math.hypot(dx,dy)>7)d.ax=Math.abs(dx)>Math.abs(dy)?'x':'y';
+ d.h.push([performance.now(),e.clientX,e.clientY]);if(d.h.length>6)d.h.shift();
+ if(d.ax==='x'){let p=d.p0-dx/V.sp;if(p<0)p=p*.3;if(p>4)p=4+(p-4)*.3;V.vel=p-V.pos;V.pos=p;V.target=p}
+ else if(d.ax==='y'){V.dy=dy<0?dy:dy*.22}}
+function vUp(e){const d=V.drag;if(!d||e.pointerId!==d.id)return;V.drag=null;const a=d.h[0],b=d.h[d.h.length-1],dt=Math.max(16,b[0]-a[0]);
+ const vx=(b[1]-a[1])/dt,vy=(b[2]-a[2])/dt;
+ if(!d.ax){if(performance.now()-d.t0<400){const W=innerWidth,cx=e.clientX-W/2;const ci=Math.round(V.pos);
+   if(Math.abs(cx)>V.D*.45){V.target=Math.max(0,Math.min(4,ci+(cx>0?1:-1)))}else{V.dyv=-7}}return}
+ if(d.ax==='x'){V.target=Math.max(0,Math.min(4,Math.round(V.pos-vx*180/V.sp)))}
+ else{const ci=Math.round(Math.max(0,Math.min(4,V.pos)));if(V.dy<-V.D*.26||(vy<-.55&&V.dy<-24))vSelect(ci)}}
+['pointerdown','pointermove','pointerup','pointercancel'].forEach((ev,j)=>vw$().addEventListener(ev,[vDown,vMove,vUp,vUp][j]));
+addEventListener('resize',()=>{if(mode==='pick')vLayout()});
 
 function draw(k){const list=DB[k],idx=[];while(idx.length<5){const i=Math.floor(Math.random()*list.length);if(!idx.includes(i))idx.push(i)}
  return idx.map(i=>{const u=Math.random();const r=u<RAR[2].p?2:u<RAR[2].p+RAR[1].p?1:0;return[i,r]})}
 
-function makeCD(a,r,eng){const d=document.createElement('div');d.className='cd r'+r+(eng?' engr now':'');
+function makeCD(a,r,eng,hid){const d=document.createElement('div');d.className='cd r'+r+(eng?' engr now':'')+(hid?' hid':'');
  d.innerHTML=`<div class="floor"></div><div class="tl"><div class="disc"><img src="${A('disc')}" alt=""></div><div class="cov"></div><img class="shell" src="${SHELL(r)}" alt="">${r===2?`<div class="sheen"><img src="${A('holo-sheen')}" alt=""></div>`:''}<img class="lid" src="${A('cover-lid-front')}" alt=""><div class="edge"></div><div class="eng"><div class="tx"><span>${esc(a[1])}<b> — ${esc(a[0])}</b></span></div>${barSVG(hash(a[0]+'|'+a[1]))}</div><div class="sweep"></div><div class="tease"></div><div class="shade"></div></div>`;
- fillCover(d,a);return d}
+ if(!hid)fillCover(d,a);return d}
 
 let W,H,X,CY,DY,GAP;
 function layout(){const vw=innerWidth,vh=innerHeight;W=Math.min(vw*.8,360);H=W*1060/1200;X=(vw-W)/2;DY=Math.max(76,vh*.40-H/2);CY=vh*.56;GAP=Math.min(18,vh*.022);
@@ -221,7 +330,7 @@ async function choose(k){if(busy)return;busy=true;G=k;if(!st[k]){st[k]={p:draw(k
  buildStage()}
 
 function buildStage(){const S=$('#stage'),C=$('#crate');els.forEach(e=>e.remove());els=[];
- cur.p.forEach(([i,r],n)=>{const e=makeCD(DB[G][i],r);C.appendChild(e);els.push(e)});
+ cur.p.forEach(([i,r],n)=>{const e=makeCD(DB[G][i],r,0,true);C.appendChild(e);els.push(e)});
  front=cur.o;for(let i=0;i<front;i++)els[i].style.display='none';
  layout();S.classList.add('on');S.classList.remove('out');mode='crate';setBg(null);setGlow(0);updCount();
  // entrance: rise from below
@@ -249,10 +358,10 @@ grab.addEventListener('pointerup',end);grab.addEventListener('pointercancel',end
 
 async function pullOut(){mode='wait';const el0=els[front],a0=DB[G][cur.p[front][0]];const c0=COV[a0[3]];
  if(!(c0&&(c0.src||c0.fail))){$('#ld').classList.add('on');await within(loadCover(a0[3]),3000);$('#ld').classList.remove('on')}
- const cv=el0.querySelector('.cov');if(c0&&c0.src&&cv.classList.contains('ph'))fillCover(el0,a0);
+ fillCover(el0,a0);
  mode='reveal';const el=els[front],[i,r]=cur.p[front],a=DB[G][i];
  $('#top').appendChild(el);el.style.zIndex=1;void el.offsetWidth;el.style.transition='transform 1.05s cubic-bezier(.22,1,.36,1)';el.style.transform=`translate3d(${X}px,${DY}px,0) rotateX(0deg) scale(1)`;
- $('#stage').classList.add('out');
+ $('#stage').classList.add('out');setTimeout(()=>el.classList.remove('hid'),380);
  for(let j=front+1;j<5;j++){const e=els[j];e.style.transition='transform 1s cubic-bezier(.22,1,.36,1)';e.style.transform=`translate3d(${X}px,${innerHeight+60}px,0) rotateX(12deg)`}
  cur.o=front+1;save();
  setTimeout(()=>{el.classList.add('swept');setBg(a[4]);setGlow(r);vib(r?[10,40,16]:8);
@@ -304,8 +413,8 @@ let lt=0;function loop(t){const dt=Math.min(3,(t-(lt||t))/16.67||1);lt=t;
 requestAnimationFrame(loop);
 addEventListener('resize',()=>{if(mode==='crate')layout()});
 
-fetch('albums.json').then(r=>r.json()).then(d=>{DB=d;renderPick()}).catch(()=>{$('#glist').innerHTML='<p class="mono" style="font-size:11px;opacity:.6">专辑库加载失败，刷新试试</p>'});
-window.__ck={sp,COV,get st(){return st},get mode(){return mode},get front(){return front}};
+fetch('albums.json').then(r=>r.json()).then(d=>{DB=d;renderPick()}).catch(()=>{$('#vcS').textContent='专辑库加载失败，刷新试试'});
+window.__ck={V,sp,COV,get st(){return st},get mode(){return mode},get front(){return front}};
 })();
 </script>
 </body></html>
