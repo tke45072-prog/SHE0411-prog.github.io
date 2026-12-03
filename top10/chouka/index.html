@@ -44,18 +44,27 @@ header .ttl{position:absolute;left:50%;transform:translateX(-50%);font-size:12px
 #pick .sub{font-size:10px;color:rgba(244,241,234,.45);margin:12px 0 0}
 #vwrap{position:absolute;left:0;right:0;top:0;bottom:0;touch-action:none;perspective:1200px;perspective-origin:50% 45%}
 .vr{position:absolute;left:0;top:0;will-change:transform,opacity;transform-style:flat}
-.vr .vsh{position:absolute;left:4%;right:4%;top:8%;bottom:-6%;border-radius:50%;background:radial-gradient(closest-side,rgba(0,0,0,.75),transparent);transform:translateY(6%)}
-.vr .vrot{position:absolute;inset:0;border-radius:50%;will-change:transform}
-.vr .vtex{position:absolute;inset:0;width:100%;height:100%;display:block;-webkit-user-drag:none;pointer-events:none}
-.vr .vlab{position:absolute;left:29.5%;top:29.5%;width:41%;height:41%;border-radius:50%;overflow:hidden;box-shadow:0 0 0 1px rgba(0,0,0,.5),inset 0 0 6px rgba(0,0,0,.35)}
-.vr .vlab svg{width:100%;height:100%;display:block}
-.vr .vsheen{position:absolute;inset:0;border-radius:50%;pointer-events:none;will-change:transform;
- background:conic-gradient(from 0deg,transparent 0deg,rgba(255,255,255,.05) 22deg,rgba(255,255,255,.26) 38deg,rgba(255,255,255,.05) 54deg,transparent 78deg,transparent 180deg,rgba(255,255,255,.04) 202deg,rgba(255,255,255,.19) 218deg,rgba(255,255,255,.04) 234deg,transparent 258deg);
- -webkit-mask-image:radial-gradient(circle,transparent 0 36%,#000 37% 97.5%,transparent 98.5%);mask-image:radial-gradient(circle,transparent 0 36%,#000 37% 97.5%,transparent 98.5%)}
-.vr .vdim{position:absolute;inset:-1px;border-radius:50%;background:#050505;pointer-events:none}
-.vr .vring{position:absolute;left:28.6%;top:28.6%;width:42.8%;height:42.8%;border-radius:50%;opacity:0;pointer-events:none;box-shadow:0 0 0 1.5px rgba(255,255,255,.75),0 0 22px 2px var(--c),0 0 6px var(--c)}
-.vr.done .vring{opacity:.9;animation:rb 3.6s ease-in-out infinite}
-@keyframes rb{50%{opacity:.45}}
+.vr .vsh{position:absolute;left:3%;right:3%;bottom:-7%;height:16%;border-radius:50%;background:radial-gradient(closest-side,rgba(0,0,0,.8),transparent);filter:blur(2px)}
+.vr .vdisc{position:absolute;left:2%;top:2%;width:96%;height:96%;border-radius:50%;will-change:transform;box-shadow:0 2px 10px rgba(0,0,0,.6)}
+.vr .vdisc img{width:100%;height:100%;display:block;border-radius:50%;-webkit-user-drag:none;pointer-events:none}
+.vr .jk{position:absolute;inset:0;border-radius:2px;overflow:hidden;box-shadow:0 1px 0 rgba(255,255,255,.06) inset,0 14px 34px rgba(0,0,0,.55),0 2px 6px rgba(0,0,0,.5)}
+.vr .jk svg.cv{position:absolute;inset:0;width:100%;height:100%;display:block}
+.vr .jk img.cv{position:absolute;inset:0;width:100%;height:100%;display:block;-webkit-user-drag:none;pointer-events:none}
+.vr .jk .wear{position:absolute;inset:0;pointer-events:none;border-radius:2px;
+ box-shadow:inset 0 0 0 1px rgba(255,255,255,.10),inset 0 0 2px 1px rgba(255,255,255,.07),inset 0 0 26px rgba(0,0,0,.28);
+ background:radial-gradient(circle at 50% 50%,transparent 0 43.2%,rgba(255,255,255,.055) 44.2%,rgba(255,255,255,.085) 45%,rgba(255,255,255,.04) 46%,transparent 47.2%),
+ linear-gradient(90deg,rgba(0,0,0,.16),transparent 3%,transparent 97%,rgba(0,0,0,.18))}
+.vr .slv{position:absolute;left:-2.2%;top:-2.6%;right:-2.2%;bottom:-2.2%;border-radius:4px;pointer-events:none;overflow:hidden;
+ box-shadow:inset 0 0 0 1px rgba(255,255,255,.15),inset 0 0 8px rgba(255,255,255,.04)}
+.vr .slv i{position:absolute;inset:-40%;will-change:transform;
+ background:linear-gradient(112deg,transparent 30%,rgba(255,255,255,.03) 38%,rgba(255,255,255,.17) 44.5%,rgba(255,255,255,.05) 47%,transparent 50%,transparent 58%,rgba(255,255,255,.07) 61%,rgba(255,255,255,.015) 63%,transparent 66%)}
+.vr .slv b{position:absolute;inset:0;background:linear-gradient(180deg,rgba(255,255,255,.09),transparent 6%,transparent 90%,rgba(255,255,255,.05)),
+ linear-gradient(90deg,transparent 12%,rgba(255,255,255,.035) 13%,transparent 14.5%,transparent 79%,rgba(255,255,255,.03) 80%,transparent 81.5%)}
+.vr .slv u{position:absolute;left:0;right:0;top:0;height:3.2%;border-bottom:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.03)}
+.vr .vdim{position:absolute;inset:-3%;border-radius:4px;background:#050505;pointer-events:none}
+.vr .vring{position:absolute;inset:-2.6%;border-radius:4px;opacity:0;pointer-events:none;box-shadow:0 0 0 1px rgba(255,255,255,.55),0 0 26px 1px var(--c),0 0 7px var(--c)}
+.vr.done .vring{opacity:.85;animation:rb 3.6s ease-in-out infinite}
+@keyframes rb{50%{opacity:.4}}
 #vcap{position:absolute;left:0;right:0;text-align:center;pointer-events:none;transition:opacity .45s cubic-bezier(.22,1,.36,1),transform .45s cubic-bezier(.22,1,.36,1)}
 #vcap.sw{opacity:0;transform:translateY(6px)}
 #vcap .n{font-size:26px;font-weight:400}
@@ -158,7 +167,7 @@ header .ttl{position:absolute;left:50%;transform:translateX(-50%);font-size:12px
 <header><a href="../" id="back">‹ Top 10</a><span class="ttl mono">抽卡</span><button id="gyro">开启倾斜光效</button></header>
 
 <section class="scr on" id="pick">
-  <div class="ph1"><h1 class="serif">抽卡</h1><div class="sub mono">左右滑 选一张唱片 · 往上推</div></div>
+  <div class="ph1"><h1 class="serif">抽卡</h1><div class="sub mono">左右滑 挑一张唱片 · 往上推</div></div>
   <div id="vwrap"></div>
   <div id="vcap"><div class="n serif" id="vcN"></div><div class="s mono" id="vcS"></div></div>
   <div id="vhint" class="mono"><span class="ar"></span>往上推 开始抽</div>
@@ -228,32 +237,84 @@ const LAB={HIPHOP:{tc:'#121212',lines:[['hh_cn',70,46,60,30],['hh_en',28,110,144
  RNB:{tc:'#f6efe2',lines:[['rb_sc',44,48,112,28],['rb_en',48,104,104,52]],name:'R&B',cn:'节奏布鲁斯'},
  POP:{tc:'#ffffff',lines:[['pp_cn',60,50,80,22],['pp_en',38,106,124,46]],name:'欧美流行',cn:'POP'},
  CPOP:{tc:'#fbeedd',lines:[['cp_en',76,50,48,18],['cp_cn',30,104,140,42]],name:'华语乐坛',cn:'C-POP'}};
-let VTEX=null;
-function vinylTex(){if(VTEX)return VTEX;const S=720,c=document.createElement('canvas');c.width=c.height=S;const x=c.getContext('2d'),R=S/2;
- x.translate(R,R);x.beginPath();x.arc(0,0,R-1,0,7);x.fillStyle='#09090a';x.fill();
+let VTEX=null,PAP=null;
+function vinylTex(){if(VTEX)return VTEX;const S=600,c=document.createElement('canvas');c.width=c.height=S;const x=c.getContext('2d'),R=S/2;
+ x.translate(R,R);x.beginPath();x.arc(0,0,R-1,0,7);x.fillStyle='#0a0a0b';x.fill();
  let seed=7;const rnd=()=>{seed=(seed*16807)%2147483647;return seed/2147483647};
- const gaps=[.52,.64,.77,.88];
- for(let r=R*.405;r<R*.965;r+=1.15){const f=r/R;let l=14+rnd()*12;if(gaps.some(g=>Math.abs(f-g)<.008))l=5;if(f>.94)l=8;
-  x.beginPath();x.arc(0,0,r,0,7);x.strokeStyle=`rgba(${l*3},${l*3},${l*3+3},.55)`;x.lineWidth=.7;x.stroke()}
- x.beginPath();x.arc(0,0,R*.975,0,7);x.strokeStyle='rgba(255,255,255,.10)';x.lineWidth=2;x.stroke();
- x.beginPath();x.arc(0,0,R-1.5,0,7);x.strokeStyle='rgba(255,255,255,.18)';x.lineWidth=1;x.stroke();
- x.beginPath();x.arc(0,0,R*.41,0,7);x.strokeStyle="rgba(0,0,0,.8)";x.lineWidth=5;x.stroke();
+ for(let r=R*.40;r<R*.965;r+=1.3){const l=14+rnd()*12;x.beginPath();x.arc(0,0,r,0,7);x.strokeStyle=`rgba(${l*3},${l*3},${l*3+3},.55)`;x.lineWidth=.7;x.stroke()}
+ x.beginPath();x.arc(0,0,R-1.5,0,7);x.strokeStyle='rgba(255,255,255,.22)';x.lineWidth=1.2;x.stroke();
+ const g=x.createLinearGradient(-R,-R,R,R);g.addColorStop(.42,'rgba(255,255,255,0)');g.addColorStop(.5,'rgba(255,255,255,.10)');g.addColorStop(.58,'rgba(255,255,255,0)');
+ x.beginPath();x.arc(0,0,R-1,0,7);x.fillStyle=g;x.fill();
  VTEX=c.toDataURL('image/png');return VTEX}
-function labelSVG(k,col,uid){const L=LAB[k],P=window.CKL||{};let g='';
- L.lines.forEach(([id,x,y,w,h,rot])=>{const p=P[id];if(!p)return;g+=`<svg x="${x}" y="${y}" width="${w}" height="${h}" viewBox="${p.vb.join(' ')}" preserveAspectRatio="xMidYMid meet" overflow="visible"${rot?` transform="rotate(${rot} 100 130)"`:''}><path d="${p.d}" fill="${L.tc}"/></svg>`});
- return `<svg viewBox="0 0 200 200"><defs><radialGradient id="lg${uid}" cx="42%" cy="38%" r="70%"><stop offset="0" stop-color="${hexMix(col,'#ffffff',.14)}"/><stop offset=".7" stop-color="${col}"/><stop offset="1" stop-color="${hexMix(col,'#000000',.35)}"/></radialGradient><path id="ap${uid}" d="M100,100 m-86,0 a86,86 0 1,1 172,0 a86,86 0 1,1 -172,0"/></defs>
- <circle cx="100" cy="100" r="100" fill="url(#lg${uid})"/><circle cx="100" cy="100" r="93" fill="none" stroke="rgba(0,0,0,.18)" stroke-width="1"/><circle cx="100" cy="100" r="22" fill="none" stroke="rgba(0,0,0,.16)" stroke-width="1"/>
- <text font-family="SF Mono,Menlo,monospace" font-size="6.4" letter-spacing="2.2" fill="${L.tc}" fill-opacity=".55"><textPath href="#ap${uid}">TOP 10 RECORDS · SIDE A · 33⅓ RPM · STEREO · TOP 10 RECORDS · SIDE A ·</textPath></text>
- ${g}<circle cx="100" cy="100" r="5" fill="#050505"/><circle cx="100" cy="100" r="7" fill="none" stroke="rgba(0,0,0,.35)" stroke-width="1.2"/></svg>`}
-const V={pos:0,vel:0,target:0,els:[],ang:[0,0,0,0,0],spin:[0,0,0,0,0],dy:0,dyv:0,drag:null,sel:false,cap:-1,D:300,sp:230,cy:400};
+function paperTex(){if(PAP)return PAP;const S=180,c=document.createElement('canvas');c.width=c.height=S;const x=c.getContext('2d');const im=x.createImageData(S,S);
+ let seed=11;const rnd=()=>{seed=(seed*16807)%2147483647;return seed/2147483647};
+ for(let i=0;i<S*S;i++){const y=(i/S)|0;const fib=Math.sin(i*.013+y*.7)*6;const v=Math.max(0,Math.min(255,214+rnd()*42+fib));im.data[i*4]=v;im.data[i*4+1]=v;im.data[i*4+2]=v-3;im.data[i*4+3]=255}
+ x.putImageData(im,0,0);PAP=c.toDataURL('image/png');return PAP}
+function gl(id,x,y,w,h,fill,extra){const p=(window.CKL||{})[id];if(!p)return'';return `<svg x="${x}" y="${y}" width="${w}" height="${h}" viewBox="${p.vb.join(' ')}" preserveAspectRatio="xMidYMid meet" overflow="visible"><path d="${p.d}" fill="${fill}" ${extra||''}/></svg>`}
+const MONO='SF Mono,Menlo,monospace';
+function tx(x,y,t,o){o=o||{};return `<text x="${x}" y="${y}" font-family="${o.f||MONO}" font-size="${o.s||5.2}" letter-spacing="${o.ls==null?1.6:o.ls}" fill="${o.c||'#fff'}" fill-opacity="${o.op==null?.7:o.op}" text-anchor="${o.a||'start'}"${o.w?` font-weight="${o.w}"`:''}${o.tr?` transform="${o.tr}"`:''}>${t}</text>`}
+function coverSVG(k,u){const S='0 0 300 300';let g='';
+ if(k==='HIPHOP'){g=`<defs><linearGradient id="hg${u}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1a1712"/><stop offset="1" stop-color="#070706"/></linearGradient>
+ <linearGradient id="hgo${u}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f3dc9a"/><stop offset=".45" stop-color="#d6b45a"/><stop offset="1" stop-color="#8f6d25"/></linearGradient></defs>
+ <rect width="300" height="300" fill="url(#hg${u})"/>
+ <g transform="rotate(-9 150 160)">${gl('hh_en',8,112,284,70,'url(#hgo'+u+')')}</g>
+ <g opacity=".9">${gl('hh_cn',196,44,78,52,'#c8262c')}</g>
+ <rect x="16" y="16" width="268" height="268" fill="none" stroke="#d6b45a" stroke-opacity=".28" stroke-width=".8"/>
+ ${tx(24,30,'TOP 10 RECORDS',{c:'#d6b45a',op:.85})}${tx(24,38,'VOL.01 — STREET EDITION',{c:'#d6b45a',op:.45,s:4.2})}
+ <rect x="226" y="246" width="50" height="24" fill="#fff"/><rect x="226" y="252" width="50" height="11" fill="#000"/>
+ ${tx(251,250.4,'PARENTAL',{c:'#000',op:1,s:3.6,a:'middle',ls:.6,w:700})}${tx(251,260,'ADVISORY',{c:'#fff',op:1,s:5.4,a:'middle',ls:.5,w:700})}${tx(251,268.4,'EXPLICIT CONTENT',{c:'#000',op:1,s:3.2,a:'middle',ls:.3,w:700})}
+ ${tx(24,270,'33⅓ RPM · SIDE A',{c:'#d6b45a',op:.5,s:4.4})}`}
+ else if(k==='KPOP'){g=`<rect width="300" height="300" fill="#ff6fae"/>
+ <circle cx="214" cy="94" r="66" fill="#ffe3ef"/><circle cx="214" cy="94" r="66" fill="none" stroke="#fff" stroke-width="1"/>
+ <circle cx="70" cy="236" r="30" fill="none" stroke="#fff" stroke-opacity=".7" stroke-width="1.2"/>
+ ${gl('kp_en',22,150,256,64,'#fff')}
+ ${gl('kp_cn',188,74,52,30,'#ff3d8b')}
+ ${tx(24,32,'TOP 10 RECORDS',{c:'#fff',op:.95,w:700})}${tx(24,40,'K-WAVE COLLECTION',{c:'#fff',op:.75,s:4.2})}
+ <rect x="24" y="252" width="94" height="14" rx="7" fill="#fff"/>${tx(71,261.4,'MINI ALBUM · 01',{c:'#ff3d8b',op:1,s:4.4,a:'middle',w:700,ls:1.1})}
+ ${tx(276,262,'2026',{c:'#fff',op:.9,s:5,a:'end'})}`}
+ else if(k==='POP'){g=`<defs><radialGradient id="pg${u}" cx=".5" cy=".42" r=".7"><stop offset="0" stop-color="#173a7a"/><stop offset="1" stop-color="#050b1c"/></radialGradient>
+ <filter id="pn${u}" x="-20%" y="-40%" width="140%" height="180%"><feGaussianBlur stdDeviation="3.2" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
+ <rect width="300" height="300" fill="url(#pg${u})"/>
+ <g stroke="#3d86f5" stroke-opacity=".18" stroke-width=".6">${[...Array(9)].map((_,i)=>`<line x1="0" y1="${200+i*i*1.6}" x2="300" y2="${200+i*i*1.6}"/>`).join('')}${[...Array(11)].map((_,i)=>`<line x1="${150+(i-5)*14}" y1="200" x2="${150+(i-5)*70}" y2="300"/>`).join('')}</g>
+ <g filter="url(#pn${u})">${gl('pp_en',30,86,240,88,'#bfe0ff')}</g>
+ ${gl('pp_cn',96,196,108,26,'#ffffff')}
+ ${tx(150,34,'TOP 10 RECORDS',{c:'#bfe0ff',op:.9,a:'middle',ls:2.4})}${tx(150,42,'WESTERN POP · SIDE A',{c:'#bfe0ff',op:.5,s:4.2,a:'middle'})}
+ ${tx(150,276,'STEREO · LONG PLAY · 33⅓',{c:'#bfe0ff',op:.5,s:4.4,a:'middle'})}`}
+ else if(k==='CPOP'){g=`<defs><radialGradient id="cg${u}" cx=".45" cy=".4" r=".8"><stop offset="0" stop-color="#d63b41"/><stop offset="1" stop-color="#8e1a20"/></radialGradient></defs>
+ <rect width="300" height="300" fill="url(#cg${u})"/>
+ <circle cx="150" cy="138" r="92" fill="none" stroke="#fbeedd" stroke-opacity=".22" stroke-width="1"/>
+ ${gl('cp_cn',22,104,256,70,'#fbeedd')}
+ <rect x="236" y="214" width="34" height="34" rx="3" fill="none" stroke="#fbeedd" stroke-width="1.4" stroke-opacity=".85"/>${gl('cp_en',240,226,26,10,'#fbeedd')}
+ ${tx(24,32,'TOP 10 RECORDS',{c:'#fbeedd',op:.85})}${tx(24,40,'华语 · 金曲典藏',{c:'#fbeedd',op:.6,s:5,f:'PingFang SC,sans-serif',ls:1.2})}
+ ${tx(24,270,'MANDOPOP · CANTOPOP · 33⅓',{c:'#fbeedd',op:.5,s:4.4})}`}
+ else {g=`<defs><linearGradient id="rg${u}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a2468"/><stop offset="1" stop-color="#140b26"/></linearGradient></defs>
+ <rect width="300" height="300" fill="url(#rg${u})"/>
+ <rect x="0" y="0" width="300" height="300" fill="#9466f2" opacity=".12"/>
+ ${gl('rb_en',34,58,232,150,'#f6efe2')}
+ <g transform="rotate(-6 150 200)">${gl('rb_sc',40,170,220,46,'#e9c98a')}</g>
+ ${tx(24,30,'TOP 10 RECORDS',{c:'#f6efe2',op:.8})}${tx(276,30,'LATE NIGHT',{c:'#f6efe2',op:.55,s:4.4,a:'end'})}
+ <line x1="24" y1="256" x2="276" y2="256" stroke="#f6efe2" stroke-opacity=".25" stroke-width=".6"/>
+ ${tx(24,270,'RHYTHM & BLUES · SOUL · SIDE A',{c:'#f6efe2',op:.55,s:4.4})}`}
+ return `<svg class="cv" viewBox="${S}" preserveAspectRatio="none">${g}</svg>`}
+const JR={};
+function rasterJacket(d,k,i,pap){const put=src=>{const sv=d.querySelector('svg.cv');if(!sv)return;const im=new Image();im.className='cv';im.alt='';im.onload=()=>{if(sv.parentNode)sv.replaceWith(im)};im.src=src};
+ if(JR[k]){put(JR[k]);return}
+ const N=720,c=document.createElement('canvas');c.width=c.height=N;const x=c.getContext('2d');
+ const svg=coverSVG(k,'r'+i).replace('<svg class="cv" ','<svg xmlns="http://www.w3.org/2000/svg" width="'+N+'" height="'+N+'" ');
+ const a=new Image();a.onload=()=>{try{x.drawImage(a,0,0,N,N);
+  const p=new Image();p.onload=()=>{const pat=x.createPattern(p,'repeat');x.globalCompositeOperation='multiply';x.globalAlpha=.32;x.fillStyle=pat;x.fillRect(0,0,N,N);
+   x.globalCompositeOperation='screen';x.globalAlpha=.05;x.fillRect(0,0,N,N);x.globalCompositeOperation='source-over';x.globalAlpha=1;
+   try{JR[k]=c.toDataURL('image/jpeg',.9)}catch(e){return}put(JR[k])};p.src=pap}catch(e){}};
+ a.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg)}
+const V={peek:[0,0,0,0,0],pos:0,vel:0,target:0,els:[],ang:[0,0,0,0,0],spin:[0,0,0,0,0],dy:0,dyv:0,drag:null,sel:false,cap:-1,D:300,sp:230,cy:400};
 function vLayout(){const vw=innerWidth,vh=innerHeight;V.D=Math.min(vw*.72,330);V.sp=V.D*.80;V.cy=vh*.50;
  V.els.forEach(e=>{e.style.width=e.style.height=V.D+'px'});
  $('#vcap').style.top=(V.cy+V.D/2+28)+'px';$('#vhint').style.top=(V.cy-V.D/2-58)+'px';$('#vdots').style.top=(V.cy+V.D/2+96)+'px'}
-function renderPick(){const W=$('#vwrap');W.innerHTML='';V.els=[];const tex=vinylTex();
+function renderPick(){const W=$('#vwrap');W.innerHTML='';V.els=[];const tex=vinylTex(),pap=paperTex();
  GEN.forEach(([k,n,cn,c],i)=>{const d=document.createElement('div');d.className='vr';d.style.setProperty('--c',c);
   const done=st[k]&&st[k].o>=5;if(done)d.classList.add('done');
-  d.innerHTML=`<div class="vsh"></div><div class="vrot"><img class="vtex" src="${tex}" alt=""><div class="vlab">${labelSVG(k,c,i)}</div></div><div class="vsheen"></div><div class="vring"></div><div class="vdim"></div>`;
-  W.appendChild(d);V.els.push(d)});
+  d.innerHTML=`<div class="vsh"></div><div class="vdisc"><img src="${tex}" alt=""></div><div class="jk">${coverSVG(k,i)}<div class="wear"></div></div><div class="slv"><i></i><b></b><u></u></div><div class="vring"></div><div class="vdim"></div>`;
+  W.appendChild(d);V.els.push(d);rasterJacket(d,k,i,pap)});
  $('#vdots').innerHTML=GEN.map(()=>'<i></i>').join('');
  V.sel=false;V.dy=0;V.dyv=0;V.vel=0;V.pos=V.target=Math.max(0,Math.min(4,Math.round(V.target)));V.cap=-1;vLayout();if(!V.running){V.running=true;vlt=0;requestAnimationFrame(vFrame)}}
 function vCaption(i){if(i===V.cap)return;const first=V.cap<0;V.cap=i;const k=GEN[i][0],L=LAB[k];
@@ -274,18 +335,20 @@ function vFrame(t){const dt=Math.min(3,vlt?(t-vlt)/16.67:1);vlt=t;
   e.style.transform=`translate3d(${x}px,${y}px,0) rotateY(${ry}deg) rotateX(${rx}deg) scale(${sc})`;
   e.style.zIndex=String(10-Math.round(ad*2));
   if(!V.sel||i!==ci)e.style.opacity=String(Math.max(0,1-Math.max(0,ad-1)*.9));
-  e.querySelector('.vrot').style.transform=`rotate(${V.ang[i]-V.pos*120}deg)`;
-  e.querySelector('.vsheen').style.transform=`rotate(${-30+d*25+tx*28}deg)`;
+  const pk=(V.peek&&V.peek[i])||0;e.querySelector('.vdisc').style.transform=`translate3d(${(.075+pk)*V.D}px,0,0) rotate(${V.ang[i]*.35+pk*260}deg)`;
+  e.querySelector('.slv i').style.transform=`translate3d(${(d*-22+tx*-30+(i===ci?V.dy*.10:0))}%,${(ty*14)}%,0)`;
   e.querySelector('.vdim').style.opacity=String(Math.min(.62,ad*.6))});
  if(!V.sel){vCaption(ci);$('#vhint').style.opacity=V.dy<-6?'0':''}
  if(mode==='pick'||V.sel)requestAnimationFrame(vFrame);else{vlt=0;V.running=false}}
 function vSelect(i){if(V.sel||busy)return;V.sel=true;const e=V.els[i];vib(10);
- e.style.transition='opacity .9s cubic-bezier(.5,0,.75,0) .25s';e.style.opacity='0';
+ (function pk(t0){const run=t=>{const u=Math.min(1,(t-t0)/520);V.peek[i]=.13*(1-Math.pow(1-u,3));if(u<1)requestAnimationFrame(run)};requestAnimationFrame(run)})(performance.now());
+ setTimeout(()=>{V.peek=[0,0,0,0,0]},1800);
+ e.style.transition='opacity .9s cubic-bezier(.5,0,.75,0) .5s';e.style.opacity='0';
  V.els.forEach((o,j)=>{if(j!==i){o.style.transition='opacity .6s';o.style.opacity='0'}});
  $('#vcap').classList.add('sw');$('#vhint').style.opacity='0';
- const y0=V.dy,t0=performance.now(),T=1000;const ease=u=>1-Math.pow(1-u,3);
- (function fly(t){const u=Math.min(1,(t-t0)/T);V.dy=y0+(-innerHeight*.62-y0)*(u<.5?2*u*u:1-Math.pow(-2*u+2,2)/2);if(u<1)requestAnimationFrame(fly)})(t0);
- setTimeout(()=>{choose(GEN[i][0])},620);
+ const y0=V.dy,t0=performance.now()+260,T=1000;const ease=u=>1-Math.pow(1-u,3);
+ (function fly(t){const u=Math.max(0,Math.min(1,(t-t0)/T));V.dy=y0+(-innerHeight*.62-y0)*(u<.5?2*u*u:1-Math.pow(-2*u+2,2)/2);if(u<1)requestAnimationFrame(fly)})(t0);
+ setTimeout(()=>{choose(GEN[i][0])},880);
  setTimeout(()=>{V.sel=false;V.els.forEach(o=>{o.style.transition='';});$('#vhint').style.opacity=''},1700)}
 const vw$=()=>$('#vwrap');
 function vDown(e){if(mode!=='pick'||V.sel)return;V.drag={x0:e.clientX,y0:e.clientY,p0:V.pos,ax:null,t0:performance.now(),h:[[performance.now(),e.clientX,e.clientY]],id:e.pointerId};try{vw$().setPointerCapture(e.pointerId)}catch(_){}}
