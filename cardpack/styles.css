@@ -1148,3 +1148,49 @@ body {
     top: calc(var(--stage-cy) + 188px);
   }
 }
+
+/* ===== 撕条 v2：分段卷曲（AJ 2026-12-03） ===== */
+.ptop { pointer-events: none; }
+.ptop.flying { position: absolute; z-index: 76; height: 29px; }
+.tseg {
+  position: absolute;
+  top: 0;
+  height: 29px;
+  background:
+    repeating-linear-gradient(90deg, rgba(45, 28, 4, 0.24) 0 2px, rgba(255, 246, 205, 0.22) 2px 4px) 0 0 / 100% 11px no-repeat,
+    linear-gradient(128deg, #745318 0%, #e7c25f 19%, #fff3c0 31%, #c6952e 47%, #835d1a 65%, #f2d57f 82%, #674712 100%);
+  background-size: 100% 11px, 174px 254px;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+.tseg.first { border-top-left-radius: 13px; }
+.tseg.last { border-top-right-radius: 13px; }
+.tseg::after {
+  content: "";
+  position: absolute;
+  left: 0; right: 0; bottom: 7px;
+  border-top: 1.5px dashed rgba(52, 34, 6, 0.36);
+}
+.tseg.first::after { left: 8px; }
+.tseg.last::after { right: 8px; }
+.tseg.first::before {
+  content: "";
+  position: absolute;
+  left: 0; bottom: 2px;
+  width: 7px; height: 7px;
+  background: #0d0d10;
+  clip-path: polygon(0 0, 100% 50%, 0 100%);
+}
+.tseg > i {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(255, 252, 230, 0.95), rgba(255, 240, 190, 0.2) 70%, rgba(60, 40, 6, 0.3));
+  opacity: 0;
+  pointer-events: none;
+}
+/* 卷过 90° 露出银色铝箔背面 */
+.tseg.back {
+  background: linear-gradient(180deg, #f4f7fb 0%, #c9d1db 40%, #9aa4b1 100%);
+}
+.tseg.back::after, .tseg.back::before { display: none; }
+.tseg.back > i { background: linear-gradient(180deg, rgba(255, 255, 255, 0.9), transparent 75%); }

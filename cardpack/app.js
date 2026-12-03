@@ -395,9 +395,9 @@
     const showTierIdx = !isDone() && isOpen(k0) ? k0 : isDone() && focusIdx >= 0 ? focusIdx : -1;
     if (showTierIdx >= 0) {
       const rInfo = RARITIES[state.deck[showTierIdx].r];
-      tierEl.style.setProperty('--t', rInfo.txt);
-      tierEl.textContent = rInfo.n;
-      tierEl.classList.add('on');
+      void rInfo; // 稀有度只靠卡面视觉区分，不显示文字
+      tierEl.textContent = '';
+      tierEl.classList.remove('on');
     } else {
       tierEl.classList.remove('on');
     }
@@ -1073,7 +1073,7 @@
         ctx.fillText(a.name.slice(0, 14), -iw / 2 + 14, ih / 2 - 36);
         ctx.fillStyle = '#cfcfcf';
         ctx.font = '500 11px -apple-system, "PingFang SC", sans-serif';
-        ctx.fillText(`${a.artist.slice(0, 12)} · ${rar.n}`, -iw / 2 + 14, ih / 2 - 18);
+        ctx.fillText(`${a.artist.slice(0, 12)}`, -iw / 2 + 14, ih / 2 - 18);
 
         // 限量编号
         if (d.r === 'holo') {
@@ -1098,11 +1098,6 @@
       ctx.textAlign = 'center';
       ctx.fillStyle = 'rgba(255,255,255,0.72)';
       ctx.font = '600 24px -apple-system, "PingFang SC", sans-serif';
-      ctx.fillText(
-        `限量镭射 ${stats.holo} · 白金 ${stats.plat} · 金卡 ${stats.gold} · 普通 ${stats.common}`,
-        W / 2,
-        1628
-      );
       ctx.fillStyle = 'rgba(255,255,255,0.36)';
       ctx.font = '600 20px ui-monospace, Menlo, monospace';
       ctx.fillText('8AM · VOL.01 · PURE LOCAL COLLECTION', W / 2, 1686);
