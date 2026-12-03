@@ -95,6 +95,10 @@ header .ttl{position:absolute;left:50%;transform:translateX(-50%);font-size:12px
 .cd .disc img{width:100%;height:100%}
 .cd.play .disc{transform:translateX(41.6%)}
 .cd.play .disc img{animation:spin 2.6s linear infinite}
+.cd .disc.d2{opacity:0;border-radius:50%;box-shadow:0 8px 22px rgba(0,0,0,.5);transition:transform 1.6s cubic-bezier(.22,1,.36,1),opacity .35s ease}
+.cd.play .disc.d2{opacity:1;transition:transform 1.6s cubic-bezier(.22,1,.36,1),opacity .8s ease 1.05s}
+.cd .tl{transition:translate 1.6s cubic-bezier(.22,1,.36,1),scale 1.6s cubic-bezier(.22,1,.36,1)}
+.cd.play .tl{translate:-15% 0;scale:.88}
 @keyframes spin{to{transform:rotate(360deg)}}
 .cd .shade{position:absolute;inset:0;background:#000;opacity:0;transition:opacity .6s}
 .cd .tease{position:absolute;left:3%;right:3%;top:2.1%;height:2px;border-radius:2px;opacity:.9}
@@ -206,8 +210,8 @@ const A=n=>(window.CKA&&CKA[n])||'';const SHELL=r=>A(['common-front','gold-front
 const assetsReady=new Promise(res=>{if(window.CKA)return res();const sc=document.createElement('script');sc.src='assets.js?v=3';sc.async=true;let tries=0;
  sc.onload=()=>res();sc.onerror=()=>{if(++tries<3){const s2=document.createElement('script');s2.src='assets.js?v=3&r='+tries;s2.onload=()=>res();s2.onerror=sc.onerror;document.head.appendChild(s2)}else res()};document.head.appendChild(sc)});
 // ---- covers: preload, retry, alternate hosts/sizes, placeholder ----
-const COV={};
-function coverUrls(u){const out=[u,u];const m=u.match(/^https:\/\/is(\d)-ssl\.mzstatic\.com\/(.*)\/(\d+)x(\d+)bb\.jpg$/);
+const COV={},LOC={};
+function coverUrls(u){const out=LOC[u]?[LOC[u],LOC[u],u]:[u,u];const m=u.match(/^https:\/\/is(\d)-ssl\.mzstatic\.com\/(.*)\/(\d+)x(\d+)bb\.jpg$/);
  if(m){const p=m[2];out.push(`https://is3-ssl.mzstatic.com/${p}/600x600bb.jpg`,`https://is1-ssl.mzstatic.com/${p}/1200x1200bb.jpg`,`https://is5-ssl.mzstatic.com/${p}/600x600bb.jpg`,`https://is2-ssl.mzstatic.com/${p}/400x400bb.jpg`)}return out}
 function tryImg(src,ms){return new Promise(res=>{const im=new Image();im.referrerPolicy='no-referrer';let done=0;const t=setTimeout(()=>{if(!done){done=1;im.src='';res(null)}},ms);
  im.onload=()=>{if(done)return;done=1;clearTimeout(t);(im.decode?im.decode().catch(()=>{}):Promise.resolve()).then(()=>res(src))};im.onerror=()=>{if(done)return;done=1;clearTimeout(t);res(null)};im.src=src})}
@@ -244,7 +248,7 @@ function setBg(col){const a=bgFlip?$('#bgA'):$('#bgB'),b=bgFlip?$('#bgB'):$('#bg
 function setGlow(r){const g=$('#glow');g.className='';void g.offsetWidth;if(r===1)g.className='gold';if(r===2)g.className='holo';if(r)requestAnimationFrame(()=>g.classList.add('on','breathe'))}
 
 // ---- vinyl genre picker ----
-const LAB={HIPHOP:{tc:'#121212',lines:[['hh_cn',70,46,60,30],['hh_en',28,110,144,42,-7]],name:'中文 HIPHOP',cn:'说唱'},
+const LAB={HIPHOP:{tc:'#121212',lines:[['hh_cn',70,46,60,30],['hh_en',28,110,144,42,-7]],name:'HIPHOP',cn:'说唱'},
  KPOP:{tc:'#ffffff',lines:[['kp_cn',78,48,44,26],['kp_en',32,112,136,36]],name:'K-POP',cn:'韩流'},
  RNB:{tc:'#f6efe2',lines:[['rb_sc',44,48,112,28],['rb_en',48,104,104,52]],name:'R&B',cn:'节奏布鲁斯'},
  POP:{tc:'#ffffff',lines:[['pp_cn',60,50,80,22],['pp_en',38,106,124,46]],name:'欧美流行',cn:'POP'},
@@ -380,7 +384,7 @@ function draw(k){const list=DB[k],idx=[];while(idx.length<5){const i=Math.floor(
  return idx.map(i=>{const u=Math.random();const r=u<RAR[2].p?2:u<RAR[2].p+RAR[1].p?1:0;return[i,r]})}
 
 function makeCD(a,r,eng,hid){const d=document.createElement('div');d.className='cd r'+r+(eng?' engr now':'')+(hid?' hid':'');
- d.innerHTML=`<div class="floor"></div><div class="tl"><div class="disc"><img src="${A('disc')}" alt=""></div><div class="cov"></div><div class="cvd"></div><img class="shell" src="${SHELL(r)}" alt="">${r===2?`<div class="sheen"><img src="${A('holo-sheen')}" alt=""></div>`:''}<img class="lid" src="${A('cover-lid-front')}" alt=""><div class="edge"></div><div class="eng"><div class="tx"><span>${esc(a[1])}<b> — ${esc(a[0])}</b></span></div>${barSVG(hash(a[0]+'|'+a[1]))}</div><div class="sweep"></div><div class="tease"></div><div class="shade"></div></div>`;
+ d.innerHTML=`<div class="floor"></div><div class="tl"><div class="disc"><img src="${A('disc')}" alt=""></div><div class="cov"></div><div class="cvd"></div><img class="shell" src="${SHELL(r)}" alt="">${r===2?`<div class="sheen"><img src="${A('holo-sheen')}" alt=""></div>`:''}<img class="lid" src="${A('cover-lid-front')}" alt=""><div class="edge"></div><div class="eng"><div class="tx"><span>${esc(a[1])}<b> — ${esc(a[0])}</b></span></div>${barSVG(hash(a[0]+'|'+a[1]))}</div><div class="disc d2"><img src="${A('disc')}" alt=""></div><div class="sweep"></div><div class="tease"></div><div class="shade"></div></div>`;
  fillCover(d,a);return d}
 
 let W,H,X,CY,DY,GAP;
@@ -493,7 +497,7 @@ let lt=0;function loop(t){const dt=Math.min(3,(t-(lt||t))/16.67||1);lt=t;
 requestAnimationFrame(loop);
 addEventListener('resize',()=>{if(mode==='crate')layout()});
 
-fetch('albums.json').then(r=>r.json()).then(d=>{DB=d;renderPick()}).catch(()=>{$('#vcS').textContent='专辑库加载失败，刷新试试'});
+fetch('albums.json?v=8').then(r=>r.json()).then(d=>{DB=d;for(const g in d)for(const a of d[g])if(a[5])LOC[a[3]]=a[5];renderPick()}).catch(()=>{$('#vcS').textContent='专辑库加载失败，刷新试试'});
 window.__ck={V,sp,COV,get st(){return st},get mode(){return mode},get front(){return front}};
 })();
 </script>
