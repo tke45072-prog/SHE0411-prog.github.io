@@ -478,7 +478,8 @@ function itSearch(q,c){return fetch(`https://itunes.apple.com/search?term=${enco
 async function fetchFreshPreview(artist,album){const q=`${artist} ${album}`.trim();const low=x=>(x||'').toLowerCase(),fa=low(artist).split(/[ ,/&]/)[0];
  for(const c of ['us','tw']){const list=await itSearch(q,c);if(list.length){const hit=list.find(r=>low(r.a).includes(fa)&&low(r.al).includes(low(album).slice(0,6)))||list.find(r=>low(r.a).includes(fa))||list[0];if(hit&&hit.p)return hit}}
  const dz=await dzSearch(q);if(dz.length){const hit=dz.find(r=>low(r.a).includes(fa))||dz[0];if(hit&&hit.p)return hit}return null}
-function showLgBar(a,trackName){$('#lgCov').style.backgroundImage=`url('${LOC[a[3]]||a[3]}')`;
+function setNP(t,ar,art,sel){try{if(!('mediaSession' in navigator))return;navigator.mediaSession.metadata=new MediaMetadata({title:t||'',artist:ar||'',album:'8AM · Top 10',artwork:art?[{src:art,sizes:'600x600',type:'image/jpeg'}]:[]});const c=id=>{const b=document.querySelector(sel(id));if(b)b.click()};['play','pause'].forEach(k=>navigator.mediaSession.setActionHandler(k,()=>c('lgToggle')));navigator.mediaSession.setActionHandler('nexttrack',()=>c('lgNext'))}catch(e){}}
+function showLgBar(a,trackName){setNP(trackName||a[1],a[0],a[3],i=>'#'+i);$('#lgCov').style.backgroundImage=`url('${LOC[a[3]]||a[3]}')`;
  $('#lgTxt').innerHTML=`${esc(trackName||a[1])} <span>· ${esc(a[0])}</span>`;$('#lgToggle').innerHTML=SVG_PAUSE;
  $('#lgBar').style.setProperty('--lg-tint',hexRgba(a[4],.36));$('#lgBar').classList.add('on');document.body.classList.add('lg-on')}
 function hideLgBar(){$('#lgBar').classList.remove('on');document.body.classList.remove('lg-on')}
