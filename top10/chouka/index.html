@@ -62,7 +62,7 @@ header .ttl{position:absolute;left:50%;transform:translateX(-50%);font-size:12px
 .vr .slv u{position:absolute;left:0;right:0;top:0;height:3.2%;border-bottom:1px solid rgba(255,255,255,.06);background:rgba(255,255,255,.012)}
 .vr .vdim{position:absolute;inset:-3%;border-radius:4px;background:#050505;pointer-events:none}
 .vr .vring{position:absolute;inset:-2.6%;border-radius:4px;opacity:0;pointer-events:none;box-shadow:0 0 0 1px rgba(255,255,255,.55),0 0 26px 1px var(--c),0 0 7px var(--c)}
-.vr .vring{display:none}.vr.done::after{content:'已抽';position:absolute;right:6px;top:6px;z-index:5;font-size:9px;line-height:1;padding:3px 6px;border-radius:7px;background:rgba(0,0,0,.6);color:rgba(244,241,234,.78);letter-spacing:.12em;pointer-events:none}
+.vr .vring{display:none}.vr.done::after{content:attr(data-b);position:absolute;right:6px;top:6px;z-index:5;font-size:9px;line-height:1;padding:3px 6px;border-radius:7px;background:rgba(0,0,0,.6);color:rgba(244,241,234,.78);letter-spacing:.12em;pointer-events:none}
 @keyframes rb{50%{opacity:.4}}
 #vcap{position:absolute;left:0;right:0;text-align:center;pointer-events:none;transition:opacity .45s cubic-bezier(.22,1,.36,1),transform .45s cubic-bezier(.22,1,.36,1)}
 #vcap.sw{opacity:0;transform:translateY(6px)}
@@ -135,6 +135,8 @@ header .ttl{position:absolute;left:50%;transform:translateX(-50%);font-size:12px
 .fi p{font-size:11px;margin-top:8px;color:rgba(244,241,234,.75);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:center}
 .fi p span{display:block;font-size:9px;color:rgba(244,241,234,.42);margin-top:3px}
 #final .row{display:flex;gap:10px;margin-top:30px}
+#rr{display:flex;flex-direction:column;align-items:center;gap:8px;margin-top:26px}#rr .pill{min-width:132px}#rr .pill:disabled{opacity:.38;cursor:default}#rrN{font-size:10px;letter-spacing:.18em;color:rgba(244,241,234,.45)}
+#final #rr+.row{margin-top:18px}
 #zoom{position:fixed;inset:0;z-index:60;background:rgba(5,5,5,.86);display:flex;flex-direction:column;align-items:center;justify-content:center;opacity:0;pointer-events:none;transition:opacity .7s cubic-bezier(.22,1,.36,1);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
 #zoom.on{opacity:1;pointer-events:auto}
 #zoom .zc{position:relative;width:min(80vw,360px);aspect-ratio:1200/1060;perspective:1100px;transform:scale(.92);transition:transform .9s cubic-bezier(.22,1,.36,1)}
@@ -185,6 +187,7 @@ header .ttl{position:absolute;left:50%;transform:translateX(-50%);font-size:12px
   <div class="h mono" id="fH"></div>
   <h2 class="serif">Your 5</h2>
   <div id="grid"></div>
+  <div id="rr"><button class="pill" id="rrB">重新抽</button><span class="mono" id="rrN"></span></div>
   <div class="row"><button class="pill" id="fBack">换个流派</button><a class="pill pri" href="../" style="display:inline-flex;align-items:center;text-decoration:none">返回</a></div>
 </section>
 <div id="zoom"><div class="zc" id="zc"></div><div class="al serif" id="zAl"></div><div class="ar mono" id="zAr"></div><div class="row"><button class="pill" id="zPlay">播放</button><button class="pill pri" id="zX">关闭</button></div></div>
@@ -222,6 +225,11 @@ const $=s=>document.querySelector(s);
 let DB=null,st=load(),G=null,cur=null,els=[],front=0,mode='pick',tilt={x:0,y:0,tx:0,ty:0,src:'auto',last:0};
 function load(){try{return JSON.parse(localStorage.getItem(KEY))||{}}catch(e){return{}}}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}}
+const QKEY='top10_chouka_quota_v1',QMAX=3;
+function today(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+function qLoad(){let q;try{q=JSON.parse(localStorage.getItem(QKEY))}catch(e){}if(!q||q.d!==today())q={d:today(),u:{}};return q}
+function qLeft(k){const q=qLoad();return Math.max(0,QMAX-(q.u[k]||0))}
+function qUse(k){const q=qLoad();q.u[k]=(q.u[k]||0)+1;try{localStorage.setItem(QKEY,JSON.stringify(q))}catch(e){}}
 const vib=n=>{try{navigator.vibrate&&navigator.vibrate(n)}catch(e){}};
 function hexMix(h,t,a){const p=x=>parseInt(x,16);const c=[p(h.slice(1,3)),p(h.slice(3,5)),p(h.slice(5,7))];const d=[p(t.slice(1,3)),p(t.slice(3,5)),p(t.slice(5,7))];return'rgb('+c.map((v,i)=>Math.round(v+(d[i]-v)*a)).join(',')+')'}
 let bgFlip=0;
@@ -301,14 +309,14 @@ function vLayout(){const vw=innerWidth,vh=innerHeight;V.D=Math.min(vw*.53,245);V
  $('#vcap').style.top=(V.cy+V.D/2+28)+'px';$('#vhint').style.top=(V.cy-V.D/2-58)+'px';$('#vdots').style.top=(V.cy+V.D/2+96)+'px'}
 function renderPick(){const W=$('#vwrap');W.innerHTML='';V.els=[];const tex=vinylTex(),pap=paperTex();
  GEN.forEach(([k,n,cn,c],i)=>{const d=document.createElement('div');d.className='vr';d.style.setProperty('--c',c);
-  const done=st[k]&&st[k].o>=5;if(done)d.classList.add('done');
+  const done=st[k]&&st[k].o>=5;if(done){d.classList.add('done');const n=qLeft(k);d.dataset.b=n>0?'已抽 · 剩 '+n:'已抽'}
   d.innerHTML=`<div class="vsh"></div><div class="vdisc"><img src="${tex}" alt=""></div><div class="jk">${coverSVG(k,i)}<div class="wear"></div></div><div class="slv"><i></i><b></b><u></u></div><div class="vring"></div><div class="vdim"></div>`;
   W.appendChild(d);V.els.push(d);rasterJacket(d,k,i,pap)});
  $('#vdots').innerHTML=GEN.map(()=>'<i></i>').join('');
  V.sel=false;V.dy=0;V.dyv=0;V.vel=0;V.pos=V.target=Math.max(0,Math.min(4,Math.round(V.target)));V.cap=-1;vLayout();if(!V.running){V.running=true;vlt=0;requestAnimationFrame(vFrame)}}
 function vCaption(i){if(i===V.cap)return;const first=V.cap<0;V.cap=i;const k=GEN[i][0],L=LAB[k];
  const set=()=>{$('#vcN').textContent=L.name;$('#vcN').style.color='#F4F1EA';
-  const o=st[k]?st[k].o:0;$('#vcS').textContent=(o>=5?'已抽 · 往上推 查看':o>0?'继续 '+o+' / 5 · 往上推':L.cn+' · 40 张 · 抽 5 张');
+  const o=st[k]?st[k].o:0;$('#vcS').textContent=(o>=5?'已抽 · 今日剩 '+qLeft(k)+' 次 · 往上推 查看':o>0?'继续 '+o+' / 5 · 往上推':L.cn+' · 40 张 · 抽 5 张');
   [...$('#vdots').children].forEach((d,j)=>d.classList.toggle('on',j===i));$('#vcap').classList.remove('sw')};
  if(first){set();return}$('#vcap').classList.add('sw');clearTimeout(V.ct);V.ct=setTimeout(set,220)}
 let vlt=0;
@@ -372,7 +380,7 @@ function crateT(k){return`translate3d(${X}px,${CY-k*GAP}px,0) rotateX(12deg) sca
 function placeCrate(anim){for(let i=front;i<5;i++){const e=els[i],k=i-front;e.style.transition=anim?'transform 1s cubic-bezier(.22,1,.36,1)':'none';e.style.transform=crateT(k);e.style.zIndex=20-k;e.querySelector('.shade').style.opacity=Math.min(.75,k*.2)}}
 
 let busy=false;
-async function choose(k){if(busy)return;busy=true;G=k;if(!st[k]){st[k]={p:draw(k),o:0};save()}cur=st[k];
+async function choose(k){if(busy)return;busy=true;G=k;if(!st[k]){if(qLeft(k)<=0){busy=false;return}st[k]={p:draw(k),o:0};qUse(k);save()}cur=st[k];
  const ps=cur.p.map(([i])=>loadCover(DB[k][i][3]));
  $('#pick').classList.remove('on');const ldT=setTimeout(()=>$('#ld').classList.add('on'),250);
  const nxt=cur.p[Math.min(cur.o,4)];
@@ -434,12 +442,16 @@ function showFinal(){mode='final';updCount();setGlow(0);const gi=GEN.find(g=>g[0
  cur.p.forEach(([i,r],n)=>{const a=DB[G][i];const f=document.createElement('div');f.className='fi';const c=makeCD(a,r,1);f.appendChild(c);
   const p=document.createElement('p');p.innerHTML=`${esc(a[1])}<span class="mono">${esc(a[0])}</span>`;f.appendChild(p);f.onclick=()=>zoom(a,r);grid.appendChild(f);
   setTimeout(()=>f.classList.add('on'),250+n*140)});
- $('#final').classList.add('on')}
+ updRR();$('#final').classList.add('on')}
 function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
 function zoom(a,r){const zc=$('#zc');zc.innerHTML='';const c=makeCD(a,r,1);zc.appendChild(c);$('#zAl').textContent=a[1];$('#zAr').textContent=a[0]+' · '+a[2];$('#zPlay').textContent='播放';
  $('#zoom').classList.add('on');tilt.target=c;tilt.r=r;requestAnimationFrame(()=>c.classList.add('swept'))}
 $('#zPlay').onclick=()=>{const c=$('#zc .cd');const on=!c.classList.contains('play');c.classList.toggle('play',on);$('#zPlay').textContent=on?'停止':'播放'};
 $('#zX').onclick=()=>{$('#zoom').classList.remove('on');tilt.target=null;sp.x=sp.y=sp.vx=sp.vy=0;sp.held=false};
+function updRR(){if(!G)return;const n=qLeft(G),b=$('#rrB');b.disabled=n<=0;b.textContent=n>0?'重新抽':'明天再来';$('#rrN').textContent=n>0?'今日剩 '+n+' 次':'今日次数已用完'}
+$('#rrB').onclick=()=>{if(busy||!G||qLeft(G)<=0){updRR();return}const k=G;qUse(k);st[k]={p:draw(k),o:0};save();
+ $('#final').classList.remove('on');setBg(null);setTimeout(()=>choose(k),450)};
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&mode==='final')updRR()});
 $('#fBack').onclick=()=>{$('#final').classList.remove('on');setBg(null);mode='pick';renderPick();$('#pick').classList.add('on')};
 
 // ---- tilt / gyro ----
