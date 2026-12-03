@@ -1,10 +1,9 @@
 <!doctype html><html lang="zh-CN" data-theme="light"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>This Year On Repeat</title>
-<style>:root{--hatch-widget-surface:#fff;--hatch-widget-surface-muted:#eee;--hatch-widget-text:#111;--hatch-widget-muted:#777;--hatch-widget-border:#ddd;--hatch-widget-accent:#1E2830;--hatch-widget-on-accent:#fff;--hatch-widget-focus:#1E2830;--hatch-widget-shadow:rgba(0,0,0,.12)}body{margin:0;padding:14px 14px 40px;background:#000}#shelf{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+<style>:root{--hatch-widget-surface:#fff;--hatch-widget-surface-muted:#eee;--hatch-widget-text:#111;--hatch-widget-muted:#777;--hatch-widget-border:#ddd;--hatch-widget-accent:#1E2830;--hatch-widget-on-accent:#fff;--hatch-widget-focus:#1E2830;--hatch-widget-shadow:rgba(0,0,0,.12)}body{margin:0;padding:calc(10px + env(safe-area-inset-top)) 14px calc(24px + env(safe-area-inset-bottom));background:#000}#shelf{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 </style>
 <script>
 window.hatchWidget={getState:d=>{try{const v=localStorage.getItem('t10v2');return v?JSON.parse(v):d}catch(e){return d}},setState:s=>{try{localStorage.setItem('t10v2',JSON.stringify(s))}catch(e){}}};</script>
 </head><body>
-<a id="t10back" href="../" style="position:fixed;top:calc(12px + env(safe-area-inset-top));left:14px;z-index:60;font:500 13px -apple-system,'PingFang SC',sans-serif;color:rgba(255,255,255,.62);text-decoration:none;padding:6px 8px;letter-spacing:.04em">‹ 返回</a>
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 .t10{--cream:#F3EEE4;--ink:#1E1B17;--card:#FBF8F2;--line:rgba(30,27,23,.12);--soft:rgba(30,27,23,.55);--hatch-widget-surface:var(--card);--hatch-widget-surface-muted:#EAE3D6;--hatch-widget-text:var(--ink);--hatch-widget-muted:var(--soft);--hatch-widget-border:var(--line);--hatch-widget-accent:var(--ink);--hatch-widget-on-accent:#F3EEE4;--hatch-widget-focus:rgba(30,27,23,.10);--hatch-widget-shadow:rgba(60,45,25,.10);font-family:-apple-system,"PingFang SC","Helvetica Neue",sans-serif;color:var(--hatch-widget-text);max-width:520px;margin:0 auto;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
@@ -185,12 +184,49 @@ body.dk .pv{background:rgba(6,6,6,.97)}body.dk .pv p{color:rgba(255,255,255,.55)
 .dk .sp .clip{background:linear-gradient(90deg,rgba(250,250,250,.46),rgba(196,196,196,.26) 28%,rgba(237,237,237,.36) 55%,rgba(168,168,168,.22) 82%,rgba(220,220,220,.38));border-color:rgba(242,242,242,.5)}
 .dk .sp .clip::after{background:rgba(255,255,255,.4)}
 .dk .sp::before{opacity:.55}
+
+/* Apple Obsidian Glass Redesign 2026-12-03 */
+.t10{max-width:440px}
+.topbar{display:flex;align-items:center;justify-content:space-between;height:38px;margin-bottom:8px;padding:0 2px}
+.topbar #t10back{font:500 14px -apple-system,"SF Pro Text","PingFang SC",sans-serif;color:rgba(245,245,247,.66);text-decoration:none;padding:6px 4px;letter-spacing:.01em;transition:color .2s}
+.topbar #t10back:active{color:#fff}
+.top-pills{display:flex;align-items:center;gap:8px}
+.top-pills .btn{height:30px;padding:0 12px;border-radius:15px;font-size:11.5px;font-weight:500;letter-spacing:.02em;border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.045);color:rgba(245,245,247,.76);transition:background .25s ease,border-color .25s ease,color .25s ease,transform .15s}
+.dk .top-pills .btn.on{background:rgba(255,255,255,.14);border-color:rgba(255,255,255,.28);color:#fff}
+.dk .stage{border-radius:26px;aspect-ratio:9/11.9;background:radial-gradient(ellipse 85% 46% at 50% 0%,rgba(155,175,210,.11),transparent 72%),radial-gradient(ellipse 70% 50% at 50% 100%,rgba(255,255,255,.025),transparent 70%),linear-gradient(180deg,#121216 0%,#09090c 55%,#060608 100%);box-shadow:inset 0 1px 0 rgba(255,255,255,.11),inset 0 0 0 1px rgba(255,255,255,.055),0 28px 60px -24px rgba(0,0,0,.9)}
+.kicker{position:absolute;top:5.2%;left:0;right:0;text-align:center;font-size:9.5px;font-weight:600;letter-spacing:.28em;text-transform:uppercase;color:rgba(245,245,247,.36);pointer-events:none}
+.dk .ttl{top:8.8%;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","PingFang SC",sans-serif;font-weight:600;font-size:clamp(24px,6.8vw,28px);letter-spacing:-.025em;color:#fff}
+.dk .ttl b{font-family:"New York","Didot","Bodoni 72",Georgia,serif;font-style:italic;font-weight:400;background:none;color:rgba(245,245,247,.88);border-radius:0;padding:0 0 0 5px;letter-spacing:.01em}
+.dk .shelf{left:6.5%;right:6.5%;top:22.5%;height:53%;-webkit-box-reflect:below 3px linear-gradient(transparent 84%,rgba(0,0,0,.3))}
+.shelf-ledge{position:absolute;left:6.5%;right:6.5%;top:76.2%;height:1px;pointer-events:none;background:linear-gradient(90deg,transparent 0%,rgba(255,255,255,.18) 18%,rgba(255,255,255,.36) 50%,rgba(255,255,255,.18) 82%,transparent 100%)}
+.dk .ghost{border:none;border-radius:5px;background:linear-gradient(180deg,rgba(255,255,255,.032) 0%,rgba(255,255,255,.012) 60%,rgba(255,255,255,.028) 100%);box-shadow:inset 0 1px 0 rgba(255,255,255,.07),inset 0 0 0 .5px rgba(255,255,255,.06);font-size:9px!important;font-family:ui-monospace,"SF Mono",Menlo,monospace;color:rgba(255,255,255,.18);padding-bottom:9px;letter-spacing:.02em}
+.dk .empty{left:0;right:0;top:83.5%;text-align:center;font-size:13px;letter-spacing:.02em;color:rgba(245,245,247,.42)}
+.dk .empty.on{opacity:1}
+.dk .foot{bottom:4.8%;font-size:10.5px;font-weight:400;letter-spacing:.16em;text-transform:uppercase;color:rgba(245,245,247,.34)}
+.dk .foot b{font-weight:500;color:rgba(245,245,247,.72)}
+.dk .srch{margin-top:12px;border-radius:24px;background:rgba(28,28,32,.88);box-shadow:inset 0 1px 0 rgba(255,255,255,.09),inset 0 0 0 1px rgba(255,255,255,.07);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
+.dk .srch input{height:48px;border:none;padding:0 42px 0 42px!important;font-size:14.5px;color:#f5f5f7}
+.dk .srch input::placeholder{color:rgba(245,245,247,.38)}
+.srch-ic{position:absolute;left:16px;top:50%;width:16px;height:16px;margin-top:-8px;stroke:rgba(245,245,247,.38);fill:none;stroke-width:1.8;pointer-events:none}
+.dk .bar{margin:10px 0 6px;gap:8px}
+.dk .bar .btn{height:34px;padding:0 15px;border-radius:17px;border:1px solid rgba(255,255,255,.085);background:rgba(255,255,255,.035);color:rgba(245,245,247,.78);font-size:12.5px;font-weight:500;letter-spacing:.03em}
+.dk .bar .btn.ghost-act{background:transparent;border-color:rgba(255,255,255,.05);color:rgba(245,245,247,.42)}
+.dk .hint{margin:6px 8px 0;font-size:11px;color:rgba(245,245,247,.28);letter-spacing:.03em}
 </style>
 <div class="t10" id="app">
+  <header class="topbar">
+    <a id="t10back" href="../">‹ 返回</a>
+    <div class="top-pills">
+      <button class="btn" id="mute">声音 开</button>
+      <button class="btn" id="grav">重力感应</button>
+    </div>
+  </header>
   <div class="stage" id="stage">
     <div class="cam" id="cam">
+      <div class="kicker">ANNUAL ARCHIVE</div>
       <div class="ttl" id="ttl" contenteditable="true" spellcheck="false">This Year <b>On Repeat</b></div>
       <div class="shelf" id="shelf"></div>
+      <div class="shelf-ledge"></div>
       <div class="empty" id="empty">Choose your first song</div>
       <div class="foot">Make yours · <b>听不懂榜单</b></div>
     </div>
@@ -201,10 +237,9 @@ body.dk .pv{background:rgba(6,6,6,.97)}body.dk .pv p{color:rgba(255,255,255,.55)
       <div class="meta"><div class="nm" id="onm"></div><div class="al" id="oal"></div><button class="rm" id="pho">配照片</button> <button class="rm" id="orm">移出榜单</button></div>
     </div>
   </div>
-  <div class="bar"><button class="btn pri" id="play" hidden style="display:none">播放动画</button><button class="btn" id="mute">声音 开</button><button class="btn" id="clear">清空</button></div>
-  <div class="bar" style="margin-top:-6px"><button class="btn" id="grav">重力感应</button><button class="btn" id="dl">下载海报</button><button class="btn" id="upBtn">DIY</button><button class="btn" id="theme" style="display:none">黑底</button></div>
-  <div class="srch"><input id="q" placeholder="搜歌名或歌手，比如 退潮、Taco" autocomplete="off"><div class="spin" id="spin"></div></div>
-  <div class="hint">先点的排前面，位置不能换 · 手指滑过书脊会顶起来，点一下抽出唱片 · 配过照片的长按书脊直接看 · 搜不到就点「DIY」自己做一张</div>
+  <div class="srch"><svg class="srch-ic" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg><input id="q" placeholder="搜歌名或歌手，比如 退潮、Taco" autocomplete="off"><div class="spin" id="spin"></div></div>
+  <div class="bar"><button class="btn pri" id="play" hidden style="display:none">播放动画</button><button class="btn" id="dl">下载海报</button><button class="btn" id="upBtn">DIY 封面</button><button class="btn ghost-act" id="clear">清空</button><button class="btn" id="theme" style="display:none">黑底</button></div>
+  <div class="hint">轻滑书脊预览 · 点击抽出唱片 · 长按看配图</div>
   <div class="sheet" id="sheet"><input type="text" id="mn" placeholder="专辑名"><input type="text" id="ma" placeholder="歌手"><div style="display:flex;gap:8px"><label class="btn" style="display:flex;align-items:center;justify-content:center">选封面<input type="file" accept="image/*" id="file" hidden></label><button class="btn pri" id="madd">加进榜单</button></div></div>
   <div class="res" id="res"></div>
 </div>
@@ -282,7 +317,7 @@ function render(opts={}){
     s.insertAdjacentHTML('beforeend','<div class="sd l"></div><div class="sd r"></div>');if(!isLocked())bindSpine(s);sh.appendChild(s)});
   sh.classList.toggle('locked',isLocked());$('empty').classList.toggle('on',S.items.length===0);
   const ghosts=10-S.items.length;
-  for(let g=0;g<ghosts;g++){const s=document.createElement('div');s.className='slot';s.innerHTML=`<div class="ghost">${S.items.length+g+1}</div>`;
+  for(let g=0;g<ghosts;g++){const s=document.createElement('div');s.className='slot';s.innerHTML=`<div class="ghost">${String(S.items.length+g+1).padStart(2,'0')}</div>`;
     if(g===0&&opts.ghostGrow)s.classList.add('grow');sh.appendChild(s)}
   if(opts.shrinkGhost&&ghosts>=0){const s=document.createElement('div');s.className='slot shrink';s.innerHTML='<div class="ghost"></div>';sh.appendChild(s);setTimeout(()=>s.remove(),600)}
   if(before){const after=rects();Object.keys(after).forEach(k=>{if(!before[k]||k===opts.grow)return;const dx=before[k].left-after[k].left;if(Math.abs(dx)<1)return;
