@@ -5,7 +5,7 @@
 <title>抽卡 · Top 10</title>
 <style>
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
-html,body{height:100%;background:#050505;color:#F4F1EA;overflow:hidden;font-family:-apple-system,"PingFang SC","Helvetica Neue",sans-serif;-webkit-user-select:none;user-select:none}
+html,body{height:100%;background:#050505;color:#F4F1EA;overflow:hidden;overscroll-behavior:none;touch-action:none;font-family:-apple-system,"PingFang SC","Helvetica Neue",sans-serif;-webkit-user-select:none;user-select:none}
 .serif{font-family:Didot,"Bodoni 72","Bodoni Moda","Playfair Display",Georgia,serif}
 .mono{font-family:"SF Mono",ui-monospace,Menlo,"JetBrains Mono",monospace;letter-spacing:.14em}
 #bg{position:fixed;inset:0;z-index:0;background:#050505}
@@ -75,8 +75,8 @@ header .ttl{position:absolute;left:50%;transform:translateX(-50%);font-size:12px
 #vdots i{width:4px;height:4px;border-radius:50%;background:rgba(244,241,234,.22);transition:background .5s,transform .5s}
 #vdots i.on{background:rgba(244,241,234,.85);transform:scale(1.35)}
 
-#stage{position:fixed;inset:0;z-index:20;pointer-events:none;opacity:0;transition:opacity .9s}
-.lay{position:absolute;inset:0;perspective:1100px;perspective-origin:50% 20%;pointer-events:none}#crate{z-index:1}#top{z-index:3}
+#stage{position:fixed;inset:0;z-index:20;pointer-events:none;opacity:0;transition:opacity .9s;touch-action:none}
+.lay{position:absolute;inset:0;perspective:1100px;perspective-origin:50% 20%;pointer-events:none;touch-action:none}#crate{z-index:1}#top{z-index:3}
 #stage.on{opacity:1}
 .cd{position:absolute;left:0;top:0;transform-origin:50% 0;will-change:transform;pointer-events:none}
 .cd .tl{position:absolute;inset:0;transform-style:flat;will-change:transform}
@@ -91,14 +91,14 @@ header .ttl{position:absolute;left:50%;transform:translateX(-50%);font-size:12px
 .cd.hid .cov img{filter:blur(2.5px) saturate(.75)}.cd.hid .cov span{opacity:0}
 .cd .cov img{transition:filter .9s cubic-bezier(.22,1,.36,1)}
 .cd.hid .disc{visibility:hidden}
-.cd .disc{position:absolute;left:13.55%;top:2.05%;width:84.7%;aspect-ratio:1;transform:translateX(0);transition:transform 1.6s cubic-bezier(.22,1,.36,1)}
+.cd .disc{position:absolute;left:13.55%;top:2.05%;width:84.7%;aspect-ratio:1;transform:translateX(0);transition:transform 1.35s cubic-bezier(.22,1,.36,1)}
 .cd .disc img{width:100%;height:100%}
-.cd.play .disc{transform:translateX(41.6%)}
-.cd.play .disc img{animation:spin 2.6s linear infinite}
-.cd .disc.d2{opacity:0;border-radius:50%;box-shadow:0 8px 22px rgba(0,0,0,.5);transition:transform 1.6s cubic-bezier(.22,1,.36,1),opacity .35s ease}
-.cd.play .disc.d2{opacity:1;transition:transform 1.6s cubic-bezier(.22,1,.36,1),opacity .8s ease 1.05s}
-.cd .tl{transition:translate 1.6s cubic-bezier(.22,1,.36,1),scale 1.6s cubic-bezier(.22,1,.36,1)}
-.cd.play .tl{translate:-15% 0;scale:.88}
+.cd.play .disc{transform:translateX(64%)}
+.cd.play .disc img{animation:spin 3s linear infinite}
+.cd .disc.d2{opacity:0;border-radius:50%;box-shadow:0 10px 26px rgba(0,0,0,.55);transition:transform 1.35s cubic-bezier(.22,1,.36,1),opacity .35s ease}
+.cd.play .disc.d2{opacity:1;transition:transform 1.35s cubic-bezier(.22,1,.36,1),opacity .55s ease .35s}
+.cd .tl{transition:translate 1.35s cubic-bezier(.22,1,.36,1),scale 1.35s cubic-bezier(.22,1,.36,1)}
+.cd.play .tl{translate:-20% 0;scale:.78}
 @keyframes spin{to{transform:rotate(360deg)}}
 .cd .shade{position:absolute;inset:0;background:#000;opacity:0;transition:opacity .6s}
 .cd .tease{position:absolute;left:3%;right:3%;top:2.1%;height:2px;border-radius:2px;opacity:.9}
@@ -124,7 +124,8 @@ header .ttl{position:absolute;left:50%;transform:translateX(-50%);font-size:12px
 #stage.out #lip{transform:translateY(60%);opacity:0}
 #grab{position:absolute;left:0;right:0;z-index:4;pointer-events:none;touch-action:none}
 #stage.on #grab{pointer-events:auto}
-#count{position:fixed;left:18px;bottom:calc(env(safe-area-inset-bottom) + 16px);z-index:45;font-size:10px;color:rgba(244,241,234,.5)}
+#count{position:fixed;left:18px;bottom:calc(env(safe-area-inset-bottom) + 16px);z-index:45;font-size:10px;color:rgba(244,241,234,.5);transition:opacity .3s}
+body.lg-on #count{opacity:0}
 
 #meta{position:fixed;left:0;right:0;z-index:35;text-align:center;opacity:0;transform:translateY(10px);transition:opacity .9s cubic-bezier(.22,1,.36,1),transform .9s cubic-bezier(.22,1,.36,1);pointer-events:none}
 #meta.on{opacity:1;transform:none;pointer-events:auto}
@@ -134,7 +135,7 @@ header .ttl{position:absolute;left:50%;transform:translateX(-50%);font-size:12px
 .pill{height:38px;padding:0 18px;border-radius:19px;border:1px solid rgba(255,255,255,.24);background:rgba(0,0,0,.12);color:#F4F1EA;font-size:13px;cursor:pointer;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
 .pill.pri{background:#F4F1EA;color:#0A0A0A;border-color:#F4F1EA}
 
-#final{display:flex;flex-direction:column;align-items:center;padding:calc(env(safe-area-inset-top) + 70px) 18px 30px;overflow-y:auto}
+#final{display:flex;flex-direction:column;align-items:center;padding:calc(env(safe-area-inset-top) + 70px) 18px 96px;overflow-y:auto;touch-action:pan-y}
 #final .h{font-size:10.5px;color:rgba(244,241,234,.5)}
 #final h2{font-weight:400;font-size:38px;margin:10px 0 26px}
 #grid{display:flex;flex-wrap:wrap;justify-content:center;gap:16px 14px;width:100%;max-width:400px}
@@ -163,7 +164,7 @@ header .ttl{position:absolute;left:50%;transform:translateX(-50%);font-size:12px
 .cd .eng .tx{position:absolute;left:0;right:0;top:0;bottom:22%;display:flex;align-items:center;justify-content:center;overflow:hidden}
 .cd .eng .tx span{writing-mode:vertical-rl;white-space:nowrap;font-family:"SF Mono",ui-monospace,Menlo,monospace;font-size:clamp(5px,2.3cqw,9.5px);letter-spacing:.22em;color:rgba(235,242,255,.62);text-shadow:0 0 .5px rgba(255,255,255,.9),0 0 4px rgba(200,220,255,.35),0 .5px 0 rgba(0,0,0,.4);max-height:100%;overflow:hidden;text-overflow:ellipsis}
 .cd .eng .tx span b{font-weight:400;color:rgba(235,242,255,.42)}
-.cd .eng svg{position:absolute;left:12%;right:12%;bottom:0;height:19%;width:76%;opacity:.55}
+.cd .eng svg{position:absolute;left:12%;right:12%;bottom:0;height:19%;width:76%;opacity:.9;background:#f2f0ea;padding:3px 1.5px;box-sizing:border-box;border-radius:1.5px}
 #spin{position:absolute;left:0;top:0;z-index:5;touch-action:none;pointer-events:none}
 #stage.on.out #spin{pointer-events:auto}
 #zc{touch-action:none}
@@ -171,6 +172,17 @@ header .ttl{position:absolute;left:50%;transform:translateX(-50%);font-size:12px
 #ld.on{opacity:1}
 #ld i{display:block;margin:0 auto 12px;width:60px;height:1px;background:linear-gradient(90deg,transparent,rgba(244,241,234,.7),transparent);background-size:200% 100%;animation:ldm 1.6s linear infinite}
 @keyframes ldm{from{background-position:200% 0}to{background-position:-200% 0}}
+/* Apple Liquid Glass Floating Player Pill */
+.lglass-bar{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom));z-index:80;width:calc(100% - 28px);max-width:380px;height:58px;padding:0 10px 0 9px;border-radius:29px;display:flex;align-items:center;gap:10px;background:linear-gradient(135deg,rgba(255,255,255,.14) 0%,rgba(255,255,255,.04) 48%,rgba(255,255,255,.09) 100%),var(--lg-tint,rgba(22,22,28,.58));-webkit-backdrop-filter:blur(28px) saturate(1.85);backdrop-filter:blur(28px) saturate(1.85);box-shadow:inset 0 1px 0 rgba(255,255,255,.36),inset 0 -1px 0 rgba(255,255,255,.08),inset 0 0 0 1px rgba(255,255,255,.16),0 18px 42px rgba(0,0,0,.58);opacity:0;pointer-events:none;transform:translate3d(-50%,22px,0) scale(.94);transition:opacity .42s cubic-bezier(.22,1,.36,1),transform .48s cubic-bezier(.22,1,.36,1),background .8s ease}
+.lglass-bar.on{opacity:1;pointer-events:auto;transform:translate3d(-50%,0,0) scale(1)}
+.lglass-cov{width:40px;height:40px;border-radius:11px;flex:none;background:#16161a center/cover;box-shadow:inset 0 0 0 1px rgba(255,255,255,.2),0 4px 12px rgba(0,0,0,.38)}
+.lglass-info{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center}
+.lglass-line{font-size:12.5px;font-weight:500;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;letter-spacing:.01em}
+.lglass-line span{font-weight:400;color:rgba(255,255,255,.64)}
+.lglass-acts{display:flex;align-items:center;gap:4px;flex:none}
+.lglass-btn{width:34px;height:34px;border-radius:50%;border:0;background:rgba(255,255,255,.08);color:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer;transition:background .2s,transform .15s}
+.lglass-btn:active{transform:scale(.9);background:rgba(255,255,255,.2)}
+.lglass-btn svg{width:15px;height:15px;fill:currentColor}
 </style></head>
 <body>
 <div id="bg"><div class="bgl" id="bgA"></div><div class="bgl" id="bgB"></div><div id="spot"></div><div id="glow"></div><div id="vig"></div></div>
@@ -200,12 +212,20 @@ header .ttl{position:absolute;left:50%;transform:translateX(-50%);font-size:12px
   <div class="row"><button class="pill" id="fBack">换个流派</button><a class="pill pri" href="../" style="display:inline-flex;align-items:center;text-decoration:none">返回</a></div>
 </section>
 <div id="zoom"><div class="zc" id="zc"></div><div class="al serif" id="zAl"></div><div class="ar mono" id="zAr"></div><div class="row"><button class="pill" id="zPlay">播放</button><button class="pill pri" id="zX">关闭</button></div></div>
+<div class="lglass-bar" id="lgBar" aria-label="正在播放">
+  <div class="lglass-cov" id="lgCov"></div>
+  <div class="lglass-info"><div class="lglass-line" id="lgTxt"></div></div>
+  <div class="lglass-acts">
+    <button class="lglass-btn" id="lgToggle" type="button" aria-label="暂停或播放"><svg viewBox="0 0 24 24"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg></button>
+    <button class="lglass-btn" id="lgNext" type="button" aria-label="下一首"><svg viewBox="0 0 24 24"><path d="M5 5l9 7-9 7V5zm11 0h3v14h-3V5z"/></svg></button>
+  </div>
+</div>
 
 <script src="labels.js?v=5"></script>
 <script>
 (function(){
 const GEN=[['HIPHOP','HIPHOP','说唱','#d6b45a'],['POP','欧美流行','POP','#3d86f5'],['CPOP','華語樂壇','华语','#d33a40'],['RNB','R&B','节奏布鲁斯','#9466f2'],['KPOP','K-POP','韩流','#ff6fae']];
-const RAR=[{p:.82},{p:.10,pause:150,k:.62},{p:.08,pause:220,k:.5}];
+const RAR=[{p:.82},{p:.10,pause:0,k:1},{p:.08,pause:0,k:1}];
 const A=n=>(window.CKA&&CKA[n])||'';const SHELL=r=>A(['common-front','gold-front','holo-front-base'][r]);
 const assetsReady=new Promise(res=>{if(window.CKA)return res();const sc=document.createElement('script');sc.src='assets.js?v=3';sc.async=true;let tries=0;
  sc.onload=()=>res();sc.onerror=()=>{if(++tries<3){const s2=document.createElement('script');s2.src='assets.js?v=3&r='+tries;s2.onload=()=>res();s2.onerror=sc.onerror;document.head.appendChild(s2)}else res()};document.head.appendChild(sc)});
@@ -228,7 +248,7 @@ function hash(str){let h=2166136261;for(let i=0;i<str.length;i++){h^=str.charCod
 function barSVG(seed){let x=seed||1;const rnd=()=>{x^=x<<13;x^=x>>>17;x^=x<<5;return(x>>>0)/4294967296};let y=0,r='';const H=100;
  const bars=[];bars.push([1,1],[1,1]);for(let i=0;i<30;i++)bars.push([1+Math.floor(rnd()*3),1+Math.floor(rnd()*3)]);bars.push([1,1],[1,1]);
  const tot=bars.reduce((s,b)=>s+b[0]+b[1],0);const k=H/tot;bars.forEach(([w,g])=>{r+=`<rect x="0" y="${(y*k).toFixed(2)}" width="10" height="${(w*k*.92).toFixed(2)}"/>`;y+=w+g});
- return `<svg viewBox="0 0 10 ${H}" preserveAspectRatio="none" fill="rgba(235,242,255,.9)">${r}</svg>`}
+ return `<svg viewBox="0 0 10 ${H}" preserveAspectRatio="none" fill="#111111">${r}</svg>`}
 const KEY='top10_chouka_v1';
 const $=s=>document.querySelector(s);
 let DB=null,st=load(),G=null,cur=null,els=[],front=0,mode='pick',tilt={x:0,y:0,tx:0,ty:0,src:'auto',last:0};
@@ -381,7 +401,7 @@ function vUp(e){const d=V.drag;if(!d||e.pointerId!==d.id)return;V.drag=null;cons
 addEventListener('resize',()=>{if(mode==='pick')vLayout()});
 
 function draw(k){const list=DB[k],idx=[];while(idx.length<5){const i=Math.floor(Math.random()*list.length);if(!idx.includes(i))idx.push(i)}
- return idx.map(i=>{const u=Math.random();const r=u<RAR[2].p?2:u<RAR[2].p+RAR[1].p?1:0;return[i,r]})}
+ return idx.map(i=>{const u=Math.random();const r=u<RAR[2].p?2:u<RAR[2].p+RAR[1].p?1:0;return[i,r]}).sort((a,b)=>a[1]-b[1])}
 
 function makeCD(a,r,eng,hid){const d=document.createElement('div');d.className='cd r'+r+(eng?' engr now':'')+(hid?' hid':'');
  d.innerHTML=`<div class="floor"></div><div class="tl"><div class="disc"><img src="${A('disc')}" alt=""></div><div class="cov"></div><div class="cvd"></div><img class="shell" src="${SHELL(r)}" alt="">${r===2?`<div class="sheen"><img src="${A('holo-sheen')}" alt=""></div>`:''}<img class="lid" src="${A('cover-lid-front')}" alt=""><div class="edge"></div><div class="eng"><div class="tx"><span>${esc(a[1])}<b> — ${esc(a[0])}</b></span></div>${barSVG(hash(a[0]+'|'+a[1]))}</div><div class="disc d2"><img src="${A('disc')}" alt=""></div><div class="sweep"></div><div class="tease"></div><div class="shade"></div></div>`;
@@ -420,20 +440,16 @@ function updCount(){$('#count').textContent=mode==='pick'||mode==='final'?'':Str
 
 // ---- drag ----
 let drag=null;const grab=$('#grab');
-grab.addEventListener('pointerdown',e=>{if(mode!=='crate')return;const el=els[front];const r=cur.p[front][1];
- drag={y0:e.clientY,r,k:RAR[r].k||1,paused:false,pauseEnd:0,rawP:0,eff:0,hist:[[performance.now(),0]],id:e.pointerId};
- el.style.transition='none';grab.setPointerCapture(e.pointerId)});
-grab.addEventListener('pointermove',e=>{if(!drag)return;const raw=Math.max(0,drag.y0-e.clientY);const now=performance.now();const max=H*.9;
- let eff;
- if(drag.r&&!drag.paused&&raw*drag.k>=.6*max){drag.paused=true;drag.pauseEnd=now+RAR[drag.r].pause;drag.rawP=raw;vib(drag.r===2?14:9)}
- if(drag.paused){if(now<drag.pauseEnd){eff=.6*max;drag.rawP=raw}else eff=.6*max+(raw-drag.rawP)*drag.k;eff=Math.max(eff,0)}
- else eff=raw*drag.k;
- eff=Math.min(eff,max*1.05);drag.eff=eff;drag.hist.push([now,raw]);if(drag.hist.length>6)drag.hist.shift();
+grab.addEventListener('pointerdown',e=>{if(mode!=='crate')return;const el=els[front];
+ drag={y0:e.clientY,rawP:0,eff:0,hist:[[performance.now(),0]],id:e.pointerId};
+ el.style.transition='none';try{grab.setPointerCapture(e.pointerId)}catch(_){}});
+grab.addEventListener('pointermove',e=>{if(!drag||e.pointerId!==drag.id)return;const raw=Math.max(0,drag.y0-e.clientY);const now=performance.now();const max=H*.9;
+ const eff=Math.min(raw,max*1.05);drag.eff=eff;drag.hist.push([now,raw]);if(drag.hist.length>6)drag.hist.shift();
  const p=eff/max;els[front].style.transform=`translate3d(${X}px,${CY-eff}px,0) rotateX(${12-p*8}deg) scale(${1+p*.04})`;setDim(els[front],p)});
-const end=e=>{if(!drag)return;const d=drag;drag=null;const h=d.hist,a=h[0],b=h[h.length-1];const v=(b[1]-a[1])/Math.max(16,b[0]-a[0]);const p=d.eff/(H*.9);
- const ok=d.r===0?(p>.22||v>.35):((d.paused&&performance.now()>=d.pauseEnd&&(p>.72||v>.45)));
+const end=e=>{if(!drag||e.pointerId!==drag.id)return;const d=drag;drag=null;const h=d.hist,a=h[0],b=h[h.length-1];const v=(b[1]-a[1])/Math.max(16,b[0]-a[0]);const p=d.eff/(H*.9);
+ const ok=p>.25||(v>.28&&b[1]>18);
  const el=els[front];
- if(ok)pullOut();else{el.style.transition='transform .7s cubic-bezier(.34,1.35,.64,1)';el.style.transform=crateT(0);resetDim(el)}};
+ if(ok)pullOut();else{el.style.transition='transform .65s cubic-bezier(.34,1.35,.64,1)';el.style.transform=crateT(0);resetDim(el)}};
 grab.addEventListener('pointerup',end);grab.addEventListener('pointercancel',end);
 
 async function pullOut(){mode='wait';const el0=els[front],a0=DB[G][cur.p[front][0]];const c0=COV[a0[3]];
@@ -448,9 +464,50 @@ async function pullOut(){mode='wait';const el0=els[front],a0=DB[G][cur.p[front][
   $('#mAl').textContent=a[1];$('#mAr').textContent=a[0]+' · '+a[2];$('#mPlay').textContent='播放';$('#mNext').textContent=front===4?'看全部':'下一张';
   setTimeout(()=>$('#meta').classList.add('on'),350);tilt.target=el;tilt.r=r;setTimeout(()=>el.classList.add('engr'),900)},780)}
 
-$('#mPlay').onclick=()=>{const el=els[front];const on=!el.classList.contains('play');el.classList.toggle('play',on);$('#mPlay').textContent=on?'停止':'播放';vib(6)};
+// ---- 30s preview audio (fresh fetch each play: iTunes -> Deezer) + Liquid Glass bar ----
+const SVG_PAUSE='<svg viewBox="0 0 24 24"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>';
+const SVG_PLAY='<svg viewBox="0 0 24 24"><path d="M7 5l12 7-12 7V5z"/></svg>';
+const AU=new Audio();AU.preload='auto';AU.setAttribute('playsinline','');
+let jpSeq=0,auTok=0,nowAl=null,nowCd=null,nowBtn=null,nowIdx=-1,auPaused=false;
+function hexRgba(h,a){if(!h||h[0]!=='#'||h.length<7)return `rgba(26,26,34,${a})`;const p=x=>parseInt(x,16);return `rgba(${p(h.slice(1,3))},${p(h.slice(3,5))},${p(h.slice(5,7))},${a})`}
+function dzSearch(q){return new Promise(res=>{const cb='__ckdz'+(++jpSeq);const s=document.createElement('script');let ok=false;
+ window[cb]=d=>{ok=true;res((d&&d.data||[]).filter(r=>r.preview).map(r=>({s:r.title||'',a:r.artist&&r.artist.name||'',p:r.preview})));clean()};
+ const clean=()=>{delete window[cb];s.remove()};s.onerror=()=>{res([]);clean()};setTimeout(()=>{if(!ok){res([]);clean()}},5000);
+ s.src=`https://api.deezer.com/search/track?q=${encodeURIComponent(q)}&limit=8&output=jsonp&callback=${cb}`;document.head.appendChild(s)})}
+function itSearch(q,c){return fetch(`https://itunes.apple.com/search?term=${encodeURIComponent(q)}&entity=song&limit=8&country=${c}`).then(r=>r.json()).then(d=>(d.results||[]).filter(r=>r.previewUrl).map(r=>({s:r.trackName||'',a:r.artistName||'',al:r.collectionName||'',p:r.previewUrl}))).catch(()=>[])}
+async function fetchFreshPreview(artist,album){const q=`${artist} ${album}`.trim();const low=x=>(x||'').toLowerCase(),fa=low(artist).split(/[ ,/&]/)[0];
+ for(const c of ['us','tw']){const list=await itSearch(q,c);if(list.length){const hit=list.find(r=>low(r.a).includes(fa)&&low(r.al).includes(low(album).slice(0,6)))||list.find(r=>low(r.a).includes(fa))||list[0];if(hit&&hit.p)return hit}}
+ const dz=await dzSearch(q);if(dz.length){const hit=dz.find(r=>low(r.a).includes(fa))||dz[0];if(hit&&hit.p)return hit}return null}
+function showLgBar(a,trackName){$('#lgCov').style.backgroundImage=`url('${LOC[a[3]]||a[3]}')`;
+ $('#lgTxt').innerHTML=`${esc(trackName||a[1])} <span>· ${esc(a[0])}</span>`;$('#lgToggle').innerHTML=SVG_PAUSE;
+ $('#lgBar').style.setProperty('--lg-tint',hexRgba(a[4],.36));$('#lgBar').classList.add('on');document.body.classList.add('lg-on')}
+function hideLgBar(){$('#lgBar').classList.remove('on');document.body.classList.remove('lg-on')}
+function stopPlay(){auTok++;try{AU.pause();AU.removeAttribute('src')}catch(_){}
+ if(nowCd)nowCd.classList.remove('play');if(nowBtn)nowBtn.textContent='播放';
+ nowAl=null;nowCd=null;nowBtn=null;auPaused=false;hideLgBar()}
+function toggleDiscAnim(cd,on){if(!cd)return;cd.classList.toggle('play',on);const img=cd.querySelector('.disc img');if(img)img.style.animationPlayState=on?'running':'paused'}
+async function startPlay(a,cd,btn,idx){const tok=++auTok;if(nowCd&&nowCd!==cd)nowCd.classList.remove('play');
+ if(nowBtn&&nowBtn!==btn)nowBtn.textContent='播放';
+ nowAl=a;nowCd=cd;nowBtn=btn;nowIdx=idx;auPaused=false;
+ if(cd)toggleDiscAnim(cd,true);if(btn)btn.textContent='停止';
+ showLgBar(a,a[1]);
+ const hit=await fetchFreshPreview(a[0],a[1]);if(tok!==auTok)return;
+ if(!hit||!hit.p)return;
+ showLgBar(a,hit.s||a[1]);AU.src=hit.p;AU.currentTime=0;AU.play().catch(()=>{})}
+AU.addEventListener('ended',()=>{stopPlay()});
+$('#lgToggle').onclick=e=>{e.stopPropagation();if(!nowAl)return;
+ if(!auPaused){auPaused=true;try{AU.pause()}catch(_){}$('#lgToggle').innerHTML=SVG_PLAY;toggleDiscAnim(nowCd,false);if(nowBtn)nowBtn.textContent='播放'}
+ else{auPaused=false;AU.play().catch(()=>{});$('#lgToggle').innerHTML=SVG_PAUSE;toggleDiscAnim(nowCd,true);if(nowBtn)nowBtn.textContent='停止'}};
+$('#lgNext').onclick=e=>{e.stopPropagation();if(mode==='reveal'){$('#mNext').click();return}
+ if(mode==='final'&&cur&&cur.p&&cur.p.length){const nxt=(Math.max(0,nowIdx)+1)%cur.p.length;const [i,r]=cur.p[nxt];const a=DB[G][i];
+  if($('#zoom').classList.contains('on')){zoom(a,r,nxt);startPlay(a,$('#zc .cd'),$('#zPlay'),nxt)}
+  else{startPlay(a,null,null,nxt)}}};
+
+$('#mPlay').onclick=()=>{const el=els[front];const a=DB[G][cur.p[front][0]];
+ if(el.classList.contains('play')&&nowCd===el&&!auPaused){stopPlay();vib(6)}
+ else{startPlay(a,el,$('#mPlay'),front);vib(6)}};
 $('#mNext').onclick=()=>{if(mode!=='reveal')return;const el=els[front];$('#meta').classList.remove('on');tilt.target=null;
- el.classList.remove('play');el.style.transition='transform 1s cubic-bezier(.55,0,.45,1),opacity 1s';el.style.transform=`translate3d(${X}px,${-H-60}px,0) rotateX(-8deg) scale(.86)`;el.style.opacity='0';
+ stopPlay();el.style.transition='transform 1s cubic-bezier(.55,0,.45,1),opacity 1s';el.style.transform=`translate3d(${X}px,${-H-60}px,0) rotateX(-8deg) scale(.86)`;el.style.opacity='0';
  setGlow(0);front++;
  if(front>=5){setTimeout(()=>{$('#stage').classList.remove('on');showFinal()},700);return}
  setTimeout(()=>{el.style.display='none';$('#stage').classList.remove('out');setBg(null);mode='crate';updCount();
@@ -460,19 +517,23 @@ function showFinal(){mode='final';updCount();setGlow(0);const gi=GEN.find(g=>g[0
  const best=cur.p.reduce((m,x)=>x[1]>m[1]?x:m,cur.p[0]);setBg(DB[G][best[0]][4]);
  const grid=$('#grid');grid.innerHTML='';
  cur.p.forEach(([i,r],n)=>{const a=DB[G][i];const f=document.createElement('div');f.className='fi';const c=makeCD(a,r,1);f.appendChild(c);
-  const p=document.createElement('p');p.innerHTML=`${esc(a[1])}<span class="mono">${esc(a[0])}</span>`;f.appendChild(p);f.onclick=()=>zoom(a,r);grid.appendChild(f);
+  const p=document.createElement('p');p.innerHTML=`${esc(a[1])}<span class="mono">${esc(a[0])}</span>`;f.appendChild(p);f.onclick=()=>zoom(a,r,n);grid.appendChild(f);
   setTimeout(()=>f.classList.add('on'),250+n*140)});
  updRR();$('#final').classList.add('on')}
 function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
-function zoom(a,r){const zc=$('#zc');zc.innerHTML='';const c=makeCD(a,r,1);zc.appendChild(c);$('#zAl').textContent=a[1];$('#zAr').textContent=a[0]+' · '+a[2];$('#zPlay').textContent='播放';
+let zoomIdx=0;
+function zoom(a,r,idx){zoomIdx=idx||0;const zc=$('#zc');zc.innerHTML='';const c=makeCD(a,r,1);zc.appendChild(c);$('#zAl').textContent=a[1];$('#zAr').textContent=a[0]+' · '+a[2];
+ const playingThis=nowAl===a&&!auPaused;if(playingThis){c.classList.add('play');nowCd=c;nowBtn=$('#zPlay');$('#zPlay').textContent='停止'}else $('#zPlay').textContent='播放';
  $('#zoom').classList.add('on');tilt.target=c;tilt.r=r;requestAnimationFrame(()=>c.classList.add('swept'))}
-$('#zPlay').onclick=()=>{const c=$('#zc .cd');const on=!c.classList.contains('play');c.classList.toggle('play',on);$('#zPlay').textContent=on?'停止':'播放'};
+$('#zPlay').onclick=()=>{const c=$('#zc .cd');const idx=zoomIdx;const item=cur&&cur.p[idx];const a=item?DB[G][item[0]]:nowAl;if(!a)return;
+ if(c.classList.contains('play')&&nowCd===c&&!auPaused){stopPlay()}
+ else{startPlay(a,c,$('#zPlay'),idx)}};
 $('#zX').onclick=()=>{$('#zoom').classList.remove('on');tilt.target=null;sp.x=sp.y=sp.vx=sp.vy=0;sp.held=false};
 function updRR(){if(!G)return;const n=qLeft(G),b=$('#rrB');b.disabled=n<=0;b.textContent=n>0?'重新抽':'明天再来';$('#rrN').textContent=n>0?'今日剩 '+n+' 次':'今日次数已用完'}
-$('#rrB').onclick=()=>{if(busy||!G||qLeft(G)<=0){updRR();return}const k=G;qUse(k);st[k]={p:draw(k),o:0};save();
+$('#rrB').onclick=()=>{if(busy||!G||qLeft(G)<=0){updRR();return}stopPlay();const k=G;qUse(k);st[k]={p:draw(k),o:0};save();
  $('#final').classList.remove('on');setBg(null);setTimeout(()=>choose(k),450)};
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&mode==='final')updRR()});
-$('#fBack').onclick=()=>{$('#final').classList.remove('on');setBg(null);mode='pick';renderPick();$('#pick').classList.add('on')};
+$('#fBack').onclick=()=>{stopPlay();$('#final').classList.remove('on');setBg(null);mode='pick';renderPick();$('#pick').classList.add('on')};
 
 // ---- tilt / gyro ----
 function onOri(e){if(e.gamma==null)return;tilt.tx=Math.max(-1,Math.min(1,e.gamma/22));tilt.ty=Math.max(-1,Math.min(1,((e.beta||45)-45)/22));tilt.src='gyro';tilt.last=performance.now()}

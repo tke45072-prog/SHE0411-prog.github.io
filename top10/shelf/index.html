@@ -212,6 +212,18 @@ body.dk .pv{background:rgba(6,6,6,.97)}body.dk .pv p{color:rgba(255,255,255,.55)
 .dk .bar .btn{height:34px;padding:0 15px;border-radius:17px;border:1px solid rgba(255,255,255,.085);background:rgba(255,255,255,.035);color:rgba(245,245,247,.78);font-size:12.5px;font-weight:500;letter-spacing:.03em}
 .dk .bar .btn.ghost-act{background:transparent;border-color:rgba(255,255,255,.05);color:rgba(245,245,247,.42)}
 .dk .hint{margin:6px 8px 0;font-size:11px;color:rgba(245,245,247,.28);letter-spacing:.03em}
+
+/* Apple Liquid Glass Floating Player Pill */
+.lglass-bar{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","PingFang SC",sans-serif;position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom));z-index:110;width:calc(100% - 28px);max-width:380px;height:58px;padding:0 10px 0 9px;border-radius:29px;display:flex;align-items:center;gap:10px;background:linear-gradient(135deg,rgba(255,255,255,.14) 0%,rgba(255,255,255,.04) 48%,rgba(255,255,255,.09) 100%),var(--lg-tint,rgba(22,22,28,.58));-webkit-backdrop-filter:blur(28px) saturate(1.85);backdrop-filter:blur(28px) saturate(1.85);box-shadow:inset 0 1px 0 rgba(255,255,255,.36),inset 0 -1px 0 rgba(255,255,255,.08),inset 0 0 0 1px rgba(255,255,255,.16),0 18px 42px rgba(0,0,0,.58);opacity:0;pointer-events:none;transform:translate3d(-50%,22px,0) scale(.94);transition:opacity .42s cubic-bezier(.22,1,.36,1),transform .48s cubic-bezier(.22,1,.36,1),background .8s ease}
+.lglass-bar.on{opacity:1;pointer-events:auto;transform:translate3d(-50%,0,0) scale(1)}
+.lglass-cov{width:40px;height:40px;border-radius:11px;flex:none;background:#16161a center/cover;box-shadow:inset 0 0 0 1px rgba(255,255,255,.2),0 4px 12px rgba(0,0,0,.38)}
+.lglass-info{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center}
+.lglass-line{font-size:12.5px;font-weight:500;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;letter-spacing:.01em}
+.lglass-line span{font-weight:400;color:rgba(255,255,255,.64)}
+.lglass-acts{display:flex;align-items:center;gap:4px;flex:none}
+.lglass-btn{width:34px;height:34px;border-radius:50%;border:0;background:rgba(255,255,255,.08);color:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer;transition:background .2s,transform .15s}
+.lglass-btn:active{transform:scale(.9);background:rgba(255,255,255,.2)}
+.lglass-btn svg{width:15px;height:15px;fill:currentColor}
 </style>
 <div class="t10" id="app">
   <header class="topbar">
@@ -244,6 +256,14 @@ body.dk .pv{background:rgba(6,6,6,.97)}body.dk .pv p{color:rgba(255,255,255,.55)
   <div class="res" id="res"></div>
 </div>
 <div class="toast" id="toast"></div><input type="file" accept="image/*" multiple id="phf" hidden>
+<div class="lglass-bar" id="lgBar" aria-label="正在播放">
+  <div class="lglass-cov" id="lgCov"></div>
+  <div class="lglass-info"><div class="lglass-line" id="lgTxt"></div></div>
+  <div class="lglass-acts">
+    <button class="lglass-btn" id="lgToggle" type="button" aria-label="暂停或播放"><svg viewBox="0 0 24 24"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg></button>
+    <button class="lglass-btn" id="lgNext" type="button" aria-label="下一首"><svg viewBox="0 0 24 24"><path d="M5 5l9 7-9 7V5zm11 0h3v14h-3V5z"/></svg></button>
+  </div>
+</div>
 <div class="pv" id="pv"><img id="pvimg" alt="poster"><div class="row"><button class="btn pri" id="pvsave">保存到相册</button><button class="btn" id="pvx">关闭</button></div><p>也可以长按图片保存</p></div>
 <script>
 (function(){
@@ -266,14 +286,24 @@ function findPreview(it){if(it.p)return Promise.resolve(it.p);const key=kOf(it);
 function warm(it){const key=kOf(it);if(blobs[key]||warming[key])return warming[key]||Promise.resolve(blobs[key]);
   return warming[key]=findPreview(it).then(u=>u?fetch(u).then(r=>r.ok?r.blob():null).then(b=>{if(b){blobs[key]=URL.createObjectURL(b)}delete warming[key];return blobs[key]||u}):(delete warming[key],'')).catch(()=>{delete warming[key];return it.p||''})}
 function warmAll(){let i=0;const its=S.items.slice();const next=()=>{if(i>=its.length)return;warm(its[i++]).finally(next)};next();next()}
+const SVG_PAUSE='<svg viewBox="0 0 24 24"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>';
+const SVG_PLAY='<svg viewBox="0 0 24 24"><path d="M7 5l12 7-12 7V5z"/></svg>';
+let nowPlaying=null,isPaused=false;
+function hexToTint(bg){const m=String(bg||'').match(/\d+/g);if(m&&m.length>=3)return `rgba(${m[0]},${m[1]},${m[2]},.36)`;return 'rgba(26,26,34,.58)'}
+function showPlayerBar(it){if(!it)return;nowPlaying=it;isPaused=false;$('lgCov').style.backgroundImage=`url('${it.art}')`;$('lgTxt').innerHTML=`${esc(it.s||it.n)} <span>· ${esc(it.a)}</span>`;$('lgToggle').innerHTML=SVG_PAUSE;$('lgBar').style.setProperty('--lg-tint','rgba(26,26,34,.58)');$('lgBar').classList.add('on');pickColor(it.art,c=>{if(nowPlaying===it)$('lgBar').style.setProperty('--lg-tint',hexToTint(c.bg))})}
+function hidePlayerBar(){nowPlaying=null;isPaused=false;$('lgBar').classList.remove('on')}
+PL.forEach(q=>q.el.addEventListener('ended',()=>{if(PL[cur]===q&&nowPlaying)hidePlayerBar()}));
 function playItem(it,startAt){const tok=++auTok;if(muted||!it)return;graph();if(AC&&AC.state!=='running')AC.resume().catch(()=>{});
+  showPlayerBar(it);
   const key=kOf(it);const start=u=>{if(tok!==auTok||!u)return;const old=PL[cur];cur^=1;const q=PL[cur];
     ramp(old,0,500);setTimeout(()=>{if(PL[cur]!==old)old.el.pause()},520);
     ramp(q,0,1);q.el.src=u;const seek=()=>{if(startAt)try{q.el.currentTime=startAt}catch(e){}};
     if(q.el.readyState>=1)seek();else q.el.addEventListener('loadedmetadata',seek,{once:true});
     q.el.play().then(()=>{if(tok===auTok)ramp(q,.9,450)}).catch(()=>{})};
   if(blobs[key])start(blobs[key]);else if(it.p){start(it.p);warm(it)}else warm(it).then(start)}
-function stopAudio(ms){const tk=++auTok;PL.forEach(q=>{ramp(q,0,ms||400);setTimeout(()=>{if(auTok===tk)q.el.pause()},(ms||400)+30)})}
+function stopAudio(ms){const tk=++auTok;hidePlayerBar();PL.forEach(q=>{ramp(q,0,ms||400);setTimeout(()=>{if(auTok===tk)q.el.pause()},(ms||400)+30)})}
+$('lgToggle').onclick=e=>{e.stopPropagation();if(!nowPlaying)return;const q=PL[cur];if(!isPaused){isPaused=true;ramp(q,0,220);setTimeout(()=>{if(isPaused)q.el.pause()},240);$('lgToggle').innerHTML=SVG_PLAY;const rec=$('open').querySelector('.rec');if(rec)rec.style.animationPlayState='paused'}else{isPaused=false;if(AC&&AC.state!=='running')AC.resume().catch(()=>{});q.el.play().then(()=>ramp(q,.9,250)).catch(()=>{});$('lgToggle').innerHTML=SVG_PAUSE;const rec=$('open').querySelector('.rec');if(rec)rec.style.animationPlayState='running'}};
+$('lgNext').onclick=e=>{e.stopPropagation();if(!S.items.length)return;const idx=openIdx>=0?openIdx:S.items.indexOf(nowPlaying);const nxt=(Math.max(0,idx)+1)%S.items.length;if($('open').classList.contains('on')){openIdx=nxt;const it=S.items[nxt];if(!it)return;memGet(kOf(it)).then(b=>{$('pho').textContent=(b&&b.length)?'换照片':'配照片'});$('case').style.backgroundImage=`url('${it.art}')`;$('discart').style.backgroundImage=`url('${it.art}')`;$('onm').textContent=it.a;$('oal').textContent=it.n;const rec=$('open').querySelector('.rec');if(rec)rec.style.animationPlayState='running';playItem(it,0)}else{playItem(S.items[nxt],0)}};
 const save=()=>{try{window.hatchWidget&&window.hatchWidget.setState(JSON.parse(JSON.stringify(S)))}catch(e){}};
 const toast=t=>{const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),1600)};
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
