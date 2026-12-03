@@ -75,7 +75,8 @@ header .ttl{position:absolute;left:50%;transform:translateX(-50%);font-size:12px
 #lip .hint .ar{display:block;margin:0 auto 10px;width:1px;height:22px;background:linear-gradient(0deg,transparent,rgba(244,241,234,.55));animation:up 2.4s ease-in-out infinite}
 @keyframes up{0%,100%{transform:translateY(6px);opacity:.2}50%{transform:translateY(-4px);opacity:1}}
 #stage.out #lip{transform:translateY(60%);opacity:0}
-#grab{position:absolute;left:0;right:0;z-index:4;pointer-events:auto;touch-action:none}
+#grab{position:absolute;left:0;right:0;z-index:4;pointer-events:none;touch-action:none}
+#stage.on #grab{pointer-events:auto}
 #count{position:fixed;left:18px;bottom:calc(env(safe-area-inset-bottom) + 16px);z-index:45;font-size:10px;color:rgba(244,241,234,.5)}
 
 #meta{position:fixed;left:0;right:0;z-index:35;text-align:center;opacity:0;transform:translateY(10px);transition:opacity .9s cubic-bezier(.22,1,.36,1),transform .9s cubic-bezier(.22,1,.36,1);pointer-events:none}
@@ -104,6 +105,23 @@ header .ttl{position:absolute;left:50%;transform:translateX(-50%);font-size:12px
 #zoom .al{font-size:22px;margin-top:30px;padding:0 24px;text-align:center}
 #zoom .ar{font-size:10.5px;color:rgba(244,241,234,.6);margin-top:9px}
 #zoom .row{display:flex;gap:10px;margin-top:22px}
+.cd .cov.ph{display:flex;align-items:flex-end;padding:9%}
+.cd .cov.ph span{font-family:Didot,"Bodoni 72","Bodoni Moda",Georgia,serif;font-size:clamp(11px,6.5cqw,26px);line-height:1.1;color:rgba(255,255,255,.82);text-shadow:0 1px 8px rgba(0,0,0,.35)}
+.cd{container-type:inline-size}
+.cd .eng{position:absolute;left:3.1%;width:6.6%;top:14%;bottom:13%;pointer-events:none;opacity:0;clip-path:inset(0 0 100% 0);-webkit-clip-path:inset(0 0 100% 0)}
+.cd.engr .eng{opacity:1;clip-path:inset(0 0 0 0);-webkit-clip-path:inset(0 0 0 0);transition:clip-path 2.2s cubic-bezier(.45,.05,.25,1),-webkit-clip-path 2.2s cubic-bezier(.45,.05,.25,1),opacity .9s ease}
+.cd.engr.now .eng{transition:none}
+.cd .eng .tx{position:absolute;left:0;right:0;top:0;bottom:22%;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.cd .eng .tx span{writing-mode:vertical-rl;white-space:nowrap;font-family:"SF Mono",ui-monospace,Menlo,monospace;font-size:clamp(5px,2.3cqw,9.5px);letter-spacing:.22em;color:rgba(235,242,255,.62);text-shadow:0 0 .5px rgba(255,255,255,.9),0 0 4px rgba(200,220,255,.35),0 .5px 0 rgba(0,0,0,.4);max-height:100%;overflow:hidden;text-overflow:ellipsis}
+.cd .eng .tx span b{font-weight:400;color:rgba(235,242,255,.42)}
+.cd .eng svg{position:absolute;left:12%;right:12%;bottom:0;height:19%;width:76%;opacity:.55}
+#spin{position:absolute;left:0;top:0;z-index:5;touch-action:none;pointer-events:none}
+#stage.on.out #spin{pointer-events:auto}
+#zc{touch-action:none}
+#ld{position:fixed;left:0;right:0;bottom:calc(env(safe-area-inset-bottom) + 46px);z-index:46;text-align:center;font-size:10px;color:rgba(244,241,234,.5);opacity:0;transition:opacity .6s;pointer-events:none}
+#ld.on{opacity:1}
+#ld i{display:block;margin:0 auto 12px;width:60px;height:1px;background:linear-gradient(90deg,transparent,rgba(244,241,234,.7),transparent);background-size:200% 100%;animation:ldm 1.6s linear infinite}
+@keyframes ldm{from{background-position:200% 0}to{background-position:-200% 0}}
 </style></head>
 <body>
 <div id="bg"><div class="bgl" id="bgA"></div><div class="bgl" id="bgB"></div><div id="spot"></div><div id="glow"></div><div id="vig"></div></div>
@@ -118,9 +136,9 @@ header .ttl{position:absolute;left:50%;transform:translateX(-50%);font-size:12px
 <div id="stage">
   <div class="lay" id="crate"></div><div class="lay" id="top"></div>
   <div id="lip"><div class="hint mono"><span class="ar"></span>按住盒子 往上抽</div></div>
-  <div id="grab"></div>
+  <div id="grab"></div><div id="spin"></div>
 </div>
-<div id="count" class="mono"></div>
+<div id="count" class="mono"></div><div id="ld" class="mono"><i></i>正在取唱片</div>
 <div id="meta"><div class="al serif" id="mAl"></div><div class="ar mono" id="mAr"></div><div class="row"><button class="pill" id="mPlay">播放</button><button class="pill pri" id="mNext">下一张</button></div></div>
 
 <section class="scr" id="final">
@@ -131,12 +149,33 @@ header .ttl{position:absolute;left:50%;transform:translateX(-50%);font-size:12px
 </section>
 <div id="zoom"><div class="zc" id="zc"></div><div class="al serif" id="zAl"></div><div class="ar mono" id="zAr"></div><div class="row"><button class="pill" id="zPlay">播放</button><button class="pill pri" id="zX">关闭</button></div></div>
 
-<script src="assets.js"></script>
 <script>
 (function(){
 const GEN=[['HIPHOP','HIPHOP','说唱','#d6b45a'],['KPOP','K-POP','韩流','#ff6fae'],['POP','欧美流行','POP','#3d86f5'],['CPOP','华语乐坛','华语','#d33a40'],['RNB','R&B','节奏布鲁斯','#9466f2']];
 const RAR=[{p:.82},{p:.10,pause:150,k:.62},{p:.08,pause:220,k:.5}];
-const A=n=>(window.CKA&&CKA[n])||('a/'+n+'.webp');const SHELL=[A('common-front'),A('gold-front'),A('holo-front-base')];
+const A=n=>(window.CKA&&CKA[n])||'';const SHELL=r=>A(['common-front','gold-front','holo-front-base'][r]);
+const assetsReady=new Promise(res=>{if(window.CKA)return res();const sc=document.createElement('script');sc.src='assets.js?v=2';sc.async=true;let tries=0;
+ sc.onload=()=>res();sc.onerror=()=>{if(++tries<3){const s2=document.createElement('script');s2.src='assets.js?v=2&r='+tries;s2.onload=()=>res();s2.onerror=sc.onerror;document.head.appendChild(s2)}else res()};document.head.appendChild(sc)});
+// ---- covers: preload, retry, alternate hosts/sizes, placeholder ----
+const COV={};
+function coverUrls(u){const out=[u,u];const m=u.match(/^https:\/\/is(\d)-ssl\.mzstatic\.com\/(.*)\/(\d+)x(\d+)bb\.jpg$/);
+ if(m){const p=m[2];out.push(`https://is3-ssl.mzstatic.com/${p}/600x600bb.jpg`,`https://is1-ssl.mzstatic.com/${p}/1200x1200bb.jpg`,`https://is5-ssl.mzstatic.com/${p}/600x600bb.jpg`,`https://is2-ssl.mzstatic.com/${p}/400x400bb.jpg`)}return out}
+function tryImg(src,ms){return new Promise(res=>{const im=new Image();im.referrerPolicy='no-referrer';let done=0;const t=setTimeout(()=>{if(!done){done=1;im.src='';res(null)}},ms);
+ im.onload=()=>{if(done)return;done=1;clearTimeout(t);(im.decode?im.decode().catch(()=>{}):Promise.resolve()).then(()=>res(src))};im.onerror=()=>{if(done)return;done=1;clearTimeout(t);res(null)};im.src=src})}
+function loadCover(u){if(COV[u])return COV[u].p;const c=COV[u]={src:null,fail:false};
+ c.p=(async()=>{const L=coverUrls(u);for(let i=0;i<L.length;i++){const s=await tryImg(L[i],i<2?7000:9000);if(s){c.src=s;return s}}c.fail=true;return null})();return c.p}
+const within=(p,ms)=>Promise.race([p,new Promise(r=>setTimeout(r,ms))]);
+function fillCover(d,a){const cv=d.querySelector('.cov');const c=COV[a[3]];
+ const put=src=>{cv.classList.remove('ph');cv.style.background='#111';cv.innerHTML=`<img src="${src}" alt="" referrerpolicy="no-referrer" style="opacity:0;transition:opacity .8s">`;const im=cv.firstChild;requestAnimationFrame(()=>requestAnimationFrame(()=>im.style.opacity=1))};
+ if(c&&c.src){cv.innerHTML=`<img src="${c.src}" alt="" referrerpolicy="no-referrer">`;return}
+ cv.classList.add('ph');cv.style.background=`linear-gradient(150deg,${hexMix(a[4],'#ffffff',.12)},${a[4]} 55%,${hexMix(a[4],'#050505',.55)})`;cv.innerHTML=`<span>${esc(a[1])}</span>`;
+ loadCover(a[3]).then(s=>{if(s)put(s)})}
+// ---- engraving: name + decorative barcode (fixed per album, not real) ----
+function hash(str){let h=2166136261;for(let i=0;i<str.length;i++){h^=str.charCodeAt(i);h=Math.imul(h,16777619)}return h>>>0}
+function barSVG(seed){let x=seed||1;const rnd=()=>{x^=x<<13;x^=x>>>17;x^=x<<5;return(x>>>0)/4294967296};let y=0,r='';const H=100;
+ const bars=[];bars.push([1,1],[1,1]);for(let i=0;i<30;i++)bars.push([1+Math.floor(rnd()*3),1+Math.floor(rnd()*3)]);bars.push([1,1],[1,1]);
+ const tot=bars.reduce((s,b)=>s+b[0]+b[1],0);const k=H/tot;bars.forEach(([w,g])=>{r+=`<rect x="0" y="${(y*k).toFixed(2)}" width="10" height="${(w*k*.92).toFixed(2)}"/>`;y+=w+g});
+ return `<svg viewBox="0 0 10 ${H}" preserveAspectRatio="none" fill="rgba(235,242,255,.9)">${r}</svg>`}
 const KEY='top10_chouka_v1';
 const $=s=>document.querySelector(s);
 let DB=null,st=load(),G=null,cur=null,els=[],front=0,mode='pick',tilt={x:0,y:0,tx:0,ty:0,src:'auto',last:0};
@@ -158,23 +197,27 @@ function renderPick(){const L=$('#glist');L.innerHTML='';GEN.forEach(([k,n,cn,c]
 function draw(k){const list=DB[k],idx=[];while(idx.length<5){const i=Math.floor(Math.random()*list.length);if(!idx.includes(i))idx.push(i)}
  return idx.map(i=>{const u=Math.random();const r=u<RAR[2].p?2:u<RAR[2].p+RAR[1].p?1:0;return[i,r]})}
 
-function makeCD(a,r){const d=document.createElement('div');d.className='cd r'+r;
- d.innerHTML=`<div class="floor"></div><div class="tl"><div class="disc"><img src="${A('disc')}" alt=""></div><div class="cov"><img src="${a[3]}" alt="" referrerpolicy="no-referrer"></div><img class="shell" src="${SHELL[r]}" alt="">${r===2?`<div class="sheen"><img src="${A('holo-sheen')}" alt=""></div>`:''}<img class="lid" src="${A('cover-lid-front')}" alt=""><div class="edge"></div><div class="sweep"></div><div class="tease"></div><div class="shade"></div></div>`;
- return d}
+function makeCD(a,r,eng){const d=document.createElement('div');d.className='cd r'+r+(eng?' engr now':'');
+ d.innerHTML=`<div class="floor"></div><div class="tl"><div class="disc"><img src="${A('disc')}" alt=""></div><div class="cov"></div><img class="shell" src="${SHELL(r)}" alt="">${r===2?`<div class="sheen"><img src="${A('holo-sheen')}" alt=""></div>`:''}<img class="lid" src="${A('cover-lid-front')}" alt=""><div class="edge"></div><div class="eng"><div class="tx"><span>${esc(a[1])}<b> — ${esc(a[0])}</b></span></div>${barSVG(hash(a[0]+'|'+a[1]))}</div><div class="sweep"></div><div class="tease"></div><div class="shade"></div></div>`;
+ fillCover(d,a);return d}
 
 let W,H,X,CY,DY,GAP;
 function layout(){const vw=innerWidth,vh=innerHeight;W=Math.min(vw*.8,360);H=W*1060/1200;X=(vw-W)/2;DY=Math.max(76,vh*.40-H/2);CY=vh*.56;GAP=Math.min(18,vh*.022);
  $('#lip').style.top=(CY+H*.11-26)+'px';$('#grab').style.top=(CY-GAP*5-20)+'px';$('#grab').style.height=(vh-(CY-GAP*5-20))+'px';
- $('#meta').style.top=(DY+H+26)+'px';
+ $('#meta').style.top=(DY+H+26)+'px';const sp=$('#spin');sp.style.left=X+'px';sp.style.top=DY+'px';sp.style.width=W+'px';sp.style.height=H+'px';
  els.forEach(e=>{e.style.width=W+'px';e.style.height=H+'px'});placeCrate(false)}
 
 function crateT(k){return`translate3d(${X}px,${CY-k*GAP}px,0) rotateX(12deg) scale(${1-k*.05})`}
 function placeCrate(anim){for(let i=front;i<5;i++){const e=els[i],k=i-front;e.style.transition=anim?'transform 1s cubic-bezier(.22,1,.36,1)':'none';e.style.transform=crateT(k);e.style.zIndex=20-k;e.querySelector('.shade').style.opacity=Math.min(.75,k*.2)}}
 
-function choose(k){G=k;if(!st[k]){st[k]={p:draw(k),o:0};save()}cur=st[k];
- cur.p.forEach(([i])=>{const im=new Image();im.src=DB[k][i][3]});
- $('#pick').classList.remove('on');
- if(cur.o>=5){showFinal();return}
+let busy=false;
+async function choose(k){if(busy)return;busy=true;G=k;if(!st[k]){st[k]={p:draw(k),o:0};save()}cur=st[k];
+ const ps=cur.p.map(([i])=>loadCover(DB[k][i][3]));
+ $('#pick').classList.remove('on');const ldT=setTimeout(()=>$('#ld').classList.add('on'),250);
+ const nxt=cur.p[Math.min(cur.o,4)];
+ await assetsReady;await within(Promise.all([ps[Math.min(cur.o,4)]]),3000);
+ clearTimeout(ldT);$('#ld').classList.remove('on');busy=false;
+ if(cur.o>=5){await within(Promise.all(ps),3000);showFinal();return}
  buildStage()}
 
 function buildStage(){const S=$('#stage'),C=$('#crate');els.forEach(e=>e.remove());els=[];
@@ -204,14 +247,17 @@ const end=e=>{if(!drag)return;const d=drag;drag=null;const h=d.hist,a=h[0],b=h[h
  if(ok)pullOut();else{el.style.transition='transform .7s cubic-bezier(.34,1.35,.64,1)';el.style.transform=crateT(0)}};
 grab.addEventListener('pointerup',end);grab.addEventListener('pointercancel',end);
 
-function pullOut(){mode='reveal';const el=els[front],[i,r]=cur.p[front],a=DB[G][i];
+async function pullOut(){mode='wait';const el0=els[front],a0=DB[G][cur.p[front][0]];const c0=COV[a0[3]];
+ if(!(c0&&(c0.src||c0.fail))){$('#ld').classList.add('on');await within(loadCover(a0[3]),3000);$('#ld').classList.remove('on')}
+ const cv=el0.querySelector('.cov');if(c0&&c0.src&&cv.classList.contains('ph'))fillCover(el0,a0);
+ mode='reveal';const el=els[front],[i,r]=cur.p[front],a=DB[G][i];
  $('#top').appendChild(el);el.style.zIndex=1;void el.offsetWidth;el.style.transition='transform 1.05s cubic-bezier(.22,1,.36,1)';el.style.transform=`translate3d(${X}px,${DY}px,0) rotateX(0deg) scale(1)`;
  $('#stage').classList.add('out');
  for(let j=front+1;j<5;j++){const e=els[j];e.style.transition='transform 1s cubic-bezier(.22,1,.36,1)';e.style.transform=`translate3d(${X}px,${innerHeight+60}px,0) rotateX(12deg)`}
  cur.o=front+1;save();
  setTimeout(()=>{el.classList.add('swept');setBg(a[4]);setGlow(r);vib(r?[10,40,16]:8);
   $('#mAl').textContent=a[1];$('#mAr').textContent=a[0]+' · '+a[2];$('#mPlay').textContent='播放';$('#mNext').textContent=front===4?'看全部':'下一张';
-  setTimeout(()=>$('#meta').classList.add('on'),350);tilt.target=el;tilt.r=r},780)}
+  setTimeout(()=>$('#meta').classList.add('on'),350);tilt.target=el;tilt.r=r;setTimeout(()=>el.classList.add('engr'),900)},780)}
 
 $('#mPlay').onclick=()=>{const el=els[front];const on=!el.classList.contains('play');el.classList.toggle('play',on);$('#mPlay').textContent=on?'停止':'播放';vib(6)};
 $('#mNext').onclick=()=>{if(mode!=='reveal')return;const el=els[front];$('#meta').classList.remove('on');tilt.target=null;
@@ -224,15 +270,15 @@ $('#mNext').onclick=()=>{if(mode!=='reveal')return;const el=els[front];$('#meta'
 function showFinal(){mode='final';updCount();setGlow(0);const gi=GEN.find(g=>g[0]===G);$('#fH').textContent=gi[1].toUpperCase()+' · 5 / 5';
  const best=cur.p.reduce((m,x)=>x[1]>m[1]?x:m,cur.p[0]);setBg(DB[G][best[0]][4]);
  const grid=$('#grid');grid.innerHTML='';
- cur.p.forEach(([i,r],n)=>{const a=DB[G][i];const f=document.createElement('div');f.className='fi';const c=makeCD(a,r);f.appendChild(c);
+ cur.p.forEach(([i,r],n)=>{const a=DB[G][i];const f=document.createElement('div');f.className='fi';const c=makeCD(a,r,1);f.appendChild(c);
   const p=document.createElement('p');p.innerHTML=`${esc(a[1])}<span class="mono">${esc(a[0])}</span>`;f.appendChild(p);f.onclick=()=>zoom(a,r);grid.appendChild(f);
   setTimeout(()=>f.classList.add('on'),250+n*140)});
  $('#final').classList.add('on')}
 function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
-function zoom(a,r){const zc=$('#zc');zc.innerHTML='';const c=makeCD(a,r);zc.appendChild(c);$('#zAl').textContent=a[1];$('#zAr').textContent=a[0]+' · '+a[2];$('#zPlay').textContent='播放';
+function zoom(a,r){const zc=$('#zc');zc.innerHTML='';const c=makeCD(a,r,1);zc.appendChild(c);$('#zAl').textContent=a[1];$('#zAr').textContent=a[0]+' · '+a[2];$('#zPlay').textContent='播放';
  $('#zoom').classList.add('on');tilt.target=c;tilt.r=r;requestAnimationFrame(()=>c.classList.add('swept'))}
 $('#zPlay').onclick=()=>{const c=$('#zc .cd');const on=!c.classList.contains('play');c.classList.toggle('play',on);$('#zPlay').textContent=on?'停止':'播放'};
-$('#zX').onclick=()=>{$('#zoom').classList.remove('on');tilt.target=null};
+$('#zX').onclick=()=>{$('#zoom').classList.remove('on');tilt.target=null;sp.x=sp.y=sp.vx=sp.vy=0;sp.held=false};
 $('#fBack').onclick=()=>{$('#final').classList.remove('on');setBg(null);mode='pick';renderPick();$('#pick').classList.add('on')};
 
 // ---- tilt / gyro ----
@@ -240,17 +286,26 @@ function onOri(e){if(e.gamma==null)return;tilt.tx=Math.max(-1,Math.min(1,e.gamma
 const needPerm=typeof DeviceOrientationEvent!=='undefined'&&typeof DeviceOrientationEvent.requestPermission==='function';
 if(needPerm){$('#gyro').style.display='block';$('#gyro').onclick=()=>{DeviceOrientationEvent.requestPermission().then(s=>{if(s==='granted'){addEventListener('deviceorientation',onOri);$('#gyro').style.display='none'}else $('#gyro').textContent='未开启'}).catch(()=>{$('#gyro').textContent='未开启'})}}
 else if('DeviceOrientationEvent' in window)addEventListener('deviceorientation',onOri);
-addEventListener('pointermove',e=>{if(!tilt.target||drag)return;if(e.pointerType==='mouse'||e.buttons||e.pointerType==='touch'){tilt.tx=(e.clientX/innerWidth-.5)*2;tilt.ty=(e.clientY/innerHeight-.5)*2;tilt.src='touch';tilt.last=performance.now()}});
-function loop(t){if(tilt.target){if(t-tilt.last>2200){tilt.tx=Math.sin(t/2600)*.55;tilt.ty=Math.cos(t/3300)*.35}
+// ---- finger spin: drag the revealed case, it turns a little and springs back ----
+const sp={x:0,y:0,vx:0,vy:0,tx:0,ty:0,held:false,x0:0,y0:0,id:null};
+function spinDown(e){if(!tilt.target||(mode!=='reveal'&&!$('#zoom').classList.contains('on')))return;sp.held=true;sp.id=e.pointerId;sp.x0=e.clientX-sp.tx*0;sp.y0=e.clientY;sp.bx=sp.x;sp.by=sp.y;try{e.currentTarget.setPointerCapture(e.pointerId)}catch(_){}}
+function spinMove(e){if(!sp.held||e.pointerId!==sp.id)return;const w=tilt.target.offsetWidth||W||300;const dx=(e.clientX-sp.x0)/w,dy=(e.clientY-sp.y0)/w;
+ sp.tx=13*Math.tanh(sp.bx/13+dx*1.6);sp.ty=10*Math.tanh(sp.by/10-dy*1.3);tilt.last=performance.now()}
+function spinUp(e){if(e.pointerId!==sp.id)return;sp.held=false;sp.id=null;tilt.last=performance.now()}
+[$('#spin'),$('#zc')].forEach(el=>{el.addEventListener('pointerdown',spinDown);el.addEventListener('pointermove',spinMove);el.addEventListener('pointerup',spinUp);el.addEventListener('pointercancel',spinUp)});
+let lt=0;function loop(t){const dt=Math.min(3,(t-(lt||t))/16.67||1);lt=t;
+ if(sp.held){sp.vx=(sp.tx-sp.x)*.22;sp.vy=(sp.ty-sp.y)*.22;sp.x+=sp.vx*dt;sp.y+=sp.vy*dt}
+ else{for(let s=0;s<Math.round(dt);s++){sp.vx+=-sp.x*.035;sp.vy+=-sp.y*.035;sp.vx*=.86;sp.vy*=.86;sp.x+=sp.vx;sp.y+=sp.vy}sp.tx=sp.x;sp.ty=sp.y}
+ if(tilt.target){if(t-tilt.last>2200&&!sp.held&&tilt.src!=='gyro'){tilt.tx=Math.sin(t/2600)*.55;tilt.ty=Math.cos(t/3300)*.35}
   tilt.x+=(tilt.tx-tilt.x)*.06;tilt.y+=(tilt.ty-tilt.y)*.06;const tl=tilt.target.querySelector('.tl');
-  if(tl)tl.style.transform=`rotateY(${tilt.x*7}deg) rotateX(${-tilt.y*6}deg)`;
+  if(tl)tl.style.transform=`rotateY(${tilt.x*7+sp.x}deg) rotateX(${-tilt.y*6+sp.y}deg)`;
   const sh=tilt.target.querySelector('.sheen img');if(sh)sh.style.transform=`translate3d(${-tilt.x*18}%,${-tilt.y*12}%,0)`}
  requestAnimationFrame(loop)}
 requestAnimationFrame(loop);
 addEventListener('resize',()=>{if(mode==='crate')layout()});
 
 fetch('albums.json').then(r=>r.json()).then(d=>{DB=d;renderPick()}).catch(()=>{$('#glist').innerHTML='<p class="mono" style="font-size:11px;opacity:.6">专辑库加载失败，刷新试试</p>'});
-window.__ck={get st(){return st},get mode(){return mode},get front(){return front}};
+window.__ck={sp,COV,get st(){return st},get mode(){return mode},get front(){return front}};
 })();
 </script>
 </body></html>
