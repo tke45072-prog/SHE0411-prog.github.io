@@ -6,14 +6,12 @@
   inset: 0;
   z-index: 2147483647;
   overflow: hidden;
-  contain: strict;
   isolation: isolate;
   background: #000;
   touch-action: none;
   user-select: none;
   -webkit-user-select: none;
   -webkit-tap-highlight-color: transparent;
-  animation: t10-fog-deadline 0s 6s forwards;
 }
 #t10-fog[data-palette="a"] {
   --fog-core: #E8ECF0;
@@ -26,13 +24,13 @@
   --fog-caption: #D9C5AF;
 }
 
-/* Also releases hit testing if the async script never arrives. */
-#t10-fog[data-page="entry"] { animation-duration: 0s; animation-delay: 6.4s }
-@keyframes t10-fog-deadline { to { visibility: hidden } }
-@media (scripting: none) { #t10-fog { display: none } }
-
-/* Keep layout and resource loading live, but skip painting the covered page. */
-#t10-fog.fog-covering ~ *, #t10-fog.fog-covering ~ * * { visibility: hidden !important }
+/* Release the overlay even if the JS exit timer never runs. */
+#t10-fog:is(.fog-covering, .fog-leaving) { animation: t10-fog-deadline 6s step-end forwards }
+#t10-fog[data-page="entry"]:is(.fog-covering, .fog-leaving) { animation-duration: 6.4s }
+@keyframes t10-fog-deadline {
+  from { visibility: visible }
+  to { visibility: hidden; pointer-events: none }
+}
 
 #t10-fog .fog-spread {
   position: absolute;
@@ -124,6 +122,7 @@
 }
 #t10-fog.fog-leaving {
   opacity: 0;
+  pointer-events: none;
   transition: opacity .55s ease-out;
 }
 #t10-fog.fog-leaving .fog-spread {

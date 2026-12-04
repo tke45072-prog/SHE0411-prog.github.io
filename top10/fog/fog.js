@@ -2,44 +2,87 @@
   const fog = document.getElementById('t10-fog');
   if (!fog) return;
 
-  const guard = fog.getAnimations().find(a => a.animationName === 't10-fog-deadline');
-  const elapsed = guard?.currentTime || 0;
-  if (elapsed >= (fog.dataset.page === 'entry' ? 6400 : 6000) || getComputedStyle(fog).visibility === 'hidden') {
-    fog.remove();
-    return;
-  }
-  const listeners = new AbortController();
-  const { signal } = listeners;
-  let observer;
-  let hold, removal;
-  let leaving = false;
-  const ENTRY = fog.dataset.page === 'entry';
-  const deadline = setTimeout(leave, Math.max(0, (ENTRY ? 5600 : 5450) - elapsed));
+  const page = fog.dataset.page;
+  const entry = page === 'entry';
+  const minimum = entry ? 5600 : 2800;
+  const maximum = entry ? 6400 : 6000;
+  const fade = 550;
+  let active;
+  let painted = false;
+  let pageReady = false;
 
   function remove() {
-    listeners.abort();
-    observer?.disconnect();
-    clearTimeout(deadline);
-    clearTimeout(hold);
-    clearTimeout(removal);
+    if (!active) return;
+    active.controller.abort();
+    clearTimeout(active.hold);
+    clearTimeout(active.deadline);
+    clearTimeout(active.removal);
     fog.remove();
+    active = null;
   }
-  function leave() {
-    if (leaving) return;
-    leaving = true;
-    observer?.disconnect();
-    clearTimeout(deadline);
-    clearTimeout(hold);
+
+  function leave(run) {
+    if (active !== run || run.leaving) return;
+    run.leaving = true;
+    clearTimeout(run.deadline);
     fog.classList.replace('fog-covering', 'fog-leaving');
-    removal = setTimeout(remove, 550);
+    run.removal = setTimeout(remove, fade);
   }
-  window.addEventListener('pagehide', remove, { signal });
-  fog.classList.add('fog-covering');
+
+  function maybeLeave(run) {
+    if (active === run && run?.held && pageReady) leave(run);
+  }
+
+  function holdAfterPaint(run) {
+    if (!run || run.hold || run.leaving) return;
+    // Give the overlay a rendered frame before starting the visible hold.
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      if (active !== run || run.hold || run.leaving) return;
+      run.hold = setTimeout(() => {
+        run.held = true;
+        maybeLeave(run);
+      }, entry ? Math.max(0, minimum - (performance.now() - run.started)) : minimum);
+    }));
+  }
+
+  function start() {
+    if (active) return;
+    const run = { controller: new AbortController(), started: performance.now() };
+    active = run;
+    fog.className = 'fog-covering' + (painted ? ' fog-painted' : '');
+    fog.hidden = false;
+    if (!fog.isConnected) document.body.prepend(fog);
+
+    // A failed decode, stalled page load or suspended frame cannot hold the UI.
+    run.deadline = setTimeout(() => leave(run), entry ? minimum : maximum - fade);
+    if (entry || painted) holdAfterPaint(run);
+    waitForPage(run.controller.signal);
+  }
+
+  let pending = true;
+  function startWhenVisible() {
+    if (!pending || document.hidden) return;
+    pending = false;
+    start();
+  }
+  document.addEventListener('visibilitychange', startWhenVisible);
+  window.addEventListener('pagehide', () => {
+    pending = false;
+    fog.querySelectorAll('.fog-spot').forEach(spot => spot.remove());
+    remove();
+  });
+  window.addEventListener('pageshow', event => {
+    if (!entry && event.persisted) pending = true;
+    startWhenVisible();
+  });
 
   const variant = new URLSearchParams(location.search).get('fog');
   const palette = variant === 'a' || variant === 'c' ? variant : 'b';
   fog.dataset.palette = palette;
   const atlas = new Image();
+  atlas.addEventListener('load', () => {
+    try { paintPrints(); } catch (_) { /* The overlay and its deadline still run. */ }
+  }, { once: true });
   // Begin generated glow atlas (fog-work/render-prints.py)
   const fingers = [
     [-118, 26, 44, 62, -14],
@@ -147,7 +190,7 @@
   // These small low-frequency masks carry the colored fog. Only the five
   // contact areas above need device-resolution detail. Both are painted once.
   function paintPrints() {
-    if (leaving || signal.aborted) return;
+    if (painted) return;
     const size = atlas.naturalWidth;
     const tile = document.createElement('canvas');
     tile.width = tile.height = size;
@@ -198,7 +241,9 @@
     lift.className = 'fog-lift';
     lift.append(soft);
     hand.append(lift);
+    painted = true;
     fog.classList.add('fog-painted');
+    holdAfterPaint(active);
   }
 
   function noiseTile() {
@@ -214,7 +259,8 @@
     ctx.putImageData(pixels, 0, 0);
     return 'url(' + tile.toDataURL() + ')';
   }
-  fog.style.setProperty('--fog-noise', noiseTile());
+  startWhenVisible();
+  try { fog.style.setProperty('--fog-noise', noiseTile()); } catch (_) { /* Optional grain. */ }
   fog.addEventListener('pointerdown', e => {
     const spot = document.createElement('div');
     spot.className = 'fog-spot';
@@ -222,52 +268,52 @@
     spot.style.top = e.clientY + 'px';
     fog.append(spot);
     setTimeout(() => spot.remove(), 1200);
-  }, { signal });
+  });
 
-  const visibleLongEnough = atlas.decode().then(paintPrints).then(() => new Promise(resolve => {
-    requestAnimationFrame(() => {
-      if (!leaving && !signal.aborted) hold = setTimeout(resolve, ENTRY ? Math.max(1200, 5600 - performance.now()) : 2800);
-    });
-  }));
-
-  function pageReady(resolve) {
-    if (fog.dataset.page === 'entry') {
-      if (document.readyState === 'complete') resolve();
-      else window.addEventListener('load', resolve, { once: true, signal });
+  function waitForPage(signal) {
+    const ready = () => {
+      if (signal.aborted) return;
+      pageReady = true;
+      maybeLeave(active);
+    };
+    if (pageReady || (entry && document.readyState === 'complete')) {
+      ready();
+      return;
+    }
+    if (entry) {
+      window.addEventListener('load', ready, { once: true, signal });
       return;
     }
     function watch() {
-      const shelf = fog.dataset.page === 'shelf';
+      if (signal.aborted) return;
+      const shelf = page === 'shelf';
       const container = document.getElementById(shelf ? 'shelf' : 'vwrap');
       if (!container) return;
-      function jacketsReady() {
-        if (!window.CKA || !window.CKL) return false;
-        const jackets = container.querySelectorAll('.vr .jk > .cv');
-        if (jackets.length !== 5) return false;
-        // The inline SVG is the real first cover. A later raster copy is optional.
-        return [...jackets].every(cover => cover instanceof SVGElement || cover.naturalWidth > 0);
-      }
-      function check() {
-        const ready = shelf ? container.querySelector('.slot') : jacketsReady();
-        if (ready) {
-          observer.disconnect();
-          if (shelf) resolve();
-          else Promise.all([...container.querySelectorAll('.vdisc img')].map(im => im.decode()))
-            .then(resolve, () => { /* Wait for the deadline if a texture fails. */ });
-        }
-      }
-      observer = new MutationObserver(check);
+      const observer = new MutationObserver(check);
       observer.observe(container, { childList: true, subtree: !shelf });
-      if (!shelf) document.addEventListener('load', e => {
-        if (e.target.tagName === 'SCRIPT') check();
-      }, { capture: true, signal });
+      signal.addEventListener('abort', () => observer.disconnect(), { once: true });
+      if (!shelf) document.addEventListener('load', check, { capture: true, signal });
+
+      function check(event) {
+        if (event?.type === 'load' && event.target.tagName !== 'SCRIPT' &&
+            !container.contains(event.target)) return;
+        if (shelf) {
+          if (!container.querySelector('.slot')) return;
+        } else {
+          if (!window.CKA || !window.CKL) return;
+          const jackets = container.querySelectorAll('.vr .jk > .cv');
+          if (jackets.length !== 5 || !Array.from(jackets).every(cover =>
+            cover instanceof SVGElement || cover.naturalWidth > 0)) return;
+          const discs = container.querySelectorAll('.vr .vdisc img');
+          if (discs.length !== 5 || !Array.from(discs).every(disc => disc.naturalWidth > 0)) return;
+        }
+        observer.disconnect();
+        ready();
+      }
       check();
     }
     if (document.readyState === 'loading') {
       document.addEventListener('DOMContentLoaded', watch, { once: true, signal });
     } else watch();
   }
-  Promise.all([visibleLongEnough, new Promise(pageReady)]).then(() => {
-    if (!signal.aborted) leave();
-  }).catch(() => { /* The independent deadline still reveals the page. */ });
 })();
