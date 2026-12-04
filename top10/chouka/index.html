@@ -173,16 +173,16 @@ body.lg-on #count{opacity:0}
 #ld i{display:block;margin:0 auto 12px;width:60px;height:1px;background:linear-gradient(90deg,transparent,rgba(244,241,234,.7),transparent);background-size:200% 100%;animation:ldm 1.6s linear infinite}
 @keyframes ldm{from{background-position:200% 0}to{background-position:-200% 0}}
 /* Apple Liquid Glass Floating Player Pill */
-.lglass-bar{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom));z-index:80;width:calc(100% - 28px);max-width:380px;height:58px;padding:0 10px 0 9px;border-radius:29px;display:flex;align-items:center;gap:10px;background:linear-gradient(135deg,rgba(255,255,255,.14) 0%,rgba(255,255,255,.04) 48%,rgba(255,255,255,.09) 100%),var(--lg-tint,rgba(22,22,28,.58));-webkit-backdrop-filter:blur(28px) saturate(1.85);backdrop-filter:blur(28px) saturate(1.85);box-shadow:inset 0 1px 0 rgba(255,255,255,.36),inset 0 -1px 0 rgba(255,255,255,.08),inset 0 0 0 1px rgba(255,255,255,.16),0 18px 42px rgba(0,0,0,.58);opacity:0;pointer-events:none;transform:translate3d(-50%,22px,0) scale(.94);transition:opacity .42s cubic-bezier(.22,1,.36,1),transform .48s cubic-bezier(.22,1,.36,1),background .8s ease}
+.lglass-bar{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom));z-index:80;width:calc(100% - 28px);max-width:380px;height:58px;padding:0 10px 0 9px;border-radius:29px;display:flex;align-items:center;gap:10px;background:linear-gradient(135deg,rgba(255,255,255,.06) 0%,rgba(255,255,255,.02) 50%,rgba(255,255,255,.04) 100%),var(--lg-tint,rgba(22,22,28,.58));-webkit-backdrop-filter:blur(28px) saturate(1.85);backdrop-filter:blur(28px) saturate(1.85);box-shadow:inset 0 .5px 0 rgba(255,255,255,.16),inset 0 0 0 .5px rgba(255,255,255,.08),0 6px 18px rgba(0,0,0,.26);opacity:0;pointer-events:none;transform:translate3d(-50%,22px,0) scale(.94);transition:opacity .42s cubic-bezier(.22,1,.36,1),transform .48s cubic-bezier(.22,1,.36,1),background .8s ease}
 .lglass-bar.on{opacity:1;pointer-events:auto;transform:translate3d(-50%,0,0) scale(1)}
-.lglass-cov{width:40px;height:40px;border-radius:11px;flex:none;background:#16161a center/cover;box-shadow:inset 0 0 0 1px rgba(255,255,255,.2),0 4px 12px rgba(0,0,0,.38)}
+.lglass-cov{width:36px;height:36px;border-radius:6px;flex:none;background:#16161a center/cover;box-shadow:inset 0 0 0 .5px rgba(255,255,255,.14),0 2px 6px rgba(0,0,0,.22)}
 .lglass-info{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center}
 .lglass-line{font-size:12.5px;font-weight:500;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;letter-spacing:.01em}
 .lglass-line span{font-weight:400;color:rgba(255,255,255,.64)}
-.lglass-acts{display:flex;align-items:center;gap:4px;flex:none}
-.lglass-btn{width:34px;height:34px;border-radius:50%;border:0;background:rgba(255,255,255,.08);color:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer;transition:background .2s,transform .15s}
-.lglass-btn:active{transform:scale(.9);background:rgba(255,255,255,.2)}
-.lglass-btn svg{width:15px;height:15px;fill:currentColor}
+.lglass-acts{display:flex;align-items:center;gap:2px;flex:none}
+.lglass-btn{width:38px;height:38px;border-radius:50%;border:0;background:transparent;-webkit-tap-highlight-color:transparent;color:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer;transition:background .2s,transform .15s}
+.lglass-btn:active{transform:scale(.86);background:transparent;opacity:.6}
+.lglass-btn svg{width:21px;height:21px;fill:currentColor}
 </style></head>
 <body>
 <div id="bg"><div class="bgl" id="bgA"></div><div class="bgl" id="bgB"></div><div id="spot"></div><div id="glow"></div><div id="vig"></div></div>

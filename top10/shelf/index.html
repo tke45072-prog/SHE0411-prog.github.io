@@ -214,16 +214,18 @@ body.dk .pv{background:rgba(6,6,6,.97)}body.dk .pv p{color:rgba(255,255,255,.55)
 .dk .hint{margin:6px 8px 0;font-size:11px;color:rgba(245,245,247,.28);letter-spacing:.03em}
 
 /* Apple Liquid Glass Floating Player Pill */
-.lglass-bar{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","PingFang SC",sans-serif;position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom));z-index:110;width:calc(100% - 28px);max-width:380px;height:58px;padding:0 10px 0 9px;border-radius:29px;display:flex;align-items:center;gap:10px;background:linear-gradient(135deg,rgba(255,255,255,.14) 0%,rgba(255,255,255,.04) 48%,rgba(255,255,255,.09) 100%),var(--lg-tint,rgba(22,22,28,.58));-webkit-backdrop-filter:blur(28px) saturate(1.85);backdrop-filter:blur(28px) saturate(1.85);box-shadow:inset 0 1px 0 rgba(255,255,255,.36),inset 0 -1px 0 rgba(255,255,255,.08),inset 0 0 0 1px rgba(255,255,255,.16),0 18px 42px rgba(0,0,0,.58);opacity:0;pointer-events:none;transform:translate3d(-50%,22px,0) scale(.94);transition:opacity .42s cubic-bezier(.22,1,.36,1),transform .48s cubic-bezier(.22,1,.36,1),background .8s ease}
+.lglass-bar{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","PingFang SC",sans-serif;position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom));z-index:110;width:calc(100% - 28px);max-width:380px;height:58px;padding:0 10px 0 9px;border-radius:29px;display:flex;align-items:center;gap:10px;background:linear-gradient(135deg,rgba(255,255,255,.06) 0%,rgba(255,255,255,.02) 50%,rgba(255,255,255,.04) 100%),var(--lg-tint,rgba(22,22,28,.58));-webkit-backdrop-filter:blur(28px) saturate(1.85);backdrop-filter:blur(28px) saturate(1.85);box-shadow:inset 0 .5px 0 rgba(255,255,255,.16),inset 0 0 0 .5px rgba(255,255,255,.08),0 6px 18px rgba(0,0,0,.26);opacity:0;pointer-events:none;transform:translate3d(-50%,22px,0) scale(.94);transition:opacity .42s cubic-bezier(.22,1,.36,1),transform .48s cubic-bezier(.22,1,.36,1),background .8s ease}
 .lglass-bar.on{opacity:1;pointer-events:auto;transform:translate3d(-50%,0,0) scale(1)}
-.lglass-cov{width:40px;height:40px;border-radius:11px;flex:none;background:#16161a center/cover;box-shadow:inset 0 0 0 1px rgba(255,255,255,.2),0 4px 12px rgba(0,0,0,.38)}
+.srch,.dk .bar,.dk .hint{transition:opacity .45s cubic-bezier(.22,1,.36,1)}
+body.lg-on .srch,body.lg-on .bar,body.lg-on .hint{opacity:0;pointer-events:none}
+.lglass-cov{width:36px;height:36px;border-radius:6px;flex:none;background:#16161a center/cover;box-shadow:inset 0 0 0 .5px rgba(255,255,255,.14),0 2px 6px rgba(0,0,0,.22)}
 .lglass-info{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center}
 .lglass-line{font-size:12.5px;font-weight:500;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;letter-spacing:.01em}
 .lglass-line span{font-weight:400;color:rgba(255,255,255,.64)}
-.lglass-acts{display:flex;align-items:center;gap:4px;flex:none}
-.lglass-btn{width:34px;height:34px;border-radius:50%;border:0;background:rgba(255,255,255,.08);color:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer;transition:background .2s,transform .15s}
-.lglass-btn:active{transform:scale(.9);background:rgba(255,255,255,.2)}
-.lglass-btn svg{width:15px;height:15px;fill:currentColor}
+.lglass-acts{display:flex;align-items:center;gap:2px;flex:none}
+.lglass-btn{width:38px;height:38px;border-radius:50%;border:0;background:transparent;-webkit-tap-highlight-color:transparent;color:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer;transition:background .2s,transform .15s}
+.lglass-btn:active{transform:scale(.86);background:transparent;opacity:.6}
+.lglass-btn svg{width:21px;height:21px;fill:currentColor}
 </style>
 <div class="t10" id="app">
   <header class="topbar">
@@ -291,8 +293,8 @@ const SVG_PLAY='<svg viewBox="0 0 24 24"><path d="M7 5l12 7-12 7V5z"/></svg>';
 let nowPlaying=null,isPaused=false;
 function hexToTint(bg){const m=String(bg||'').match(/\d+/g);if(m&&m.length>=3)return `rgba(${m[0]},${m[1]},${m[2]},.36)`;return 'rgba(26,26,34,.58)'}
 function setNP(t,ar,art,sel){try{if(!('mediaSession' in navigator))return;navigator.mediaSession.metadata=new MediaMetadata({title:t||'',artist:ar||'',album:'8AM · Top 10',artwork:art?[{src:art,sizes:'600x600',type:'image/jpeg'}]:[]});const c=id=>{const b=document.querySelector(sel(id));if(b)b.click()};['play','pause'].forEach(k=>navigator.mediaSession.setActionHandler(k,()=>c('lgToggle')));navigator.mediaSession.setActionHandler('nexttrack',()=>c('lgNext'))}catch(e){}}
-function showPlayerBar(it){if(!it)return;setNP(it.s||it.n,it.a,it.art,i=>'#'+i);nowPlaying=it;isPaused=false;$('lgCov').style.backgroundImage=`url('${it.art}')`;$('lgTxt').innerHTML=`${esc(it.s||it.n)} <span>· ${esc(it.a)}</span>`;$('lgToggle').innerHTML=SVG_PAUSE;$('lgBar').style.setProperty('--lg-tint','rgba(26,26,34,.58)');$('lgBar').classList.add('on');pickColor(it.art,c=>{if(nowPlaying===it)$('lgBar').style.setProperty('--lg-tint',hexToTint(c.bg))})}
-function hidePlayerBar(){nowPlaying=null;isPaused=false;$('lgBar').classList.remove('on')}
+function showPlayerBar(it){if(!it)return;setNP(it.s||it.n,it.a,it.art,i=>'#'+i);nowPlaying=it;isPaused=false;$('lgCov').style.backgroundImage=`url('${it.art}')`;$('lgTxt').innerHTML=`${esc(it.s||it.n)} <span>· ${esc(it.a)}</span>`;$('lgToggle').innerHTML=SVG_PAUSE;$('lgBar').style.setProperty('--lg-tint','rgba(26,26,34,.58)');$('lgBar').classList.add('on');document.body.classList.add('lg-on');pickColor(it.art,c=>{if(nowPlaying===it)$('lgBar').style.setProperty('--lg-tint',hexToTint(c.bg))})}
+function hidePlayerBar(){nowPlaying=null;isPaused=false;$('lgBar').classList.remove('on');document.body.classList.remove('lg-on')}
 PL.forEach(q=>q.el.addEventListener('ended',()=>{if(PL[cur]===q&&nowPlaying)hidePlayerBar()}));
 function playItem(it,startAt){const tok=++auTok;if(muted||!it)return;graph();if(AC&&AC.state!=='running')AC.resume().catch(()=>{});
   showPlayerBar(it);
