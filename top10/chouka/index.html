@@ -203,81 +203,6 @@ body.lg-on #count{opacity:0}
 .lglass-btn{width:38px;height:38px;border-radius:50%;border:0;background:transparent;-webkit-tap-highlight-color:transparent;color:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer;transition:background .2s,transform .15s}
 .lglass-btn:active{transform:scale(.86);background:transparent;opacity:.6}
 .lglass-btn svg{width:21px;height:21px;fill:currentColor}
-
-/* Enhanced picker. The original layout and gestures also serve as the WebGL fallback. */
-#pick:not(.on) .orbit-jacket,#pick:not(.on) #orbit-nav button{pointer-events:none}
-#spine-scene,#orbit-nav,.orbit-title,.orbit-jacket-name{display:none}
-#pick.spine-pick{overflow:hidden;background:#050507;color:#f4f1ea}
-#pick.spine-pick #spine-scene{display:block;position:absolute;inset:12% 0;pointer-events:none}
-#spine-scene canvas{display:block;width:100%;height:100%}
-#pick.spine-pick .ph1{top:max(8.5%,calc(env(safe-area-inset-top) + 43px));z-index:2;pointer-events:none}
-#pick.spine-pick h1{font-size:clamp(34px,9vw,48px);font-family:"Songti SC","Noto Serif CJK SC",Georgia,serif;font-weight:500;letter-spacing:.12em;padding-left:.12em}
-#pick.spine-pick .legacy-title,#pick.spine-pick .sub,#pick.spine-pick #vhint,#pick.spine-pick #vdots,#pick.spine-pick #vcN{display:none}
-#pick.spine-pick .orbit-title{display:inline}
-#pick.spine-pick #vwrap{perspective-origin:50% var(--orbit-y,49%);cursor:grab}
-#pick.spine-pick #vwrap:active{cursor:grabbing}
-.orbit-jacket{cursor:pointer}
-#pick.spine-pick .vr{outline:none}
-#pick.spine-pick .vr:focus-visible .jk{outline:2px solid #fff;outline-offset:3px}
-#pick.spine-pick .vr .jsh,#pick.spine-pick .vr .vsh,#pick.spine-pick .vr .slv,#pick.spine-pick .vr .vdim{display:none}
-#pick.spine-pick .vr .vdisc{opacity:.26;transform:translateX(9%) rotate(-19deg);pointer-events:none}
-#pick.spine-pick .vr .jk{
- border-radius:11px;pointer-events:none;
- background:linear-gradient(155deg,rgba(236,221,255,.18),transparent 35%,rgba(38,32,51,.17) 67%,rgba(250,231,255,.10));
- box-shadow:0 15px 30px rgba(0,0,0,.23),inset 0 0 0 1px rgba(230,222,252,.27);
-}
-#pick.spine-pick .vr .jk::after{
- content:"";position:absolute;inset:0;z-index:1;border-radius:inherit;
- background:linear-gradient(180deg,rgba(244,235,255,.11),transparent 14%,transparent 57%,rgba(7,5,13,.60));
- box-shadow:inset 0 0 0 1px rgba(244,233,255,.22),inset 0 0 21px rgba(240,224,255,.09);
-}
-#pick.spine-pick .vr .cv{opacity:.47}
-#pick.spine-pick .vr .wear{opacity:.48}
-#pick.spine-pick .vr:not(.orbit-front){filter:blur(2.1px) brightness(.72)}
-#pick.spine-pick .vr.orbit-front .jk{
- box-shadow:0 16px 34px rgba(0,0,0,.22),0 0 23px color-mix(in srgb,var(--c) 25%,transparent),inset 0 0 0 1px rgba(244,233,255,.35);
-}
-#pick.spine-pick .vr.done::after{right:10px;top:10px}
-#pick.spine-pick .orbit-jacket-name{
- display:block;position:absolute;z-index:2;left:0;right:0;bottom:8%;color:#fff;text-align:center;
- font-size:clamp(14px,5vw,23px);font-weight:750;line-height:1.1;letter-spacing:.1em;
- text-shadow:0 1px 10px #08050c,0 1px 4px #08050c;
-}
-.orbit-jacket-name::before,.orbit-jacket-name::after{content:attr(data-title);position:absolute;inset:0;opacity:0;pointer-events:none}
-.orbit-jacket-name.glitch::before{color:#ffc4f4;animation:orbit-glitch 270ms steps(1,end) both}
-.orbit-jacket-name.glitch::after{color:#9ceaff;animation:orbit-glitch 270ms steps(1,end) both reverse}
-@keyframes orbit-glitch{
- 0%,100%{opacity:0}
- 12%{opacity:.8;transform:translate(-3px,0);clip-path:inset(4% 0 56%)}
- 30%{opacity:.62;transform:translate(4px,1px);clip-path:inset(56% 0 12%)}
- 46%{opacity:0}
- 60%{opacity:.70;transform:translate(-2px,0);clip-path:inset(36% 0 37%)}
- 78%{opacity:.33;transform:translate(2px,0);clip-path:inset(72% 0 0)}
-}
-#pick.spine-pick #vcap{top:auto!important;bottom:max(117px,calc(env(safe-area-inset-bottom) + 106px));z-index:2}
-#pick.spine-pick #vcS{font:12px/1.4 -apple-system,"PingFang SC",sans-serif;letter-spacing:.09em;color:#d7cedc;text-shadow:0 1px 9px #000}
-#pick.spine-pick #orbit-nav{display:grid;justify-items:center;position:absolute;left:50%;transform:translateX(-50%);bottom:max(26px,calc(env(safe-area-inset-bottom) + 18px));z-index:3;width:max-content}
-#orbit-stops{display:flex;gap:0}
-#orbit-stops button{display:grid;place-items:center;width:44px;height:44px;border:none;background:none;color:#c7becf;cursor:pointer}
-#orbit-stops button::before{content:"";width:5px;height:5px;border-radius:50%;background:currentColor;transition:transform .22s,background .22s,box-shadow .22s}
-#orbit-stops button[aria-pressed="true"]::before{transform:scale(1.55);background:#fff;box-shadow:0 0 9px 2px var(--c)}
-#orbit-stops button:focus-visible{outline:1px solid #fff;outline-offset:-8px;border-radius:50%}
-#orbit-nav p{font:12px/1.2 -apple-system,"PingFang SC",sans-serif;letter-spacing:.10em;color:#b8adbf}
-@media(max-height:650px){
- #pick.spine-pick .ph1{top:max(7%,calc(env(safe-area-inset-top) + 30px))}
- #pick.spine-pick h1{font-size:30px}
- #pick.spine-pick #vcap{bottom:max(89px,calc(env(safe-area-inset-bottom) + 77px))}
- #pick.spine-pick #orbit-nav{bottom:max(13px,calc(env(safe-area-inset-bottom) + 6px))}
-}
-@media(max-height:440px) and (orientation:landscape){
- #pick.spine-pick .ph1{top:15%;left:6%;right:auto}
- #pick.spine-pick #vcap{left:auto;right:5%;bottom:40%;text-align:right}
- #pick.spine-pick #orbit-nav{bottom:max(8px,env(safe-area-inset-bottom))}
-}
-@media(prefers-reduced-motion:reduce){
- .orbit-jacket-name.glitch::before,.orbit-jacket-name.glitch::after{animation:none}
- #orbit-stops button::before{transition:none}
-}
 </style></head>
 <body>
 <link rel="stylesheet" href="../fog/fog.css"><div id="t10-fog" data-page="chouka" aria-hidden="true"></div><script async src="../fog/fog.js"></script>
@@ -285,13 +210,11 @@ body.lg-on #count{opacity:0}
 <header><a href="../" id="back">‹ 返回</a><span class="ttl mono">抽卡</span><button id="gyro">开启倾斜光效</button></header>
 
 <section class="scr on" id="pick">
-  <div id="spine-scene" aria-hidden="true"></div>
-  <div class="ph1"><h1 class="serif"><span class="legacy-title">抽卡</span><span class="orbit-title">选流派</span></h1><div class="sub mono">左右滑 挑一张唱片 · 往上推</div></div>
+  <div class="ph1"><h1 class="serif">抽卡</h1><div class="sub mono">左右滑 挑一张唱片 · 点击进入</div></div>
   <div id="vwrap"></div>
   <div id="vcap"><div class="n serif" id="vcN"></div><div class="s mono" id="vcS"></div></div>
-  <div id="vhint" class="mono"><span class="ar"></span>往上推 开始抽</div>
+  <div id="vhint" class="mono">点击唱片 开始抽</div>
   <div id="vdots"></div>
-  <div id="orbit-nav"><div id="orbit-stops" role="group" aria-label="选择流派"></div><p>左右拖动 · 点击正面进入</p></div>
 </section>
 
 <div id="stage">
@@ -434,26 +357,20 @@ const V={peek:[0,0,0,0,0],pos:0,vel:0,target:0,els:[],ang:[0,0,0,0,0],spin:[0,0,
 function vLayout(){const vw=innerWidth,vh=innerHeight;V.D=Math.min(vw*.53,245);V.sp=V.D*.88;V.cy=vh*.50;
  V.els.forEach(e=>{e.style.width=e.style.height=V.D+'px'});
  $('#vcap').style.top=(V.cy+V.D/2+28)+'px';$('#vhint').style.top=(V.cy-V.D/2-58)+'px';$('#vdots').style.top=(V.cy+V.D/2+96)+'px'}
-function renderPick(){const W=$('#vwrap');$('#pick').inert=false;W.innerHTML='';V.els=[];const tex=vinylTex(),pap=paperTex();
+function renderPick(){const W=$('#vwrap');W.innerHTML='';V.els=[];const tex=vinylTex(),pap=paperTex();
  GEN.forEach(([k,n,cn,c],i)=>{const d=document.createElement('div');d.className='vr';d.style.setProperty('--c',c);
   const done=st[k]&&st[k].o>=5;if(done){d.classList.add('done');const n=qLeft(k);d.dataset.b=n>0?'已抽 · 剩 '+n:'已抽'}
   d.innerHTML=`<div class="jsh"></div><div class="vsh"></div><div class="vdisc"><img src="${tex}" alt=""></div><div class="jk">${coverSVG(k,i)}<div class="wear"></div></div><div class="slv"><i></i><b></b><u></u></div><div class="vring"></div><div class="vdim"></div>`;
   W.appendChild(d);V.els.push(d);rasterJacket(d,k,i,pap)});
  $('#vdots').innerHTML=GEN.map(()=>'<i></i>').join('');
- V.sel=false;V.dy=0;V.dyv=0;V.vel=0;V.pos=V.target=Math.max(0,Math.min(4,Math.round(V.target)));V.cap=-1;if(V.orbit)activateOrbit();else vLayout();if(!V.running){V.running=true;vlt=0;requestAnimationFrame(vFrame)}}
+ V.sel=false;V.dy=0;V.dyv=0;V.vel=0;V.pos=V.target=Math.max(0,Math.min(4,Math.round(V.target)));V.cap=-1;vLayout();if(!V.running){V.running=true;vlt=0;requestAnimationFrame(vFrame)}}
 function vCaption(i){if(i===V.cap)return;const first=V.cap<0;V.cap=i;const k=GEN[i][0],L=LAB[k];
  const set=()=>{$('#vcN').textContent=L.name;$('#vcN').style.color='#F4F1EA';
-  const o=st[k]?st[k].o:0;$('#vcS').textContent=(o>=5?'已抽 · 今日剩 '+qLeft(k)+' 次 · 往上推 查看':o>0?'继续 '+o+' / 5 · 往上推':L.cn+' · '+(DB[k]?DB[k].length:40)+' 张 · 抽 5 张');
+  const o=st[k]?st[k].o:0;$('#vcS').textContent=(o>=5?'已抽 · 今日剩 '+qLeft(k)+' 次 · 点击查看':o>0?'继续 '+o+' / 5 · 点击继续':L.cn+' · '+(DB[k]?DB[k].length:40)+' 张 · 抽 5 张');
   [...$('#vdots').children].forEach((d,j)=>d.classList.toggle('on',j===i));$('#vcap').classList.remove('sw')};
  if(first){set();return}$('#vcap').classList.add('sw');clearTimeout(V.ct);V.ct=setTimeout(set,220)}
 let vlt=0;
-function vFrame(t){
- if(V.orbit&&orbitPick.classList.contains('on')&&!V.sel){
-  if(!orbitPick.classList.contains('spine-pick')&&!V.drag)activateOrbit();
-  if(orbitPick.classList.contains('spine-pick')){orbitFrame(t);requestAnimationFrame(vFrame);return}
- }
- if(orbitPick.classList.contains('spine-pick')){V.running=false;vlt=0;return}
- const dt=Math.min(3,vlt?(t-vlt)/16.67:1);vlt=t;
+function vFrame(t){const dt=Math.min(3,vlt?(t-vlt)/16.67:1);vlt=t;
  if(!V.drag||V.drag.ax!=='x'){for(let s=0;s<Math.max(1,Math.round(dt));s++){V.vel+=(V.target-V.pos)*.045;V.vel*=.80;V.pos+=V.vel}}
  if(!V.drag&&!V.sel){for(let s=0;s<Math.max(1,Math.round(dt));s++){V.dyv+=-V.dy*.06;V.dyv*=.78;V.dy+=V.dyv}}
  const vw=innerWidth,ci=Math.round(Math.max(0,Math.min(4,V.pos)));
@@ -494,388 +411,15 @@ function vMove(e){const d=V.drag;if(!d||e.pointerId!==d.id)return;const dx=e.cli
  if(!d.ax&&Math.hypot(dx,dy)>7)d.ax=Math.abs(dx)>Math.abs(dy)?'x':'y';
  d.h.push([performance.now(),e.clientX,e.clientY]);if(d.h.length>6)d.h.shift();
  if(d.ax==='x'){let p=d.p0-dx/V.sp;if(p<0)p=p*.3;if(p>4)p=4+(p-4)*.3;V.vel=p-V.pos;V.pos=p;V.target=p}
- else if(d.ax==='y'){V.dy=dy<0?dy:dy*.22}}
+ else if(d.ax==='y'){V.dy=dy*.12}}
 function vUp(e){const d=V.drag;if(!d||e.pointerId!==d.id)return;V.drag=null;const a=d.h[0],b=d.h[d.h.length-1],dt=Math.max(16,b[0]-a[0]);
  const vx=(b[1]-a[1])/dt,vy=(b[2]-a[2])/dt;
  if(!d.ax){if(performance.now()-d.t0<400){const W=innerWidth,cx=e.clientX-W/2;const ci=Math.round(V.pos);
-   if(Math.abs(cx)>V.D*.45){V.target=Math.max(0,Math.min(4,ci+(cx>0?1:-1)))}else{V.dyv=-7}}return}
+   if(Math.abs(cx)>V.D*.45){V.target=Math.max(0,Math.min(4,ci+(cx>0?1:-1)))}else{vSelect(ci)}}return}
  if(d.ax==='x'){V.target=Math.max(0,Math.min(4,Math.round(V.pos-vx*180/V.sp)))}
- else{const ci=Math.round(Math.max(0,Math.min(4,V.pos)));if(V.dy<-V.D*.26||(vy<-.55&&V.dy<-24))vSelect(ci)}}
-['pointerdown','pointermove','pointerup','pointercancel','lostpointercapture'].forEach((ev,j)=>vw$().addEventListener(ev,e=>{
- if(orbitPick.classList.contains('spine-pick')){
-  if(j!==4||e.target===orbitWrap)[orbitDown,orbitMove,orbitUp,orbitUp,orbitUp][j](e);
  }
- else if(j<4)[vDown,vMove,vUp,vUp][j](e);
-}));
-addEventListener('resize',()=>{if(mode==='pick'){if(V.orbit&&orbitPick.classList.contains('spine-pick'))orbitLayout();else vLayout()}});
-
-const orbitFog=$('#t10-fog');
-const orbitPick=$('#pick'), orbitWrap=$('#vwrap'), orbitStops=$('#orbit-stops'), orbitScene=$('#spine-scene');
-const orbitMotion=matchMedia('(prefers-reduced-motion: reduce)');
-const orbitCount=GEN.length, orbitStep=2*Math.PI/orbitCount;
-const orbitIndex=n=>((n%orbitCount)+orbitCount)%orbitCount;
-const orbitPalette=GEN.map(g=>g[3].slice(1).match(/../g).map(c=>parseInt(c,16)/255));
-const orbitDPR=[2,1.5,1,.66];
-const orbitPaintInterval=[0,0,30,62];
-const orbitParticles=[1560,1120,760,520];
-
-async function makeSpineScene(canvas,context){
- const [T,buffer]=await Promise.all([
-  import('./three.module.min.js'),
-  import('./spine-glb.js').then(m=>fetch(m.default)).then(response=>{
-   if(!response.ok)throw new Error('Spine model unavailable');
-   return response.arrayBuffer();
-  })
- ]);
- const renderer=new T.WebGLRenderer({canvas,context,antialias:true,powerPreference:'high-performance'});
- const model=await new T.GLTFLoader().parseAsync(buffer,'');
- const background=new T.Scene(), scene=new T.Scene();
- const camera=new T.PerspectiveCamera(32,1,.1,20);
- camera.position.z=5.3;
- renderer.autoClear=false;
- const target=new T.WebGLRenderTarget(1,1,{depthBuffer:false,stencilBuffer:false});
- const tint=new T.Vector3(...orbitPalette[0]), nextTint=new T.Vector3();
- const uTime={value:0}, uTint={value:tint}, uAspect={value:1}, uPixel={value:1};
- const viewSize=new T.Vector2();
- const quadVertex=`
-  varying vec2 uvScene;
-  void main(){uvScene=uv;gl_Position=vec4(position.xy,0.,1.);}
- `;
- function screenPass(host,uniforms,fragmentShader){
-  const mesh=new T.Mesh(new T.PlaneGeometry(2,2),new T.ShaderMaterial({
-   uniforms,vertexShader:quadVertex,fragmentShader,depthTest:false,depthWrite:false,blending:T.NoBlending
-  }));
-  mesh.frustumCulled=false;mesh.renderOrder=-10;host.add(mesh);
- }
- screenPass(background,{uTint,uAspect},`
-  uniform vec3 uTint;
-  uniform float uAspect;
-  varying vec2 uvScene;
-  void main(){
-   vec2 p=(uvScene-.5)*vec2(uAspect,1.);
-   vec2 a=(p-vec2(-.30,.28))*vec2(3.4,4.1);
-   vec2 b=(p-vec2(.28,-.25))*vec2(3.4,3.8);
-   vec2 c=(p-vec2(.015,.025))*vec2(4.0,1.9);
-   float upper=exp(-dot(a,a)*2.65),lower=exp(-dot(b,b)*2.35),center=exp(-dot(c,c)*2.45);
-   float fade=smoothstep(0.,.15,min(uvScene.y,1.-uvScene.y));
-   vec3 fog=upper*mix(uTint,vec3(.51,.21,.72),.54)*.14
-      +lower*mix(uTint,vec3(1.,.29,.14),.39)*.15+center*uTint*.040;
-   gl_FragColor=vec4(vec3(5.,5.,7.)/255.+fog*fade,1.);
-  }
- `);
-
- // One small point sprite per particle. Clusters repeat across the draw range so
- // reducing the count on slower devices keeps the same distribution.
- const positions=[], seeds=[];
- let seed=27381;
- const random=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return (seed+.5)/4294967296};
- const spread=()=>random()+random()+random()+random()-2;
- const clouds=[
-  [-.48,.86,-.35,.22,.28,.41], [.45,-.72,-.36,.24,.28,.46],
-  [.41,.59,-.51,.25,.34,.49], [-.40,-.62,-.39,.24,.33,.46],
-  [.0,.08,-.56,.61,.83,.46]
- ];
- for(let i=0;i<orbitParticles[0];i++){
-  const [x,y,z,dx,dy,dz]=clouds[i%clouds.length];
-  positions.push(x+spread()*dx,y+spread()*dy,z+spread()*dz);
-  seeds.push(random(),random(),i%clouds.length/4);
- }
- const particles=new T.BufferGeometry();
- particles.setAttribute('position',new T.Float32BufferAttribute(positions,3));
- particles.setAttribute('aSeed',new T.Float32BufferAttribute(seeds,3));
- const stars=new T.Points(particles,new T.ShaderMaterial({
-  uniforms:{uTime,uTint,uPixel},
-  depthTest:false,depthWrite:false,transparent:true,blending:T.AdditiveBlending,
-  vertexShader:`
-   uniform float uTime,uPixel;
-   attribute vec3 aSeed;
-   varying vec3 vSeed;
-   varying float vFade;
-   void main(){
-    vSeed=aSeed;
-    float t=uTime*.20+aSeed.x*6.28318;
-    vec3 p=position+vec3(sin(t+position.y*2.)*.095,cos(t*.73+position.x*2.)*.09,sin(t*.58)*.105);
-    p.xy+=vec2(p.y,-p.x)*sin(uTime*.068)*.14;
-    vec4 mv=modelViewMatrix*vec4(p,1.);
-    gl_Position=projectionMatrix*mv;
-    vFade=1.-smoothstep(.78,1.,abs(gl_Position.y/gl_Position.w));
-    gl_PointSize=max(1.,(1.25+pow(aSeed.y,4.)*3.6)*uPixel*5.3/-mv.z);
-   }
-  `,
-  fragmentShader:`
-   uniform float uTime;
-   uniform vec3 uTint;
-   varying vec3 vSeed;
-   varying float vFade;
-   void main(){
-    vec2 p=2.*gl_PointCoord-1.;
-    float d=dot(p,p);
-    float light=(.73*exp(-d*5.8)+.20*exp(-d*1.9))*(1.-smoothstep(.23,1.,d));
-    float pulse=.66+.34*sin(uTime*(.75+vSeed.x)+vSeed.x*72.);
-    vec3 fixedTint=mix(vec3(.62,.33,1.),vec3(1.,.48,.24),step(.17,vSeed.z)*(1.-step(.40,vSeed.z)));
-    vec3 color=mix(uTint,fixedTint,.17+vSeed.x*.39);
-    color=mix(color,vec3(1.,.93,.89),pow(vSeed.y,5.)*.45);
-    gl_FragColor=vec4(color,light*vFade*(.39+pulse*.54));
-   }
-  `
- }));
- stars.frustumCulled=false;background.add(stars);
- const uBackdrop={value:target.texture};
- screenPass(scene,{uBackdrop},`
-  uniform sampler2D uBackdrop;
-  varying vec2 uvScene;
-  void main(){gl_FragColor=texture2D(uBackdrop,uvScene);}
- `);
- const glass=new T.ShaderMaterial({
-  uniforms:{uBackdrop,uTint,uSize:{value:viewSize}},
-  vertexShader:`
-   varying vec3 vNormal,vEye,vLocal;
-   void main(){
-    vec4 p=modelViewMatrix*vec4(position,1.);
-    vNormal=normalMatrix*normal;vEye=-p.xyz;vLocal=position;
-    gl_Position=projectionMatrix*p;
-   }
-  `,
-  fragmentShader:`
-   uniform sampler2D uBackdrop;
-   uniform vec2 uSize;
-   uniform vec3 uTint;
-   varying vec3 vNormal,vEye,vLocal;
-   void main(){
-    vec3 n=normalize(vNormal),eye=normalize(vEye);
-    float face=max(dot(n,eye),0.);
-    float fresnel=pow(1.-face,2.45);
-    vec2 uv=gl_FragCoord.xy/uSize;
-    vec2 aspect=vec2(uSize.y/uSize.x,1.);
-    vec2 bend=(refract(-eye,n,.68).xy+eye.xy)*aspect*(.043+.022*fresnel);
-    vec2 spectrum=n.xy*aspect*(.0018+.005*fresnel);
-    vec3 through=vec3(texture2D(uBackdrop,uv+bend+spectrum).r,
-                      texture2D(uBackdrop,uv+bend).g,
-                      texture2D(uBackdrop,uv+bend-spectrum).b);
-    vec3 r=reflect(-eye,n);
-    float reflectionBand=(r.x+.55)*4.8;
-    float strip=exp(-reflectionBand*reflectionBand)*smoothstep(-.36,.94,r.y);
-    float key=pow(max(dot(r,normalize(vec3(-.57,.46,.69))),0.),21.);
-    float cool=pow(max(dot(r,normalize(vec3(.7,.19,.62))),0.),13.);
-    float low=pow(max(dot(r,normalize(vec3(.22,-.73,.61))),0.),19.);
-    vec3 prism=.56+.44*cos(6.28318*(vec3(.05,.37,.68)+r.x*.37+r.y*.23+vLocal.y*.18));
-    vec3 edge=mix(vec3(.64,.66,.77),prism,.48)*fresnel*.94;
-    vec3 highlights=vec3(.94,.86,1.)*(strip*.46+key*.86)
-                  +vec3(.47,.78,1.)*cool*.66+vec3(1.,.50,.52)*low*.46;
-    vec3 crystal=through*.92+edge+highlights+(vec3(.066,.065,.077)+uTint*.048)*(1.-fresnel);
-    gl_FragColor=vec4(crystal,1.);
-   }
-  `
- });
- const sculpture=model.scene;
- sculpture.scale.setScalar(.96);
- sculpture.rotation.set(.025,-.54,.015);
- sculpture.position.y=-.025;
- sculpture.traverse(mesh=>{if(mesh.isMesh){mesh.material.dispose();mesh.material=glass}});
- scene.add(sculpture);
-
- let width=0,height=0,viewportHeight=0,quality=navigator.deviceMemory<=4||navigator.hardwareConcurrency<=4?1:0;
- let elapsed=0,samples=0,frameTime=0,slowFrames=0,lastPaint=null,backdropTime=null;
- function resize(w,h,fullHeight){
-  width=w;height=h;viewportHeight=fullHeight;
-  const ratio=Math.min(devicePixelRatio||1,orbitDPR[quality],Math.sqrt(640000/(w*h)));
-  renderer.setPixelRatio(ratio);renderer.setSize(w,h,false);renderer.getDrawingBufferSize(viewSize);
-  target.setSize(Math.max(1,Math.round(viewSize.x*.78)),Math.max(1,Math.round(viewSize.y*.78)));
-  uAspect.value=w/h;uPixel.value=(target.height*fullHeight/h)/720;
-  particles.setDrawRange(0,orbitParticles[quality]);
-  camera.aspect=w/h;camera.fov=2*Math.atan(Math.tan(Math.PI*16/180)*h/fullHeight)*180/Math.PI;
-  camera.updateProjectionMatrix();lastPaint=backdropTime=null;
- }
- function render(time,gap,pos){
-  if(gap>0 && !orbitMotion.matches && quality<orbitDPR.length-1){
-   frameTime+=gap;samples++;if(gap>23)slowFrames++;
-   if((samples>=12&&frameTime>=460)||samples>=32){
-    if(slowFrames/samples>.38){quality++;resize(width,height,viewportHeight)}
-    samples=0;frameTime=0;slowFrames=0;
-   }
-  }
-  const delta=lastPaint===null||gap===0?0:time-lastPaint;
-  if(delta>0&&delta<orbitPaintInterval[quality]&&!orbitMotion.matches)return;
-  lastPaint=time;
-  if(!orbitMotion.matches){
-   elapsed+=Math.min(delta,130)/1000;
-   sculpture.rotation.y=-.54+elapsed*.26;
-   uTime.value=elapsed;
-  }
-  const slot=Math.floor(pos),fraction=pos-slot;
-  tint.set(...orbitPalette[orbitIndex(slot)]).lerp(nextTint.set(...orbitPalette[orbitIndex(slot+1)]),fraction);
-  if(quality<3||backdropTime===null||time-backdropTime>=92||orbitMotion.matches){
-   renderer.setRenderTarget(target);
-   renderer.render(background,camera);
-   renderer.setRenderTarget(null);backdropTime=time;
-  }
-  renderer.clearDepth();
-  renderer.render(scene,camera);
- }
- return {resize,render,get quality(){return quality}};
-}
-
-async function enhancePicker(){
- const canvas=document.createElement('canvas');
- const options={alpha:false,antialias:true,powerPreference:'high-performance'};
- let context;
- try{context=canvas.getContext('webgl2',options)||canvas.getContext('webgl',options)}catch(_){return}
- if(!context)return;
- canvas.addEventListener('webglcontextlost',e=>{
-  e.preventDefault();
-  V.orbit=null;V.drag=null;V.dirty=false;orbitScene.replaceChildren();
-  orbitPick.classList.remove('spine-pick');
-  if(mode==='pick'&&orbitPick.classList.contains('on'))renderPick();
- });
- try{
-  const orbit=await makeSpineScene(canvas,context);
-  if(context.isContextLost())return;
-  V.orbit=orbit;
-  orbitScene.appendChild(canvas);
- }catch(_){context.getExtension('WEBGL_lose_context')?.loseContext()}
-}
-
-function activateOrbit(){
- orbitPick.classList.add('spine-pick');
- V.els.forEach((card,i)=>{
-  const name=GEN[i][1],title=document.createElement('span');
-  title.className='orbit-jacket-name';title.dataset.title=title.textContent=name;title.setAttribute('aria-hidden','true');
-  card.style.visibility='';card.querySelector('.vdisc').style.transform='';
-  card.classList.add('orbit-jacket');card.dataset.orbitIndex=i;
-  card.setAttribute('role','button');card.setAttribute('aria-label',name);
-  card.tabIndex=0;card.querySelector('.jk').appendChild(title);
- });
- orbitStops.replaceChildren(...GEN.map(([,name,,color],i)=>{
-  const button=document.createElement('button');
-  button.type='button';button.dataset.orbitIndex=i;button.style.setProperty('--c',color);
-  button.setAttribute('aria-label',name);
-  return button;
- }));
- clearTimeout(V.ct);$('#vcap').classList.remove('sw');
- V.orbitIndex=-1;V.settled=-1;V.dirty=true;V.orbitTime=0;
- orbitLayout();
-}
-function orbitLayout(){
- V.w=innerWidth;V.h=innerHeight;
- const landscape=V.w>V.h*1.5;
- V.D=Math.min(V.w*.52,V.h*(landscape?.56:.34),244);
- V.cy=V.h*(landscape?.47:.495);
- V.radius=Math.min(V.w*.43,V.D*1.18);
- V.sp=Math.min(V.w*.37,V.D*.90);
- orbitWrap.style.setProperty('--orbit-y',V.cy+'px');
- V.els.forEach(e=>{e.style.width=e.style.height=V.D+'px'});
- V.orbit.resize(orbitScene.clientWidth,orbitScene.clientHeight,V.h);V.dirty=true;
-}
-function orbitFocus(i){
- const [key]=GEN[i],opened=st[key]?.o||0;
- V.orbitIndex=V.cap=i;
- $('#vcS').textContent=opened>=5?'已抽 · 今日剩 '+qLeft(key)+' 次':opened>0?'继续 '+opened+' / 5':DB[key].length+' 张专辑 · 抽 5 张';
- V.els.forEach((card,j)=>{
-  card.classList.toggle('orbit-front',j===i);
-  card.setAttribute('aria-label',GEN[j][1]+(j===i?(opened>=5?'，查看结果':'，进入抽卡'):'，转到正面'));
-  orbitStops.children[j].setAttribute('aria-pressed',String(j===i));
- });
-}
-function orbitFrame(time){
- if(!V.orbit||V.sel||!orbitPick.classList.contains('on')||document.hidden||orbitFog?.classList.contains('fog-covering'))return;
- const gap=V.orbitTime?time-V.orbitTime:0;
- V.orbitTime=time;
- const dt=Math.min(gap,80);
- if(!V.drag?.axis){
-  const old=V.pos;
-  V.pos=orbitMotion.matches?V.target:V.target+(V.pos-V.target)*Math.exp(-dt/83);
-  if(Math.abs(V.pos-V.target)<.006)V.pos=V.target;
-  V.dirty||=V.pos!==old;
- }
- const i=orbitIndex(Math.round(V.pos));
- if(V.orbitIndex!==i)orbitFocus(i);
- if(!V.drag && V.pos===V.target && V.settled!==i){
-  if(V.settled!==-1&&!orbitMotion.matches){
-   const label=V.els[i].querySelector('.orbit-jacket-name');
-   label.classList.add('glitch');label.addEventListener('animationend',()=>label.classList.remove('glitch'),{once:true});
-  }
-  V.settled=i;
- }
- if(!V.drag&&V.pos===V.target)V.pos=V.target=i;
- if(V.dirty){
-  V.els.forEach((card,j)=>{
-   const a=(j-V.pos)*orbitStep,d=Math.cos(a),s=Math.sin(a),depth=(d+1)/2;
-   const x=V.w/2-V.D/2+V.radius*s;
-   const y=V.cy-V.D/2+V.D*(s*.275-(1-d)*.37);
-   const z=V.D*(d-1)*1.24;
-   const scale=.85+.20*Math.pow(depth,2);
-   card.style.transform=`translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,${z.toFixed(1)}px) rotateY(${(s*48).toFixed(1)}deg) rotateX(${(d-1)*4}deg) scale(${scale.toFixed(3)})`;
-   card.style.opacity=(.22+.78*Math.pow(depth,1.45)).toFixed(3);
-   card.style.zIndex=String(10+Math.round(depth*100));
-  });
- }
- if(!orbitMotion.matches||V.dirty)V.orbit.render(time,gap,V.pos);
- V.dirty=false;
-}
-function orbitTo(i){
- V.target=i+orbitCount*Math.round((V.pos-i)/orbitCount);
- V.dirty=true;
-}
-function orbitChoose(i){
- if(V.sel||busy||mode!=='pick'||!DB||!orbitPick.classList.contains('on'))return;
- if(i!==V.orbitIndex || i!==orbitIndex(V.target) || Math.abs(V.pos-V.target)>.08){orbitTo(i);return}
- V.sel=true;orbitPick.inert=true;vib(10);choose(GEN[i][0]);
-}
-function orbitDown(e){
- if(V.sel||V.drag||!e.isPrimary||e.button!==0)return;
- V.cancelTap=false;
- V.drag={id:e.pointerId,x:e.clientX,y:e.clientY,pos:V.pos,axis:null,
-  card:e.target.closest('.orbit-jacket'),samples:[[performance.now(),e.clientX]]};
-}
-function orbitMove(e){
- const drag=V.drag;
- if(!drag||drag.id!==e.pointerId)return;
- const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
- if(!drag.axis&&Math.hypot(dx,dy)>7){
-  drag.axis=Math.abs(dx)>Math.abs(dy)?'x':'y';V.cancelTap=true;
-  if(drag.axis==='x')orbitWrap.setPointerCapture(e.pointerId);
- }
- if(drag.axis!=='x')return;
- const now=performance.now();
- drag.samples.push([now,e.clientX]);
- while(drag.samples.length>2&&now-drag.samples[0][0]>100)drag.samples.shift();
- V.pos=drag.pos-dx/V.sp;V.dirty=true;
-}
-function orbitUp(e){
- const drag=V.drag;
- if(!drag||drag.id!==e.pointerId)return;
- V.drag=null;if(e.type==='pointercancel')V.cancelTap=true;
- if(!drag.axis&&e.type==='pointerup'&&drag.card){
-  const released=document.elementFromPoint(e.clientX,e.clientY)?.closest('.orbit-jacket');
-  if(released===drag.card){V.cancelTap=true;orbitChoose(Number(released.dataset.orbitIndex))}
-  return;
- }
- if(drag.axis!=='x')return;
- const [t0,x0]=drag.samples[0],[t1,x1]=drag.samples.at(-1);
- const speed=e.type==='pointerup'&&performance.now()-t1<90?(x1-x0)/Math.max(16,t1-t0):0;
- const glide=orbitMotion.matches?0:Math.max(-1.85,Math.min(1.85,-speed*150/V.sp));
- V.target=Math.round(V.pos+glide);V.dirty=true;
-}
-orbitWrap.addEventListener('click',e=>{
- if(!V.orbit||!orbitPick.classList.contains('spine-pick')||(e.detail&&V.cancelTap))return;
- const card=e.target.closest('.orbit-jacket');
- if(card)orbitChoose(Number(card.dataset.orbitIndex));
-});
-orbitStops.addEventListener('click',e=>{
- const button=e.target.closest('button');
- if(button&&!V.sel)orbitTo(Number(button.dataset.orbitIndex));
-});
-orbitPick.addEventListener('keydown',e=>{
- if(!V.orbit||V.sel||!orbitPick.classList.contains('spine-pick'))return;
- if(e.key==='ArrowLeft'||e.key==='ArrowRight'){
-  e.preventDefault();V.target+=(e.key==='ArrowRight'?1:-1);V.dirty=true;
-  if(e.target.closest('.orbit-jacket'))V.els[orbitIndex(V.target)].focus({preventScroll:true});
- }else if((e.key==='Enter'||e.key===' ')&&e.target.classList.contains('orbit-jacket')){
-  e.preventDefault();orbitChoose(Number(e.target.dataset.orbitIndex));
- }
-});
-document.addEventListener('visibilitychange',()=>{V.orbitTime=0;V.dirty=true});
-orbitMotion.addEventListener?.('change',()=>{V.orbitTime=0;V.dirty=true});
+['pointerdown','pointermove','pointerup','pointercancel'].forEach((ev,j)=>vw$().addEventListener(ev,[vDown,vMove,vUp,vUp][j]));
+addEventListener('resize',()=>{if(mode==='pick')vLayout()});
 
 function draw(k){const list=DB[k],idx=[];while(idx.length<5){const i=Math.floor(Math.random()*list.length);if(!idx.includes(i))idx.push(i)}
  return idx.map(i=>{const u=Math.random();const r=u<RAR[2].p?2:u<RAR[2].p+RAR[1].p?1:0;return[i,r]}).sort((a,b)=>a[1]-b[1])}
@@ -1053,7 +597,7 @@ let lt=0;function loop(t){const dt=Math.min(3,(t-(lt||t))/16.67||1);lt=t;
 requestAnimationFrame(loop);
 addEventListener('resize',()=>{if(mode==='crate')layout()});
 
-fetch('albums.json?v=11').then(r=>r.json()).then(d=>{DB=d;if(st._lib!=='g3'){delete st.HIPHOP;delete st.POP;st._lib='g3';save()}for(const g in st){if(g[0]!=='_'&&st[g]&&st[g].p&&(!d[g]||st[g].p.some(x=>!d[g][x[0]])))delete st[g]}for(const g in d)for(const a of d[g])if(a[5])LOC[a[3]]=a[5];renderPick();enhancePicker()}).catch(()=>{$('#vcS').textContent='专辑库加载失败，刷新试试'});
+fetch('albums.json?v=11').then(r=>r.json()).then(d=>{DB=d;if(st._lib!=='g3'){delete st.HIPHOP;delete st.POP;st._lib='g3';save()}for(const g in st){if(g[0]!=='_'&&st[g]&&st[g].p&&(!d[g]||st[g].p.some(x=>!d[g][x[0]])))delete st[g]}for(const g in d)for(const a of d[g])if(a[5])LOC[a[3]]=a[5];renderPick()}).catch(()=>{$('#vcS').textContent='专辑库加载失败，刷新试试'});
 window.__ck={V,sp,COV,get st(){return st},get mode(){return mode},get front(){return front}};
 })();
 </script>
