@@ -165,6 +165,26 @@ body.lg-on #count{opacity:0}
 .cd .eng .tx span{writing-mode:vertical-rl;white-space:nowrap;font-family:"SF Mono",ui-monospace,Menlo,monospace;font-size:clamp(5px,2.3cqw,9.5px);letter-spacing:.22em;color:rgba(235,242,255,.62);text-shadow:0 0 .5px rgba(255,255,255,.9),0 0 4px rgba(200,220,255,.35),0 .5px 0 rgba(0,0,0,.4);max-height:100%;overflow:hidden;text-overflow:ellipsis}
 .cd .eng .tx span b{font-weight:400;color:rgba(235,242,255,.42)}
 .cd .eng svg{position:absolute;left:12%;right:12%;bottom:0;height:19%;width:76%;opacity:.9;background:#f2f0ea;padding:3px 1.5px;box-sizing:border-box;border-radius:1.5px}
+.cd .rear{position:absolute;left:15.5%;top:4.23%;width:80.86%;height:91.54%;border-radius:.6%;
+ display:flex;flex-direction:column;justify-content:space-between;gap:1.5cqw;padding:4cqw 4cqw 3cqw;
+ background:linear-gradient(145deg,var(--rear-tint),#161719);color:rgba(255,255,255,.72);overflow:hidden;
+ pointer-events:none;visibility:hidden;opacity:0;transition:opacity .7s cubic-bezier(.22,1,.36,1),visibility 0s linear .7s;
+ font:clamp(7px,3.1cqw,12px)/1.18 Georgia,"Songti SC","Noto Serif CJK SC","AppleMyungjo","Noto Serif CJK KR",serif}
+.cd.r1 .rear{color:rgba(255,233,188,.78)}
+.cd.engr.back .rear{visibility:visible;opacity:1;transition-delay:0s}
+.cd.engr .eng svg{transition:opacity .7s cubic-bezier(.22,1,.36,1)}
+.cd.engr.back .eng svg{opacity:0}
+.cd .tracks{min-height:0;list-style:none;overflow:hidden}
+.cd .tracks li{display:grid;grid-template-columns:2ch minmax(0,1fr);column-gap:1.8cqw;margin-bottom:.2cqw}
+.cd .tracks li span:last-child{overflow-wrap:anywhere}
+.cd .tracks li span:first-child,.cd .track-more,.cd .release{
+ font-family:"SF Mono",ui-monospace,Menlo,monospace;font-variant-numeric:tabular-nums}
+.cd .tracks .track-more{display:block;margin-top:.65cqw}
+.cd .rear-foot{display:flex;flex:none;align-items:center;justify-content:space-between;gap:2cqw;
+ padding-top:1.7cqw;border-top:1px solid rgba(255,255,255,.15)}
+.cd .release{white-space:nowrap;font-size:clamp(7px,2.8cqw,10px);letter-spacing:.08em}
+.cd .rear-bar{position:relative;flex:none;width:14cqw;height:5cqw;background:#f2f0ea;border-radius:1.5px}
+.cd .rear-bar svg{position:absolute;left:50%;top:50%;width:3.4cqw;height:12cqw;transform:translate(-50%,-50%) rotate(-90deg)}
 #spin{position:absolute;left:0;top:0;z-index:5;touch-action:none;pointer-events:none}
 #stage.on.out #spin{pointer-events:auto}
 #zc{touch-action:none}
@@ -203,7 +223,7 @@ body.lg-on #count{opacity:0}
   <div id="grab"></div><div id="spin"></div>
 </div>
 <div id="count" class="mono"></div><div id="ld" class="mono"><i></i>正在取唱片</div>
-<div id="meta"><div class="al serif" id="mAl"></div><div class="ar mono" id="mAr"></div><div class="row"><button class="pill" id="mPlay">播放</button><button class="pill pri" id="mNext">下一张</button></div></div>
+<div id="meta"><div class="al serif" id="mAl"></div><div class="ar mono" id="mAr"></div><div class="row"><button class="pill" id="mPlay">播放</button><button class="pill" id="mFlip">看封底</button><button class="pill pri" id="mNext">下一张</button></div></div>
 
 <section class="scr" id="final">
   <div class="h mono" id="fH"></div>
@@ -212,7 +232,7 @@ body.lg-on #count{opacity:0}
   <div id="rr"><button class="pill" id="rrB">重新抽</button><span class="mono" id="rrN"></span></div>
   <div class="row"><button class="pill" id="fBack">换个流派</button><a class="pill pri" href="../" style="display:inline-flex;align-items:center;text-decoration:none">返回</a></div>
 </section>
-<div id="zoom"><div class="zc" id="zc"></div><div class="al serif" id="zAl"></div><div class="ar mono" id="zAr"></div><div class="row"><button class="pill" id="zPlay">播放</button><button class="pill pri" id="zX">关闭</button></div></div>
+<div id="zoom"><div class="zc" id="zc"></div><div class="al serif" id="zAl"></div><div class="ar mono" id="zAr"></div><div class="row"><button class="pill" id="zPlay">播放</button><button class="pill" id="zFlip">看封面</button><button class="pill pri" id="zX">关闭</button></div></div>
 <div class="lglass-bar" id="lgBar" aria-label="正在播放">
   <div class="lglass-cov" id="lgCov"></div>
   <div class="lglass-info"><div class="lglass-line" id="lgTxt"></div></div>
@@ -404,8 +424,22 @@ addEventListener('resize',()=>{if(mode==='pick')vLayout()});
 function draw(k){const list=DB[k],idx=[];while(idx.length<5){const i=Math.floor(Math.random()*list.length);if(!idx.includes(i))idx.push(i)}
  return idx.map(i=>{const u=Math.random();const r=u<RAR[2].p?2:u<RAR[2].p+RAR[1].p?1:0;return[i,r]}).sort((a,b)=>a[1]-b[1])}
 
+function rearPrint(a,barcode){
+ const date=(a[6]||'').trim().replace(/-/g,'.')||a[2];
+ const tracks=Array.isArray(a[7])?a[7]:[];
+ const printed=tracks.slice(0,12);
+ const rows=printed.map((name,i)=>`<li><span aria-hidden="true">${String(i+1).padStart(2,'0')}</span><span>${esc(name)}</span></li>`).join('');
+ const more=tracks.length>printed.length?`<li class="track-more">+${tracks.length-printed.length}</li>`:'';
+ return `<div class="rear"><ol class="tracks" aria-label="曲目" role="list">${rows}${more}</ol><div class="rear-foot"><span class="release">℗ ${esc(date)}</span><span class="rear-bar" aria-hidden="true">${barcode}</span></div></div>`;
+}
+function setCaseSide(cd,button,back){
+ cd.classList.toggle('back',back);
+ button.textContent=back?'看封面':'看封底';
+}
 function makeCD(a,r,eng,hid){const d=document.createElement('div');d.className='cd r'+r+(eng?' engr now':'')+(hid?' hid':'');
- d.innerHTML=`<div class="floor"></div><div class="tl"><div class="disc"><img src="${A('disc')}" alt=""></div><div class="cov"></div><div class="cvd"></div><img class="shell" src="${SHELL(r)}" alt="">${r===2?`<div class="sheen"><img src="${A('holo-sheen')}" alt=""></div>`:''}<img class="lid" src="${A('cover-lid-front')}" alt=""><div class="edge"></div><div class="eng"><div class="tx"><span>${esc(a[1])}<b> — ${esc(a[0])}</b></span></div>${barSVG(hash(a[0]+'|'+a[1]))}</div><div class="disc d2"><img src="${A('disc')}" alt=""></div><div class="sweep"></div><div class="tease"></div><div class="shade"></div></div>`;
+ const barcode=barSVG(hash(a[0]+'|'+a[1]));
+ d.style.setProperty('--rear-tint',hexMix(a[4],'#161719',.82));
+ d.innerHTML=`<div class="floor"></div><div class="tl"><div class="disc"><img src="${A('disc')}" alt=""></div><div class="cov"></div><div class="cvd"></div>${rearPrint(a,barcode)}<img class="shell" src="${SHELL(r)}" alt="">${r===2?`<div class="sheen"><img src="${A('holo-sheen')}" alt=""></div>`:''}<img class="lid" src="${A('cover-lid-front')}" alt=""><div class="edge"></div><div class="eng"><div class="tx"><span>${esc(a[1])}<b> — ${esc(a[0])}</b></span></div>${barcode}</div><div class="disc d2"><img src="${A('disc')}" alt=""></div><div class="sweep"></div><div class="tease"></div><div class="shade"></div></div>`;
  fillCover(d,a);return d}
 
 let W,H,X,CY,DY,GAP;
@@ -462,7 +496,7 @@ async function pullOut(){mode='wait';const el0=els[front],a0=DB[G][cur.p[front][
  for(let j=front+1;j<5;j++){const e=els[j];e.style.transition='transform 1s cubic-bezier(.22,1,.36,1)';e.style.transform=`translate3d(${X}px,${innerHeight+60}px,0) rotateX(12deg)`}
  cur.o=front+1;save();
  setTimeout(()=>{el.classList.add('swept');setBg(a[4]);setGlow(r);vib(r?[10,40,16]:8);
-  $('#mAl').textContent=a[1];$('#mAr').textContent=a[0]+' · '+a[2];$('#mPlay').textContent='播放';$('#mNext').textContent=front===4?'看全部':'下一张';
+  $('#mAl').textContent=a[1];$('#mAr').textContent=a[0]+' · '+a[2];$('#mPlay').textContent='播放';$('#mFlip').textContent='看封底';$('#mNext').textContent=front===4?'看全部':'下一张';
   setTimeout(()=>$('#meta').classList.add('on'),350);tilt.target=el;tilt.r=r;setTimeout(()=>el.classList.add('engr'),900)},780)}
 
 // ---- 30s preview audio (fresh fetch each play: iTunes -> Deezer) + Liquid Glass bar ----
@@ -508,6 +542,7 @@ $('#lgNext').onclick=e=>{e.stopPropagation();if(mode==='reveal'){$('#mNext').cli
 $('#mPlay').onclick=()=>{const el=els[front];const a=DB[G][cur.p[front][0]];
  if(el.classList.contains('play')&&nowCd===el&&!auPaused){stopPlay();vib(6)}
  else{startPlay(a,el,$('#mPlay'),front);vib(6)}};
+$('#mFlip').onclick=e=>{const cd=els[front];setCaseSide(cd,e.currentTarget,!cd.classList.contains('back'))};
 $('#mNext').onclick=()=>{if(mode!=='reveal')return;const el=els[front];$('#meta').classList.remove('on');tilt.target=null;
  stopPlay();el.style.transition='transform 1s cubic-bezier(.55,0,.45,1),opacity 1s';el.style.transform=`translate3d(${X}px,${-H-60}px,0) rotateX(-8deg) scale(.86)`;el.style.opacity='0';
  setGlow(0);front++;
@@ -525,8 +560,10 @@ function showFinal(){mode='final';updCount();setGlow(0);const gi=GEN.find(g=>g[0
 function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
 let zoomIdx=0;
 function zoom(a,r,idx){zoomIdx=idx||0;const zc=$('#zc');zc.innerHTML='';const c=makeCD(a,r,1);zc.appendChild(c);$('#zAl').textContent=a[1];$('#zAr').textContent=a[0]+' · '+a[2];
+ setCaseSide(c,$('#zFlip'),false);
  const playingThis=nowAl===a&&!auPaused;if(playingThis){c.classList.add('play');nowCd=c;nowBtn=$('#zPlay');$('#zPlay').textContent='停止'}else $('#zPlay').textContent='播放';
  $('#zoom').classList.add('on');tilt.target=c;tilt.r=r;requestAnimationFrame(()=>c.classList.add('swept'))}
+$('#zFlip').onclick=e=>{const cd=$('#zc .cd');setCaseSide(cd,e.currentTarget,!cd.classList.contains('back'))};
 $('#zPlay').onclick=()=>{const c=$('#zc .cd');const idx=zoomIdx;const item=cur&&cur.p[idx];const a=item?DB[G][item[0]]:nowAl;if(!a)return;
  if(c.classList.contains('play')&&nowCd===c&&!auPaused){stopPlay()}
  else{startPlay(a,c,$('#zPlay'),idx)}};
@@ -560,7 +597,7 @@ let lt=0;function loop(t){const dt=Math.min(3,(t-(lt||t))/16.67||1);lt=t;
 requestAnimationFrame(loop);
 addEventListener('resize',()=>{if(mode==='crate')layout()});
 
-fetch('albums.json?v=8').then(r=>r.json()).then(d=>{DB=d;for(const g in d)for(const a of d[g])if(a[5])LOC[a[3]]=a[5];renderPick()}).catch(()=>{$('#vcS').textContent='专辑库加载失败，刷新试试'});
+fetch('albums.json?v=9').then(r=>r.json()).then(d=>{DB=d;for(const g in d)for(const a of d[g])if(a[5])LOC[a[3]]=a[5];renderPick()}).catch(()=>{$('#vcS').textContent='专辑库加载失败，刷新试试'});
 window.__ck={V,sp,COV,get st(){return st},get mode(){return mode},get front(){return front}};
 })();
 </script>
