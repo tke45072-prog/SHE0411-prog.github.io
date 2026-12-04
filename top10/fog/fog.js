@@ -226,7 +226,7 @@
 
   const visibleLongEnough = atlas.decode().then(paintPrints).then(() => new Promise(resolve => {
     requestAnimationFrame(() => {
-      if (!leaving && !signal.aborted) hold = setTimeout(resolve, ENTRY ? Math.max(1200, 5600 - performance.now()) : 1200);
+      if (!leaving && !signal.aborted) hold = setTimeout(resolve, ENTRY ? Math.max(1200, 5600 - performance.now()) : 2800);
     });
   }));
 
