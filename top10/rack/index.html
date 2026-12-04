@@ -1,0 +1,61 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>我的 CD 架 · 样板</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{background:#050506;color:#f2f2f4;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif;min-height:100%;overflow-x:hidden}
+.top{padding:calc(env(safe-area-inset-top) + 22px) 20px 10px}
+.k{font:600 10px/1 ui-monospace,Menlo,monospace;letter-spacing:.22em;color:#8d8d96}
+h1{font:italic 400 38px/1.05 Didot,"Bodoni 72","Bodoni Moda",serif;margin-top:10px}
+.sub{font-size:12px;color:#8d8d96;margin-top:8px}
+.rack{margin:18px 12px 40px;padding:10px 8px 0;border-radius:18px;background:linear-gradient(180deg,rgba(255,255,255,.05),rgba(255,255,255,.015));border:1px solid rgba(255,255,255,.08);box-shadow:inset 0 1px 0 rgba(255,255,255,.08)}
+.row{display:grid;grid-template-columns:repeat(3,1fr);gap:2px;padding:0 1px 12px;position:relative}
+.row:after{content:"";position:absolute;left:-8px;right:-8px;bottom:0;height:10px;border-radius:2px;background:linear-gradient(180deg,rgba(255,255,255,.16),rgba(255,255,255,.04));box-shadow:0 1px 0 rgba(255,255,255,.18) inset,0 8px 18px rgba(0,0,0,.6)}
+.cd{position:relative;aspect-ratio:1/0.88;border-radius:3px;cursor:pointer;transform-origin:50% 100%;transition:transform .5s cubic-bezier(.2,.8,.2,1),opacity .4s}
+.cd:active{transform:translateY(-3px) scale(.98)}
+.case{position:absolute;inset:0;border-radius:3px;overflow:hidden;background:rgba(255,255,255,.06);box-shadow:0 6px 12px rgba(0,0,0,.55)}
+.case img{position:absolute;top:4%;bottom:4%;left:10%;right:3%;width:87%;height:92%;object-fit:cover}
+.case:before{content:"";position:absolute;left:0;top:0;bottom:0;width:9%;background:linear-gradient(90deg,rgba(255,255,255,.22),rgba(255,255,255,.06) 60%,rgba(0,0,0,.25));z-index:2}
+.case:after{content:"";position:absolute;inset:0;z-index:3;border:1px solid rgba(255,255,255,.22);border-radius:3px;background:linear-gradient(125deg,rgba(255,255,255,.28) 0%,rgba(255,255,255,.05) 28%,rgba(255,255,255,0) 50%,rgba(255,255,255,.08) 100%)}
+.rk{position:absolute;left:12%;bottom:6%;z-index:4;font:600 9px/1 ui-monospace,Menlo,monospace;color:#fff;background:rgba(0,0,0,.45);padding:3px 5px;border-radius:4px;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+/* zoom */
+#z{position:fixed;inset:0;z-index:20;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:none;opacity:0;transition:opacity .45s}
+#z.on{pointer-events:auto;opacity:1}
+#zb{position:absolute;inset:0;background:rgba(5,5,6,.72);backdrop-filter:blur(22px) saturate(1.2);-webkit-backdrop-filter:blur(22px) saturate(1.2)}
+#stage{position:relative;width:min(74vw,320px);aspect-ratio:1/0.88;margin-left:-14vw;transform:scale(.6) translateY(40px);transition:transform .7s cubic-bezier(.2,.8,.2,1)}
+#z.on #stage{transform:none}
+#disc{position:absolute;top:4%;height:92%;aspect-ratio:1;left:8%;border-radius:50%;background:conic-gradient(from 0deg,#d9d9de,#9aa0a8,#f4f4f6,#8f96a0,#e2e2e6,#a4a9b0,#d9d9de);box-shadow:0 8px 24px rgba(0,0,0,.6);transition:left 1s cubic-bezier(.2,.8,.2,1) .25s}
+#disc:after{content:"";position:absolute;inset:0;border-radius:50%;background:radial-gradient(circle,#050506 0 7%,rgba(255,255,255,.65) 7.5% 9%,transparent 9.5% 30%,rgba(0,0,0,.12) 30.5% 31%,transparent 31.5%)}
+#discl{position:absolute;inset:18%;border-radius:50%;background-size:cover;background-position:center;opacity:.85;-webkit-mask:radial-gradient(circle,transparent 0 18%,#000 19%);mask:radial-gradient(circle,transparent 0 18%,#000 19%)}
+#z.on #disc{left:46%;animation:sp 3.2s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+#zc{position:absolute;inset:0}
+#zc .case{box-shadow:0 20px 50px rgba(0,0,0,.7)}
+#info{position:relative;margin-top:34px;text-align:center;padding:0 24px;transform:translateY(12px);opacity:0;transition:all .6s .35s}
+#z.on #info{transform:none;opacity:1}
+#zt{font:italic 400 26px/1.15 Didot,"Bodoni 72","Bodoni Moda",serif}
+#za{font-size:13px;color:#a6a6ae;margin-top:6px}
+#zn{display:inline-block;margin-top:14px;font:600 11px/1 ui-monospace,Menlo,monospace;letter-spacing:.08em;padding:9px 14px;border-radius:99px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.ft{text-align:center;font-size:11px;color:#5c5c64;padding:0 20px 40px}
+</style></head><body>
+<div class="top"><div class="k">MY CD RACK · APPLE MUSIC</div><h1>On Repeat</h1><div class="sub">按你在 Apple Music 的播放次数排 · 现在是示例数据</div></div>
+<div class="rack" id="rack"></div>
+<div class="ft">样板 v1 · 正式 App 会读你资料库里的真实播放次数</div>
+<div id="z"><div id="zb"></div><div id="stage"><div id="disc"><div id="discl"></div></div><div id="zc"></div></div>
+<div id="info"><div id="zt"></div><div id="za"></div><div id="zn"></div></div></div>
+<script>
+const A=[["Masiwei","Dark Horse","2021","covers/HIPHOP-00.svg",412],["Travis Scott","UTOPIA","2023","covers/HIPHOP-16.svg",368],["SZA","SOS","2022","covers/RNB-00.svg",341],["周杰伦","范特西","2001","covers/CPOP-00.svg",297],["The Weeknd","After Hours (Deluxe)","2020","covers/POP-05.svg",256],["谢帝","社区生活2","2024","covers/HIPHOP-41.svg",233],["Taylor Swift","1989 (Taylor's Version)","2023","covers/POP-00.svg",201],["BLACKPINK","BORN PINK","2022","covers/KPOP-04.svg",188],["The Weeknd","Beauty Behind the Madness","2015","covers/RNB-03.svg",162],["周杰伦","11月的萧邦","2005","covers/CPOP-03.svg",141],["BTS","MAP OF THE SOUL : 7","2020","covers/KPOP-00.svg",120],["Ed Sheeran","÷ (Deluxe)","2017","covers/POP-10.svg",98]];
+const src=p=>'../chouka/'+p,R=document.getElementById('rack');
+for(let r=0;r<A.length;r+=3){const row=document.createElement('div');row.className='row';
+ A.slice(r,r+3).forEach((a,j)=>{const i=r+j,c=document.createElement('div');c.className='cd';
+  c.innerHTML='<div class="case"><img loading="lazy" src="'+src(a[3])+'" alt=""></div><div class="rk">'+String(i+1).padStart(2,'0')+'</div>';
+  c.onclick=()=>open(i,c);row.appendChild(c)});R.appendChild(row)}
+const Z=document.getElementById('z');let cur=null;
+function open(i,el){const a=A[i];cur=el;el.style.opacity='.15';
+ document.getElementById('zc').innerHTML='<div class="case"><img src="'+src(a[3])+'" alt=""></div>';
+ document.getElementById('discl').style.backgroundImage='url("'+src(a[3])+'")';
+ document.getElementById('zt').textContent=a[1];document.getElementById('za').textContent=a[0]+' · '+a[2];
+ document.getElementById('zn').textContent='No.'+(i+1)+' · 播放 '+a[4]+' 次';
+ if(navigator.vibrate)navigator.vibrate(8);Z.classList.add('on')}
+Z.onclick=()=>{Z.classList.remove('on');if(cur){const c=cur;setTimeout(()=>c.style.opacity='',300)}};
+</script></body></html>
