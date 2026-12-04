@@ -1,0 +1,138 @@
+#t10-fog {
+  --fog-core: #D6E4FF;
+  --fog-halo: #0047FF;
+  --fog-caption: #8CB8FF;
+  position: fixed;
+  inset: 0;
+  z-index: 2147483647;
+  overflow: hidden;
+  contain: strict;
+  isolation: isolate;
+  background: #000;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  animation: t10-fog-deadline 0s 6s forwards;
+}
+#t10-fog[data-palette="a"] {
+  --fog-core: #E8ECF0;
+  --fog-halo: #9DA7B2;
+  --fog-caption: #CCD2D9;
+}
+#t10-fog[data-palette="c"] {
+  --fog-core: #F5E6D3;
+  --fog-halo: #3A4A5E;
+  --fog-caption: #D9C5AF;
+}
+
+/* Also releases hit testing if the async script never arrives. */
+@keyframes t10-fog-deadline { to { visibility: hidden } }
+@media (scripting: none) { #t10-fog { display: none } }
+
+/* Keep layout and resource loading live, but skip painting the covered page. */
+#t10-fog.fog-covering ~ *, #t10-fog.fog-covering ~ * * { visibility: hidden !important }
+
+#t10-fog .fog-spread {
+  position: absolute;
+  inset: 0;
+}
+#t10-fog .fog-hand {
+  position: absolute;
+  width: 576px;
+  height: 576px;
+  top: calc(50% - 288px);
+  left: calc(50% - 288px);
+  isolation: isolate;
+}
+#t10-fog canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+#t10-fog.fog-painted .fog-hand { animation-name: t10-fog-press }
+#t10-fog.fog-painted .fog-bright { animation-name: t10-fog-bright }
+#t10-fog .fog-clear { opacity: 0 }
+#t10-fog .fog-hand, #t10-fog .fog-spot {
+  mix-blend-mode: screen;
+  mix-blend-mode: plus-lighter;
+}
+
+#t10-fog .fog-palm {
+  position: absolute;
+  left: 50%;
+  top: calc(50% + 46px);
+  transform: translate(-50%, -50%);
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  white-space: nowrap;
+  color: white;
+  font-family: Didot, "Bodoni 72", Georgia, serif;
+  text-align: center;
+}
+#t10-fog .fog-mark {
+  font: italic 400 14px/1 Didot, "Bodoni 72", Georgia, serif;
+  letter-spacing: 5px;
+  padding-left: 5px;
+  opacity: .48;
+}
+#t10-fog.fog-painted .fog-mark { animation-name: t10-fog-type }
+#t10-fog .fog-caption {
+  color: var(--fog-caption);
+  opacity: .75;
+  font-size: 11px;
+  line-height: 1;
+  letter-spacing: 4px;
+  padding-left: 4px;
+}
+#t10-fog :is(.fog-hand, .fog-bright, .fog-mark) {
+  animation-duration: 2.8s;
+  animation-delay: -.45s;
+  animation-timing-function: ease-in-out;
+  animation-iteration-count: infinite;
+}
+@keyframes t10-fog-press { 0%, 100% { transform: scale(1) } 50% { transform: scale(1.04) } }
+@keyframes t10-fog-bright { 0%, 100% { opacity: 0 } 50% { opacity: 1 } }
+@keyframes t10-fog-type { 0%, 100% { opacity: .48 } 50% { opacity: .85 } }
+
+#t10-fog .fog-spot {
+  position: absolute;
+  width: 96px;
+  height: 112px;
+  margin: -56px 0 0 -48px;
+  border-radius: 50%;
+  pointer-events: none;
+  background: radial-gradient(ellipse, var(--fog-core), var(--fog-halo) 23%, transparent 68%);
+  animation: t10-fog-touch 1.2s ease-out forwards;
+}
+@keyframes t10-fog-touch {
+  from { opacity: .72; transform: scale(.36) }
+  to { opacity: 0; transform: scale(1.3) }
+}
+#t10-fog::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image: var(--fog-noise);
+  background-size: 48px 48px;
+  opacity: .025;
+  transform: translateZ(0);
+}
+#t10-fog.fog-leaving {
+  opacity: 0;
+  transition: opacity .55s ease-out;
+}
+#t10-fog.fog-leaving .fog-spread {
+  transform: scale(1.18);
+  transition: transform .55s ease-out;
+}
+#t10-fog.fog-leaving .fog-clear {
+  opacity: .32;
+  transition: opacity .55s ease-in;
+}
+#t10-fog.fog-leaving :is(.fog-hand, .fog-bright, .fog-mark) {
+  animation-play-state: paused;
+}
