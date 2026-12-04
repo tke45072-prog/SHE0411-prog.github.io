@@ -455,7 +455,7 @@ function setDim(el,p){const v=el.querySelector('.cvd');if(!v)return;const u=Math
  const im=el.querySelector('.cov img');if(im){im.style.transition='none';const b=2.5*(1-e);im.style.filter=b>.05?`blur(${b.toFixed(2)}px) saturate(${(.75+.25*e).toFixed(2)})`:'none'}}
 function resetDim(el){const v=el.querySelector('.cvd');if(v){v.style.transition='opacity .7s';v.style.opacity=''}const im=el.querySelector('.cov img');if(im){im.style.transition='filter .7s';im.style.filter=''}}
 let busy=false;
-async function choose(k){if(busy)return;busy=true;G=k;if(!st[k]){if(qLeft(k)<=0){busy=false;return}st[k]={p:draw(k),o:0};qUse(k);save()}cur=st[k];
+async function choose(k){if(busy)return;busy=true;G=k;if(!st[k]){const free=qLeft(k)<=0;st[k]={p:draw(k),o:0};if(!free)qUse(k);save()}cur=st[k];
  const ps=cur.p.map(([i])=>loadCover(DB[k][i][3]));
  $('#pick').classList.remove('on');const ldT=setTimeout(()=>$('#ld').classList.add('on'),250);
  const nxt=cur.p[Math.min(cur.o,4)];
