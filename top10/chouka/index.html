@@ -245,7 +245,7 @@ body.lg-on #count{opacity:0}
 <script src="labels.js?v=5"></script>
 <script>
 (function(){
-const GEN=[['HIPHOP','中文 HIPHOP','说唱','#d6b45a'],['POP','欧美','POP','#3d86f5'],['CPOP','華語樂壇','华语','#d33a40'],['RNB','R&B','节奏布鲁斯','#9466f2'],['KPOP','K-POP','韩流','#ff6fae']];
+const GEN=[['HIPHOP','HIPHOP','说唱','#d6b45a'],['POP','欧美','POP','#3d86f5'],['CPOP','華語樂壇','华语','#d33a40'],['RNB','R&B','节奏布鲁斯','#9466f2'],['KPOP','K-POP','韩流','#ff6fae']];
 const RAR=[{p:.82},{p:.10,pause:0,k:1},{p:.08,pause:0,k:1}];
 const A=n=>(window.CKA&&CKA[n])||'';const SHELL=r=>A(['common-front','gold-front','holo-front-base'][r]);
 const assetsReady=new Promise(res=>{if(window.CKA)return res();const sc=document.createElement('script');sc.src='assets.js?v=3';sc.async=true;let tries=0;
@@ -289,7 +289,7 @@ function setBg(col){const a=bgFlip?$('#bgA'):$('#bgB'),b=bgFlip?$('#bgB'):$('#bg
 function setGlow(r){const g=$('#glow');g.className='';void g.offsetWidth;if(r===1)g.className='gold';if(r===2)g.className='holo';if(r)requestAnimationFrame(()=>g.classList.add('on','breathe'))}
 
 // ---- vinyl genre picker ----
-const LAB={HIPHOP:{tc:'#121212',lines:[['hh_cn',70,46,60,30],['hh_en',28,110,144,42,-7]],name:'中文 HIPHOP',cn:'说唱'},
+const LAB={HIPHOP:{tc:'#121212',lines:[['hh_cn',70,46,60,30],['hh_en',28,110,144,42,-7]],name:'HIPHOP',cn:'说唱'},
  KPOP:{tc:'#ffffff',lines:[['kp_cn',78,48,44,26],['kp_en',32,112,136,36]],name:'K-POP',cn:'韩流'},
  RNB:{tc:'#f6efe2',lines:[['rb_sc',44,48,112,28],['rb_en',48,104,104,52]],name:'R&B',cn:'节奏布鲁斯'},
  POP:{tc:'#ffffff',lines:[['pp_cn',60,50,80,22],['pp_en',38,106,124,46]],name:'欧美',cn:'POP'},
@@ -597,7 +597,7 @@ let lt=0;function loop(t){const dt=Math.min(3,(t-(lt||t))/16.67||1);lt=t;
 requestAnimationFrame(loop);
 addEventListener('resize',()=>{if(mode==='crate')layout()});
 
-fetch('albums.json?v=10').then(r=>r.json()).then(d=>{DB=d;if(st._lib!=='g2'){delete st.HIPHOP;delete st.POP;st._lib='g2';save()}for(const g in st){if(g[0]!=='_'&&st[g]&&st[g].p&&(!d[g]||st[g].p.some(x=>!d[g][x[0]])))delete st[g]}for(const g in d)for(const a of d[g])if(a[5])LOC[a[3]]=a[5];renderPick()}).catch(()=>{$('#vcS').textContent='专辑库加载失败，刷新试试'});
+fetch('albums.json?v=11').then(r=>r.json()).then(d=>{DB=d;if(st._lib!=='g3'){delete st.HIPHOP;delete st.POP;st._lib='g3';save()}for(const g in st){if(g[0]!=='_'&&st[g]&&st[g].p&&(!d[g]||st[g].p.some(x=>!d[g][x[0]])))delete st[g]}for(const g in d)for(const a of d[g])if(a[5])LOC[a[3]]=a[5];renderPick()}).catch(()=>{$('#vcS').textContent='专辑库加载失败，刷新试试'});
 window.__ck={V,sp,COV,get st(){return st},get mode(){return mode},get front(){return front}};
 })();
 </script>
