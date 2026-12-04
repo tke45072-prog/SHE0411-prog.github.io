@@ -27,6 +27,7 @@
 }
 
 /* Also releases hit testing if the async script never arrives. */
+#t10-fog[data-page="entry"] { animation-duration: 0s; animation-delay: 6.4s }
 @keyframes t10-fog-deadline { to { visibility: hidden } }
 @media (scripting: none) { #t10-fog { display: none } }
 
@@ -45,14 +46,14 @@
   left: calc(50% - 288px);
   isolation: isolate;
 }
-#t10-fog canvas {
+#t10-fog canvas, #t10-fog .fog-lift {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
 }
 #t10-fog.fog-painted .fog-hand { animation-name: t10-fog-press }
-#t10-fog.fog-painted .fog-bright { animation-name: t10-fog-bright }
+#t10-fog.fog-painted .fog-soft { animation-name: t10-fog-lift }
 #t10-fog .fog-clear { opacity: 0 }
 #t10-fog .fog-hand, #t10-fog .fog-spot {
   mix-blend-mode: screen;
@@ -87,14 +88,14 @@
   letter-spacing: 4px;
   padding-left: 4px;
 }
-#t10-fog :is(.fog-hand, .fog-bright, .fog-mark) {
+#t10-fog :is(.fog-hand, .fog-soft, .fog-mark) {
   animation-duration: 2.8s;
   animation-delay: -.45s;
   animation-timing-function: ease-in-out;
   animation-iteration-count: infinite;
 }
 @keyframes t10-fog-press { 0%, 100% { transform: scale(1) } 50% { transform: scale(1.04) } }
-@keyframes t10-fog-bright { 0%, 100% { opacity: 0 } 50% { opacity: 1 } }
+@keyframes t10-fog-lift { 0%, 100% { opacity: 1 } 50% { opacity: 0 } }
 @keyframes t10-fog-type { 0%, 100% { opacity: .48 } 50% { opacity: .85 } }
 
 #t10-fog .fog-spot {
@@ -129,10 +130,14 @@
   transform: scale(1.18);
   transition: transform .55s ease-out;
 }
+#t10-fog.fog-leaving .fog-lift {
+  opacity: 0;
+  transition: opacity .55s ease-out;
+}
 #t10-fog.fog-leaving .fog-clear {
   opacity: .32;
   transition: opacity .55s ease-in;
 }
-#t10-fog.fog-leaving :is(.fog-hand, .fog-bright, .fog-mark) {
+#t10-fog.fog-leaving :is(.fog-hand, .fog-soft, .fog-mark) {
   animation-play-state: paused;
 }
