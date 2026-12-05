@@ -232,10 +232,10 @@
     /* Front-face LEFT transparent hinge strip with vertical printed Album + Artist */
     .front-spine {
       position: absolute;
-      left: 2.6%;
-      width: 10.4%;
-      top: 9%;
-      bottom: 7%;
+      left: 2.9%;
+      width: 9.6%;
+      top: 13.2%;
+      bottom: 13.2%;
       display: flex;
       flex-direction: column;
       align-items: center;
@@ -276,22 +276,71 @@
     }
     .front-spine-bar {
       flex: none;
-      width: 62%;
-      height: 15cqw;
-      border-radius: 1px;
-      background:
-        repeating-linear-gradient(180deg,
-          rgba(246,244,240,.82) 0 1px, transparent 1px 2.4px,
-          rgba(246,244,240,.82) 2.4px 4px, transparent 4px 5px,
-          rgba(246,244,240,.82) 5px 5.6px, transparent 5.6px 7.4px,
-          rgba(246,244,240,.82) 7.4px 8.2px, transparent 8.2px 9.2px);
-      opacity: .78;
+      display: block;
+      width: 70%;
+      height: 21%;
+      padding: 2.5px 1.5px;
+      border-radius: 1.5px;
+      background: #f2f0ea;
+      box-shadow: 0 0 0 .5px rgba(0,0,0,.35);
+      opacity: .92;
     }
+    .front-spine-bar svg { display: block; width: 100%; height: 100%; }
     .front-spine-text { flex: 1 1 auto; min-height: 0; }
     .front-spine-artist {
       font: 400 clamp(5.4px, 3.1cqw, 10.5px)/1 var(--sans);
       color: rgba(246, 244, 240, .56);
       letter-spacing: .05em;
+    }
+
+    /* Zoom: name + barcode engrave in slowly (like Top 10) */
+    .zoom-case .front-spine {
+      opacity: 0;
+      clip-path: inset(0 0 100% 0);
+      -webkit-clip-path: inset(0 0 100% 0);
+    }
+    .zoom-case.engr .front-spine {
+      opacity: 1;
+      clip-path: inset(0 0 0 0);
+      -webkit-clip-path: inset(0 0 0 0);
+      transition: clip-path 2.2s cubic-bezier(.45,.05,.25,1), -webkit-clip-path 2.2s cubic-bezier(.45,.05,.25,1), opacity .9s ease;
+    }
+    .zoom-case .front-spine-text { text-shadow: 0 0 .5px rgba(255,255,255,.9), 0 0 4px rgba(200,220,255,.3); }
+
+    /* Blade glint: one thin bright flash across the case */
+    .glint {
+      position: absolute;
+      inset: 0;
+      z-index: 6;
+      overflow: hidden;
+      pointer-events: none;
+      border-radius: 1.2%;
+    }
+    .glint::before {
+      content: '';
+      position: absolute;
+      top: -40%;
+      bottom: -40%;
+      left: -26%;
+      width: 18%;
+      background: linear-gradient(90deg,
+        rgba(255,255,255,0) 0%,
+        rgba(255,255,255,.08) 34%,
+        rgba(255,255,255,.95) 50%,
+        rgba(255,255,255,.08) 66%,
+        rgba(255,255,255,0) 100%);
+      transform: translate3d(0,0,0) rotate(18deg);
+      opacity: 0;
+      mix-blend-mode: screen;
+    }
+    .zoom-case.glint-on .glint::before {
+      animation: glint 1.25s cubic-bezier(.5,.08,.3,1) forwards;
+    }
+    @keyframes glint {
+      0% { transform: translate3d(0,0,0) rotate(18deg); opacity: 0; }
+      12% { opacity: 1; }
+      78% { opacity: .9; }
+      100% { transform: translate3d(800%,0,0) rotate(18deg); opacity: 0; }
     }
 
     .cov {
@@ -573,18 +622,19 @@
       display: block;
     }
     /* Slide out when front is shown */
-    .viewer.is-open:not(.is-back) .disc {
+    .viewer.is-open.is-playing:not(.is-back) .disc {
       opacity: 1;
       transform: translateX(34%);
       transition: transform 1.28s var(--ease-slow) .24s, opacity .36s ease .22s;
     }
     /* Returning from back to front: wait until flip clears the right edge */
-    .viewer.is-open[data-returning-front="1"]:not(.is-back) .disc {
+    .viewer.is-open.is-playing[data-returning-front="1"]:not(.is-back) .disc {
       transition: transform 1.2s var(--ease-slow) .52s, opacity .34s ease .5s;
     }
-    .viewer.is-open:not(.is-back) .disc img {
+    .viewer.is-open.is-playing:not(.is-back) .disc img {
       animation: spin 7.2s linear infinite;
     }
+    .viewer.audio-paused .disc img { animation-play-state: paused; }
     @keyframes spin {
       to { transform: rotate(1turn); }
     }
@@ -780,8 +830,76 @@
       color: var(--ink-faint);
     }
 
-    .viewer-actions {
+    /* Player: Apple-style round play key under the caption */
+    .player {
       margin-top: 22px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+    }
+    .play-key {
+      position: relative;
+      width: 64px;
+      height: 64px;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      background: linear-gradient(180deg, rgba(255,255,255,.16), rgba(255,255,255,.06));
+      border: 1px solid rgba(255,255,255,.18);
+      box-shadow: inset 0 1px 0 rgba(255,255,255,.22), 0 10px 26px rgba(0,0,0,.45);
+      color: #f5f4f1;
+      transition: transform .32s var(--ease), background .3s ease;
+    }
+    .play-key:active { transform: scale(.92); }
+    .play-key svg { width: 24px; height: 24px; fill: currentColor; }
+    .play-key .ic-play { transform: translateX(1.5px); }
+    .play-key .ic-pause { display: none; }
+    .viewer.is-playing:not(.audio-paused) .play-key .ic-play { display: none; }
+    .viewer.is-playing:not(.audio-paused) .play-key .ic-pause { display: block; }
+    .play-key.loading::after {
+      content: '';
+      position: absolute;
+      inset: -4px;
+      border-radius: 50%;
+      border: 1.5px solid rgba(255,255,255,.12);
+      border-top-color: rgba(255,255,255,.7);
+      animation: spin 1s linear infinite;
+    }
+    .now-line {
+      width: min(200px, 60vw);
+      opacity: 0;
+      transform: translateY(4px);
+      transition: opacity .5s ease, transform .6s var(--ease-slow);
+    }
+    .viewer.is-playing .now-line { opacity: 1; transform: none; }
+    .now-track {
+      min-height: 1.3em;
+      font-size: .75rem;
+      color: var(--ink-soft);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      text-align: center;
+    }
+    .now-bar {
+      margin-top: 8px;
+      height: 2px;
+      border-radius: 2px;
+      background: rgba(255,255,255,.12);
+      overflow: hidden;
+    }
+    .now-bar i {
+      display: block;
+      height: 100%;
+      width: 100%;
+      background: rgba(245,244,241,.85);
+      transform-origin: 0 50%;
+      transform: scaleX(0);
+    }
+
+    .viewer-actions {
+      margin-top: 18px;
       display: inline-flex;
       align-items: center;
       justify-content: center;
@@ -858,6 +976,13 @@
         <h2 class="album-title" id="album-title"></h2>
         <p class="album-artist" id="album-artist"></p>
         <p class="album-plays" id="album-plays"></p>
+        <div class="player">
+          <button class="play-key" id="play-key" type="button" aria-label="播放">
+            <svg class="ic-play" viewBox="0 0 24 24"><path d="M7 4.5l13 7.5-13 7.5z"/></svg>
+            <svg class="ic-pause" viewBox="0 0 24 24"><rect x="6" y="4.5" width="4.2" height="15" rx="1.2"/><rect x="13.8" y="4.5" width="4.2" height="15" rx="1.2"/></svg>
+          </button>
+          <div class="now-line"><p class="now-track" id="now-track"></p><div class="now-bar"><i id="now-bar"></i></div></div>
+        </div>
         <div class="viewer-actions">
           <button class="action-pill" id="flip" type="button">看封底</button>
           <button class="action-ghost" id="close-viewer" type="button">返回</button>
@@ -908,6 +1033,9 @@
     let flight = null;
     let returning = false;
     let viewObserver = null;
+    let currentAlbum = null;
+    let fxTimers = [];
+    function clearFxTimers() { fxTimers.forEach(clearTimeout); fxTimers = []; zoomCase.classList.remove('engr', 'glint-on'); }
 
     function coverSrc(album) {
       return '../top10/chouka/' + album.cover;
@@ -956,6 +1084,15 @@
       return img;
     }
 
+    function spineHash(str) { let h = 2166136261; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
+    function spineBarSVG(seed) {
+      let x = seed || 1; const rnd = () => { x ^= x << 13; x ^= x >>> 17; x ^= x << 5; return (x >>> 0) / 4294967296; };
+      const bars = [[1,1],[1,1]]; for (let i = 0; i < 30; i++) bars.push([1 + Math.floor(rnd() * 3), 1 + Math.floor(rnd() * 3)]); bars.push([1,1],[1,1]);
+      const H = 100, tot = bars.reduce((s, b) => s + b[0] + b[1], 0), k = H / tot; let y = 0, out = '';
+      bars.forEach(([w, g]) => { out += `<rect x="0" y="${(y * k).toFixed(2)}" width="10" height="${(w * k * .92).toFixed(2)}"/>`; y += w + g; });
+      return `<svg viewBox="0 0 10 ${H}" preserveAspectRatio="none" fill="#111">${out}</svg>`;
+    }
+
     function makeFrontSpine(album) {
       const spine = document.createElement('span');
       spine.className = 'front-spine';
@@ -979,6 +1116,7 @@
       text.append(sTitle, sep, sArtist);
       const bar = document.createElement('span');
       bar.className = 'front-spine-bar';
+      bar.innerHTML = spineBarSVG(spineHash(album.artist + album.title));
       spine.append(text, bar);
       return spine;
     }
@@ -1125,6 +1263,12 @@
         sideBottom
       );
 
+      const glint = document.createElement('span');
+      glint.className = 'glint';
+      glint.setAttribute('aria-hidden', 'true');
+      const zFront = turn.querySelector('.front');
+      if (zFront) zFront.append(glint);
+
       position.append(shadow, disc, turn);
       zoomCase.replaceChildren(position);
 
@@ -1222,6 +1366,11 @@
 
       button.classList.add('is-lifted');
       viewer.classList.add('is-open');
+      currentAlbum = album;
+      clearFxTimers();
+      const landMs = reduceMotion.matches ? 0 : 760;
+      fxTimers.push(setTimeout(() => zoomCase.classList.add('engr'), landMs + 60));
+      fxTimers.push(setTimeout(() => zoomCase.classList.add('glint-on'), landMs + 2300));
     }
 
     async function closeAlbum() {
@@ -1233,6 +1382,8 @@
       flight?.cancel();
       const to = targetButton ? flightTransform(targetButton) : 'none';
 
+      clearFxTimers();
+      stopPlay();
       viewer.classList.remove('is-open');
       setCaseSide(false);
       setAmbientTint(homeTint, false);
@@ -1263,6 +1414,44 @@
       liftedAlbum = null;
       returning = false;
     }
+
+    const playKey = document.getElementById('play-key');
+    const nowTrack = document.getElementById('now-track');
+    const nowBar = document.getElementById('now-bar');
+    const AU = new Audio(); AU.preload = 'auto'; AU.setAttribute('playsinline', '');
+    let auTok = 0, auReady = false, jpSeq = 0;
+    function dzSearch(q) { return new Promise(res => { const cb = '__ordz' + (++jpSeq); const sc = document.createElement('script'); let ok = false;
+      const clean = () => { delete window[cb]; sc.remove(); };
+      window[cb] = d => { ok = true; res((d && d.data || []).filter(t => t.preview).map(t => ({ s: t.title || '', a: t.artist && t.artist.name || '', p: t.preview }))); clean(); };
+      sc.onerror = () => { res([]); clean(); }; setTimeout(() => { if (!ok) { res([]); clean(); } }, 5000);
+      sc.src = `https://api.deezer.com/search/track?q=${encodeURIComponent(q)}&limit=8&output=jsonp&callback=${cb}`; document.head.appendChild(sc); }); }
+    async function itSearch(q, c) { const ac = new AbortController(); const t = setTimeout(() => ac.abort(), 4000);
+      return fetch(`https://itunes.apple.com/search?term=${encodeURIComponent(q)}&entity=song&limit=8&country=${c}`, { signal: ac.signal }).then(r => r.json())
+        .then(d => (d.results || []).filter(r => r.previewUrl).map(r => ({ s: r.trackName || '', a: r.artistName || '', al: r.collectionName || '', p: r.previewUrl }))).catch(() => []).finally(() => clearTimeout(t)); }
+    async function fetchPreview(artist, album) { const q = `${artist} ${album}`.trim(); const low = x => (x || '').toLowerCase(), fa = low(artist).split(/[ ,/&]/)[0];
+      for (const c of ['us', 'tw']) { const list = await itSearch(q, c); if (list.length) { const hit = list.find(r => low(r.a).includes(fa) && low(r.al).includes(low(album).slice(0, 6))) || list.find(r => low(r.a).includes(fa)) || list[0]; if (hit && hit.p) return hit; } }
+      const dz = await dzSearch(q); if (dz.length) { const hit = dz.find(r => low(r.a).includes(fa)) || dz[0]; if (hit && hit.p) return hit; } return null; }
+    function setNP(album, track) { try { if (!('mediaSession' in navigator)) return;
+      navigator.mediaSession.metadata = new MediaMetadata({ title: track || album.title, artist: album.artist, album: 'On Repeat', artwork: [{ src: new URL(coverSrc(album), location.href).href, sizes: '560x560', type: 'image/jpeg' }] });
+      navigator.mediaSession.setActionHandler('play', () => togglePlay()); navigator.mediaSession.setActionHandler('pause', () => togglePlay()); } catch (e) {} }
+    function stopPlay() { auTok++; auReady = false; AU.pause(); AU.removeAttribute('src'); AU.load();
+      viewer.classList.remove('is-playing', 'audio-paused'); playKey.classList.remove('loading'); playKey.setAttribute('aria-label', '播放'); nowBar.style.transform = 'scaleX(0)'; }
+    async function startPlay() { if (!currentAlbum) return; stopPlay(); const tok = auTok; const album = currentAlbum;
+      AU.src = 'data:audio/wav;base64,UklGRigAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQQAAACAgICA'; AU.play().catch(() => {});
+      viewer.classList.add('is-playing'); playKey.classList.add('loading'); playKey.setAttribute('aria-label', '暂停');
+      nowTrack.textContent = album.title; setNP(album);
+      const hit = await fetchPreview(album.artist, album.title); if (tok !== auTok) return;
+      playKey.classList.remove('loading');
+      if (!hit || !hit.p) { nowTrack.textContent = '暂时没有试听'; setTimeout(() => { if (tok === auTok) stopPlay(); }, 1600); return; }
+      nowTrack.textContent = hit.s || album.title; setNP(album, hit.s); AU.src = hit.p; auReady = true;
+      AU.play().catch(err => { if (tok !== auTok) return; if (err.name === 'NotAllowedError') viewer.classList.add('audio-paused'); else stopPlay(); }); }
+    function togglePlay() { if (!viewer.classList.contains('is-playing')) { startPlay(); return; }
+      if (viewer.classList.contains('audio-paused')) { viewer.classList.remove('audio-paused'); playKey.setAttribute('aria-label', '暂停'); if (auReady) AU.play().catch(() => {}); }
+      else { viewer.classList.add('audio-paused'); playKey.setAttribute('aria-label', '播放'); AU.pause(); } }
+    playKey.addEventListener('click', () => { if (!returning) togglePlay(); });
+    AU.addEventListener('timeupdate', () => { if (auReady && AU.duration) nowBar.style.transform = `scaleX(${Math.min(1, AU.currentTime / AU.duration)})`; });
+    AU.addEventListener('ended', () => { if (auReady) stopPlay(); });
+    window.addEventListener('pagehide', () => stopPlay());
 
     flipBtn.addEventListener('click', () => {
       if (!returning) setCaseSide(!viewer.classList.contains('is-back'));
