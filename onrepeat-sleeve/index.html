@@ -232,14 +232,16 @@
     /* Front-face LEFT transparent hinge strip with vertical printed Album + Artist */
     .front-spine {
       position: absolute;
-      left: 3.1%;
-      width: 7.4%;
-      top: 13.6%;
-      bottom: 13.6%;
+      left: 2.6%;
+      width: 10.4%;
+      top: 9%;
+      bottom: 7%;
       display: flex;
+      flex-direction: column;
       align-items: center;
-      justify-content: center;
-      padding: 2.2cqw .3cqw;
+      justify-content: space-between;
+      gap: 2cqw;
+      padding: 2.2cqw .3cqw 1.6cqw;
       overflow: hidden;
       pointer-events: none;
       background: linear-gradient(
@@ -264,16 +266,30 @@
       line-height: 1;
     }
     .front-spine-title {
-      font: italic 400 clamp(4.5px, 2.55cqw, 8.8px)/1 var(--serif);
+      font: italic 400 clamp(6px, 3.9cqw, 13px)/1 var(--serif);
       color: rgba(246, 244, 240, .88);
       letter-spacing: .06em;
     }
     .front-spine-sep {
-      font: 400 clamp(4px, 2cqw, 7px)/1 var(--sans);
+      font: 400 clamp(5px, 2.8cqw, 9.5px)/1 var(--sans);
       color: rgba(246, 244, 240, .34);
     }
+    .front-spine-bar {
+      flex: none;
+      width: 62%;
+      height: 15cqw;
+      border-radius: 1px;
+      background:
+        repeating-linear-gradient(180deg,
+          rgba(246,244,240,.82) 0 1px, transparent 1px 2.4px,
+          rgba(246,244,240,.82) 2.4px 4px, transparent 4px 5px,
+          rgba(246,244,240,.82) 5px 5.6px, transparent 5.6px 7.4px,
+          rgba(246,244,240,.82) 7.4px 8.2px, transparent 8.2px 9.2px);
+      opacity: .78;
+    }
+    .front-spine-text { flex: 1 1 auto; min-height: 0; }
     .front-spine-artist {
-      font: 400 clamp(4.2px, 2.18cqw, 7.6px)/1 var(--sans);
+      font: 400 clamp(5.4px, 3.1cqw, 10.5px)/1 var(--sans);
       color: rgba(246, 244, 240, .56);
       letter-spacing: .05em;
     }
@@ -424,7 +440,7 @@
       will-change: transform;
     }
     .viewer.is-back .case-turn {
-      transform: rotateY(-180deg);
+      transform: rotateY(180deg);
       transition-delay: .14s;
     }
 
@@ -961,7 +977,9 @@
       sArtist.textContent = album.artist;
 
       text.append(sTitle, sep, sArtist);
-      spine.append(text);
+      const bar = document.createElement('span');
+      bar.className = 'front-spine-bar';
+      spine.append(text, bar);
       return spine;
     }
 
