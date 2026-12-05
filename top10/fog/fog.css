@@ -125,7 +125,12 @@
 #t10-fog.fog-leaving {
   opacity: 0;
   pointer-events: none;
-  transition: opacity .55s ease-out;
+  transition: opacity .37s ease-out .18s;
+}
+/* Prints leave first over black, so no half-faded fingerprints sit on the page. */
+#t10-fog.fog-leaving :is(.fog-hand, .fog-palm) {
+  opacity: 0;
+  transition: opacity .18s ease-out;
 }
 #t10-fog.fog-leaving .fog-lift {
   opacity: 0;
