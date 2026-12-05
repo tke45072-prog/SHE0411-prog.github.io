@@ -1,0 +1,1148 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#070709">
+  <meta name="description" content="On Repeat · 按最常听排列的极简专辑陈列。">
+  <link rel="icon" href="data:,">
+  <title>On Repeat</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #070709;
+      --ink: #f5f5f7;
+      --ink-soft: rgba(245, 245, 247, .56);
+      --ink-faint: rgba(245, 245, 247, .32);
+      --line: rgba(255, 255, 255, .08);
+      --glass-bg: rgba(255, 255, 255, .065);
+      --glass-bg-hover: rgba(255, 255, 255, .12);
+      --glass-border: rgba(255, 255, 255, .13);
+      --ease: cubic-bezier(.22, 1, .36, 1);
+      --ease-slow: cubic-bezier(.19, 1, .22, 1);
+      --ease-turn: cubic-bezier(.36, .04, .18, 1);
+      --serif: Didot, "Bodoni 72", "Bodoni Moda", "Times New Roman", serif;
+      --sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Noto Sans CJK SC", sans-serif;
+      --mono: "SF Mono", Menlo, ui-monospace, monospace;
+      --ambient-tint: #2a2420;
+      font-family: var(--sans);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    html {
+      background: var(--bg);
+      -webkit-text-size-adjust: 100%;
+    }
+    body, h1, h2, p, ol { margin: 0; }
+    body {
+      position: relative;
+      min-height: 100svh;
+      min-height: 100dvh;
+      color: var(--ink);
+      background: var(--bg);
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+      text-rendering: optimizeLegibility;
+    }
+
+    button {
+      font: inherit;
+      color: inherit;
+      cursor: pointer;
+      border: 0;
+      background: none;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+    }
+    button:focus-visible {
+      outline: 1.5px solid rgba(255, 255, 255, .62);
+      outline-offset: 4px;
+    }
+
+    /* Ambient album-colored atmosphere (A/B crossfade layers for silky transitions) */
+    .ambient {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      overflow: hidden;
+      pointer-events: none;
+      background: var(--bg);
+    }
+    .ambient-layer {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      transition: opacity 1.45s var(--ease-slow);
+      will-change: opacity;
+    }
+    .ambient-layer.is-active { opacity: 1; }
+    .ambient-photo {
+      position: absolute;
+      inset: -18%;
+      width: 136%;
+      height: 136%;
+      object-fit: cover;
+      filter: blur(84px) saturate(1.42) brightness(.74);
+      transform: translateZ(0) scale(1.06);
+      opacity: .42;
+      transition: opacity .9s ease;
+    }
+    .ambient-photo[data-ready="0"] { opacity: 0; }
+    .ambient-wash {
+      position: absolute;
+      inset: 0;
+      background:
+        radial-gradient(ellipse 88% 58% at 50% 24%, color-mix(in srgb, var(--layer-tint, #332a24) 44%, transparent), transparent 72%),
+        radial-gradient(ellipse 96% 72% at 50% 82%, color-mix(in srgb, var(--layer-tint, #332a24) 16%, transparent), transparent 78%);
+    }
+    .ambient-vignette {
+      position: absolute;
+      inset: 0;
+      background:
+        radial-gradient(ellipse 92% 62% at 50% 22%, rgba(7, 7, 9, .14), rgba(7, 7, 9, .78) 76%, rgba(7, 7, 9, .94) 100%),
+        linear-gradient(180deg, rgba(7, 7, 9, .34) 0%, rgba(7, 7, 9, .08) 28%, rgba(7, 7, 9, .54) 68%, rgba(7, 7, 9, .92) 100%);
+    }
+
+    /* Main scene */
+    .scene {
+      position: relative;
+      z-index: 1;
+      width: min(100%, 33rem);
+      margin-inline: auto;
+      padding:
+        max(28px, calc(env(safe-area-inset-top) + 14px))
+        max(22px, env(safe-area-inset-right))
+        max(68px, calc(env(safe-area-inset-bottom) + 34px))
+        max(22px, env(safe-area-inset-left));
+    }
+
+    /* Quiet Sleeve-like masthead */
+    .top {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: clamp(26px, 6.8vw, 44px);
+    }
+    .top h1 {
+      font: italic 400 clamp(1.7rem, 6.4vw, 2.2rem)/1 var(--serif);
+      letter-spacing: -.028em;
+      color: rgba(245, 245, 247, .94);
+    }
+    .top-note {
+      font-size: .72rem;
+      letter-spacing: .04em;
+      color: var(--ink-faint);
+      white-space: nowrap;
+    }
+
+    .load-status {
+      margin-top: 64px;
+      text-align: center;
+      color: var(--ink-soft);
+      font-size: .84rem;
+      letter-spacing: .02em;
+    }
+
+    /* Stage container */
+    .stage {
+      opacity: 0;
+      transform: translateY(10px);
+      transition: opacity .85s var(--ease-slow), transform .95s var(--ease-slow);
+    }
+    .stage.is-ready {
+      opacity: 1;
+      transform: none;
+    }
+
+    /* Hero (#1 Most Played): floating centerpiece */
+    .hero {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      padding-top: clamp(4px, 1.5vw, 12px);
+      padding-bottom: clamp(34px, 9vw, 52px);
+    }
+    .hero-album {
+      position: relative;
+      display: block;
+      width: min(68%, 268px);
+      aspect-ratio: 1200 / 1060;
+      border-radius: 4px;
+      transform: translateZ(0);
+      transition: transform .68s var(--ease-slow), opacity .24s ease;
+    }
+    .hero-album::before {
+      content: "";
+      position: absolute;
+      inset: 8% 5% -12%;
+      z-index: -2;
+      border-radius: 14%;
+      background: radial-gradient(ellipse at 50% 56%, color-mix(in srgb, var(--hero-tint, #4a3c32) 52%, transparent), transparent 72%);
+      filter: blur(28px);
+      opacity: .72;
+      pointer-events: none;
+      transition: opacity .68s var(--ease-slow), transform .68s var(--ease-slow);
+    }
+    .hero-album::after {
+      content: "";
+      position: absolute;
+      inset: 14% 6% -6%;
+      z-index: -1;
+      border-radius: 8%;
+      background: rgba(0, 0, 0, .72);
+      filter: blur(24px);
+      transform: translateY(14px) scale(.94);
+      pointer-events: none;
+      transition: transform .68s var(--ease-slow), opacity .68s var(--ease-slow);
+    }
+    @media (hover: hover) {
+      .hero-album:hover {
+        transform: translateY(-6px) scale(1.016);
+      }
+      .hero-album:hover::after {
+        transform: translateY(20px) scale(.92);
+        opacity: .84;
+      }
+    }
+    .hero-album:active {
+      transform: translateY(-2px) scale(.986);
+    }
+    .hero-album.is-lifted {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .hero-meta {
+      margin-top: clamp(22px, 5.8vw, 30px);
+      max-width: 24rem;
+    }
+    .hero-title {
+      font: italic 400 clamp(1.5rem, 5.8vw, 1.95rem)/1.12 var(--serif);
+      letter-spacing: -.018em;
+      color: var(--ink);
+      text-wrap: balance;
+      overflow-wrap: anywhere;
+    }
+    .hero-artist {
+      margin-top: 7px;
+      font-size: .84rem;
+      font-weight: 400;
+      letter-spacing: .015em;
+      color: var(--ink-soft);
+    }
+
+    /* Hairline visual separator between #1 and the rest */
+    .divider {
+      width: 100%;
+      height: 1px;
+      margin-bottom: clamp(28px, 7.6vw, 42px);
+      background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .1) 24%, rgba(255, 255, 255, .1) 76%, transparent);
+    }
+
+    /* Minimal floating rows with whisper-thin ledges */
+    .collection {
+      display: flex;
+      flex-direction: column;
+      gap: clamp(28px, 7.8vw, 42px);
+    }
+    .shelf-row {
+      position: relative;
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      align-items: end;
+      gap: clamp(16px, 4.8vw, 26px);
+      padding: 0 2px clamp(14px, 3.6vw, 18px);
+    }
+    /* Ultra-thin floating ledge line: subtle physical grounding without furniture bulk */
+    .shelf-row::after {
+      content: "";
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 1px;
+      pointer-events: none;
+      background: linear-gradient(
+        90deg,
+        transparent 0%,
+        rgba(255, 255, 255, .06) 10%,
+        rgba(255, 255, 255, .11) 50%,
+        rgba(255, 255, 255, .06) 90%,
+        transparent 100%
+      );
+      box-shadow: 0 6px 18px rgba(0, 0, 0, .55);
+    }
+
+    .shelf-album {
+      position: relative;
+      display: block;
+      width: 100%;
+      aspect-ratio: 1200 / 1060;
+      border-radius: 3px;
+      transform: translateZ(0);
+      transition: transform .62s var(--ease-slow), opacity .22s ease;
+    }
+    .shelf-album::after {
+      content: "";
+      position: absolute;
+      inset: 14% 7% -8%;
+      z-index: -1;
+      border-radius: 6%;
+      background: rgba(0, 0, 0, .68);
+      filter: blur(13px);
+      transform: translateY(7px) scale(.93);
+      pointer-events: none;
+      transition: transform .62s var(--ease-slow), opacity .62s var(--ease-slow);
+    }
+    @media (hover: hover) {
+      .shelf-album:hover {
+        transform: translateY(-5px) scale(1.028);
+      }
+      .shelf-album:hover::after {
+        transform: translateY(12px) scale(.9);
+        opacity: .84;
+      }
+    }
+    .shelf-album:active {
+      transform: translateY(-1px) scale(.972);
+    }
+    .shelf-album.is-lifted {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    /* Transparent Jewel Case anatomy (exact alignment with assets.js) */
+    .case, .cov, .shell, .lid {
+      position: absolute;
+      display: block;
+    }
+    .case, .shell, .lid {
+      inset: 0;
+      width: 100%;
+      height: 100%;
+    }
+    .case img, .disc img {
+      user-select: none;
+      -webkit-user-drag: none;
+    }
+    .cov {
+      left: 15.5%;
+      top: 4.23%;
+      width: 80.86%;
+      height: 91.54%;
+      overflow: hidden;
+      border-radius: .6%;
+      background: #141316;
+    }
+    .cov img {
+      width: 100%;
+      height: 100%;
+      display: block;
+      object-fit: cover;
+    }
+    .lid { opacity: .88; }
+
+    /* Subtle acrylic rim & gentle ambient reflection on cases */
+    .hero-album .case::before,
+    .shelf-album .case::before {
+      content: "";
+      position: absolute;
+      inset: 2.2% 1.6%;
+      border-radius: 2%;
+      box-shadow:
+        0 14px 34px rgba(0, 0, 0, .52),
+        0 2px 7px rgba(0, 0, 0, .48);
+      pointer-events: none;
+    }
+    .hero-album .case::after,
+    .shelf-album .case::after {
+      content: "";
+      position: absolute;
+      inset: 2% 1.5%;
+      border-radius: 2px;
+      pointer-events: none;
+      background:
+        linear-gradient(180deg, rgba(255, 255, 255, .07), transparent 16%, transparent 86%, rgba(0, 0, 0, .24)),
+        linear-gradient(130deg, transparent 22%, rgba(255, 255, 255, .055) 34%, transparent 48%);
+    }
+
+    /* Viewer (Sleeve-style detail overlay) */
+    html:has(.viewer[open]) { overflow: hidden; }
+    .viewer {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      height: 100dvh;
+      max-width: none;
+      max-height: none;
+      margin: 0;
+      border: 0;
+      padding: 0;
+      overflow: auto;
+      overscroll-behavior: contain;
+      background: transparent;
+      color: var(--ink);
+    }
+    .viewer::backdrop { background: transparent; }
+
+    .veil {
+      position: fixed;
+      inset: 0;
+      overflow: hidden;
+      background: #060609;
+      opacity: 0;
+      transition: opacity .78s var(--ease-slow);
+    }
+    .veil-photo {
+      position: absolute;
+      inset: -18%;
+      width: 136%;
+      height: 136%;
+      object-fit: cover;
+      filter: blur(88px) saturate(1.48) brightness(.72);
+      transform: translateZ(0) scale(1.06);
+      opacity: .44;
+      transition: opacity .8s ease;
+    }
+    .veil-photo[data-ready="0"] { opacity: 0; }
+    .veil-wash {
+      position: absolute;
+      inset: 0;
+      background:
+        radial-gradient(ellipse 84% 58% at 50% 38%, color-mix(in srgb, var(--album-tint, #3c322b) 42%, transparent), transparent 70%),
+        radial-gradient(ellipse 92% 70% at 50% 42%, rgba(6, 6, 9, .18), rgba(6, 6, 9, .82) 76%, rgba(6, 6, 9, .95) 100%);
+    }
+    .viewer.is-open .veil { opacity: 1; }
+
+    .viewer-layout {
+      position: relative;
+      min-height: 100%;
+      display: grid;
+      align-content: center;
+      justify-items: center;
+      padding:
+        max(28px, env(safe-area-inset-top))
+        max(20px, env(safe-area-inset-right))
+        max(28px, env(safe-area-inset-bottom))
+        max(20px, env(safe-area-inset-left));
+    }
+
+    .viewer-art {
+      width: min(100%, 28.5rem, max(16.5rem, 102svh - 12.5rem));
+    }
+    .zoom-case {
+      position: relative;
+      width: 78%;
+      aspect-ratio: 1200 / 1060;
+      transform-origin: 0 0;
+      container-type: inline-size;
+    }
+
+    .case-position {
+      position: absolute;
+      inset: 0;
+      perspective: 960px;
+      transition: transform .88s var(--ease-slow);
+    }
+    .viewer.is-back .case-position {
+      transform: translateX(14.1%);
+    }
+
+    .case-turn {
+      position: absolute;
+      inset: 0;
+      transform-style: preserve-3d;
+      transition: transform .92s var(--ease-turn);
+    }
+    .viewer.is-back .case-turn {
+      transform: rotateY(-180deg);
+      transition-delay: .15s;
+    }
+
+    .zoom-case .case {
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+    }
+    .zoom-case .case::before {
+      content: "";
+      position: absolute;
+      inset: 2.3%;
+      border-radius: 2%;
+      background: #141316;
+      box-shadow:
+        0 34px 72px rgba(0, 0, 0, .64),
+        0 12px 26px rgba(0, 0, 0, .5),
+        0 2px 6px rgba(0, 0, 0, .44);
+    }
+    .zoom-case .case::after {
+      content: "";
+      position: absolute;
+      inset: 2% 1.5%;
+      border-radius: 2px;
+      pointer-events: none;
+      background:
+        linear-gradient(180deg, rgba(255, 255, 255, .065), transparent 18%, transparent 86%, rgba(0, 0, 0, .2)),
+        linear-gradient(132deg, transparent 20%, rgba(255, 255, 255, .05) 32%, transparent 46%);
+    }
+    .zoom-case .front { transform: translateZ(.5px); }
+    .zoom-case .back { transform: rotateY(180deg) translateZ(.5px); }
+    .back .shell, .back .lid {
+      transform: scaleX(-1);
+      pointer-events: none;
+    }
+
+    /* Disc emerging from the right edge and spinning calmly */
+    .disc {
+      position: absolute;
+      left: 13.55%;
+      top: 2.05%;
+      width: 84.7%;
+      aspect-ratio: 1;
+      opacity: 0;
+      overflow: hidden;
+      border-radius: 50%;
+      box-shadow:
+        0 16px 38px rgba(0, 0, 0, .58),
+        0 4px 12px rgba(0, 0, 0, .42);
+      transition: transform .52s var(--ease), opacity .32s ease;
+      will-change: transform, opacity;
+    }
+    .disc img {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+    .viewer.is-open:not(.is-back) .disc {
+      opacity: 1;
+      transform: translateX(34%);
+      transition: transform 1.48s var(--ease-slow) .28s, opacity .42s ease .26s;
+    }
+    .viewer.is-open .disc img {
+      animation: spin 7.2s linear infinite;
+    }
+    @keyframes spin {
+      to { transform: rotate(1turn); }
+    }
+
+    /* Back cover (refined minimal editorial print) */
+    .rear {
+      position: absolute;
+      left: 3.64%;
+      top: 4.23%;
+      width: 80.86%;
+      height: 91.54%;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 1.2cqw;
+      padding: 4.2cqw 4.2cqw 3.2cqw;
+      border-radius: 1%;
+      background:
+        radial-gradient(ellipse at 18% 12%, color-mix(in srgb, var(--rear-tint, #322c28) 54%, transparent), transparent 68%),
+        linear-gradient(150deg, color-mix(in srgb, var(--rear-tint, #322c28) 30%, #141417), #0e0e11 86%);
+      color: rgba(245, 245, 247, .9);
+      font: clamp(.48rem, 3.28cqw, .78rem)/1.22 var(--sans);
+      letter-spacing: .01em;
+    }
+    .tracks {
+      flex: 1;
+      list-style: none;
+      min-height: 0;
+      padding: 0;
+      overflow: auto;
+      scrollbar-width: none;
+    }
+    .tracks::-webkit-scrollbar { display: none; }
+    .track {
+      display: grid;
+      grid-template-columns: 2.2ch minmax(0, 1fr);
+      gap: 1.8cqw;
+      align-items: baseline;
+    }
+    .track + li { margin-top: .48cqw; }
+    .track-title {
+      overflow-wrap: anywhere;
+      color: rgba(245, 245, 247, .88);
+    }
+    .track-number, .track-more, .release {
+      color: rgba(245, 245, 247, .42);
+      font-family: var(--mono);
+      font-variant-numeric: tabular-nums;
+    }
+    .track-number {
+      font-size: .86em;
+    }
+    .track-more {
+      margin-top: .8cqw;
+      font-size: .84em;
+    }
+    .rear-foot {
+      flex: none;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 2cqw;
+      padding-top: 1.8cqw;
+      border-top: 1px solid rgba(255, 255, 255, .11);
+    }
+    .release {
+      font-size: clamp(.46rem, 2.8cqw, .64rem);
+      letter-spacing: .04em;
+      white-space: nowrap;
+    }
+    .rear-bar {
+      width: 18.5cqw;
+      height: 5.4cqw;
+      flex: none;
+      padding: 1.1cqw 1.4cqw;
+      border-radius: 1.5px;
+      background: rgba(244, 242, 236, .9);
+      box-shadow: 0 1px 2px rgba(0, 0, 0, .4);
+    }
+    .rear-bar::before {
+      content: "";
+      display: block;
+      height: 100%;
+      background: repeating-linear-gradient(
+        90deg,
+        #111114 0 2%, transparent 2% 4%,
+        #111114 4% 5.5%, transparent 5.5% 8%,
+        #111114 8% 12%, transparent 12% 13.5%,
+        #111114 13.5% 15%, transparent 15% 17.5%,
+        #111114 17.5% 21%, transparent 21% 25%
+      );
+    }
+    @media (max-width: 350px) {
+      .rear { gap: .6cqw; padding-block: 3.2cqw 2.4cqw; }
+      .rear-foot { padding-top: 1.2cqw; }
+    }
+
+    /* Viewer caption: minimal typography + restrained glass controls */
+    .viewer-caption {
+      margin-top: clamp(28px, 7.2vw, 42px);
+      max-width: min(100%, 26rem);
+      text-align: center;
+      opacity: 0;
+      transform: translateY(10px);
+      transition: opacity .26s ease, transform .42s var(--ease);
+    }
+    .viewer.is-open .viewer-caption {
+      opacity: 1;
+      transform: none;
+      transition: opacity .62s ease .3s, transform .82s var(--ease-slow) .3s;
+    }
+    .album-title {
+      font: italic 400 clamp(1.75rem, 6.2vw, 2.45rem)/1.09 var(--serif);
+      letter-spacing: -.02em;
+      color: var(--ink);
+      overflow-wrap: anywhere;
+      text-wrap: balance;
+    }
+    .album-artist {
+      margin-top: 8px;
+      font-size: .875rem;
+      letter-spacing: .015em;
+      color: var(--ink-soft);
+    }
+    .album-plays {
+      margin-top: 7px;
+      font: 400 .7rem/1.4 var(--mono);
+      letter-spacing: .08em;
+      color: var(--ink-faint);
+    }
+
+    .viewer-actions {
+      margin-top: 22px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+    }
+    .action-pill {
+      min-height: 44px;
+      min-width: 96px;
+      padding: 0 20px;
+      border-radius: 999px;
+      border: 1px solid var(--glass-border);
+      background: var(--glass-bg);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      color: rgba(245, 245, 247, .88);
+      font-size: .8125rem;
+      letter-spacing: .02em;
+      transition: background .28s ease, border-color .28s ease, transform .3s var(--ease);
+    }
+    .action-ghost {
+      min-height: 44px;
+      padding: 0 16px;
+      border-radius: 999px;
+      color: var(--ink-soft);
+      font-size: .8125rem;
+      letter-spacing: .02em;
+      transition: color .28s ease, transform .3s var(--ease);
+    }
+    @media (hover: hover) {
+      .action-pill:hover {
+        background: var(--glass-bg-hover);
+        border-color: rgba(255, 255, 255, .22);
+      }
+      .action-ghost:hover {
+        color: var(--ink);
+      }
+    }
+    .action-pill:active,
+    .action-ghost:active {
+      transform: scale(.96);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation: none !important;
+        transition: none !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="ambient" aria-hidden="true">
+    <div class="ambient-layer is-active" id="ambient-a">
+      <img class="ambient-photo" alt="" data-ready="0">
+      <div class="ambient-wash"></div>
+    </div>
+    <div class="ambient-layer" id="ambient-b">
+      <img class="ambient-photo" alt="" data-ready="0">
+      <div class="ambient-wash"></div>
+    </div>
+    <div class="ambient-vignette"></div>
+  </div>
+
+  <main class="scene">
+    <header class="top">
+      <h1 lang="en">On Repeat</h1>
+      <span class="top-note">Apple Music · 示例</span>
+    </header>
+
+    <div class="stage" id="stage" hidden>
+      <section class="hero" id="hero" aria-label="最常听第 1 名"></section>
+      <div class="divider" id="divider" aria-hidden="true" hidden></div>
+      <section class="collection" id="collection" aria-label="其余最常听专辑"></section>
+    </div>
+
+    <p class="load-status" id="load-status" role="status" hidden>专辑架暂时无法载入，请刷新页面重试。</p>
+  </main>
+
+  <dialog class="viewer" id="viewer" aria-labelledby="album-title">
+    <div class="veil" aria-hidden="true">
+      <img class="veil-photo" id="veil-photo" alt="" data-ready="0">
+      <div class="veil-wash"></div>
+    </div>
+    <div class="viewer-layout">
+      <div class="viewer-art">
+        <div class="zoom-case" id="zoom-case"></div>
+      </div>
+      <div class="viewer-caption">
+        <h2 class="album-title" id="album-title"></h2>
+        <p class="album-artist" id="album-artist"></p>
+        <p class="album-plays" id="album-plays"></p>
+        <div class="viewer-actions">
+          <button class="action-pill" id="flip" type="button">看封底</button>
+          <button class="action-ghost" id="close-viewer" type="button">返回</button>
+        </div>
+      </div>
+    </div>
+  </dialog>
+
+  <script src="../top10/chouka/assets.js"></script>
+  <script>
+    const samples = [
+      ['Masiwei', 'Dark Horse', 412],
+      ['Travis Scott', 'UTOPIA', 368],
+      ['SZA', 'SOS', 341],
+      ['周杰伦', '范特西', 297],
+      ['The Weeknd', 'After Hours (Deluxe)', 256],
+      ['谢帝', '社区生活2', 233],
+      ['Taylor Swift', "1989 (Taylor's Version)", 201],
+      ['BLACKPINK', 'BORN PINK', 188],
+      ['The Weeknd', 'Beauty Behind the Madness', 162],
+      ['周杰伦', '11月的萧邦', 141],
+      ['BTS', 'MAP OF THE SOUL : 7', 120],
+      ['Ed Sheeran', '÷ (Deluxe)', 98]
+    ];
+
+    const stage = document.getElementById('stage');
+    const heroEl = document.getElementById('hero');
+    const dividerEl = document.getElementById('divider');
+    const collectionEl = document.getElementById('collection');
+    const viewer = document.getElementById('viewer');
+    const zoomCase = document.getElementById('zoom-case');
+    const titleEl = document.getElementById('album-title');
+    const artistEl = document.getElementById('album-artist');
+    const playsEl = document.getElementById('album-plays');
+    const flipBtn = document.getElementById('flip');
+    const closeBtn = document.getElementById('close-viewer');
+    const veilPhoto = document.getElementById('veil-photo');
+    const ambientLayers = [
+      document.getElementById('ambient-a'),
+      document.getElementById('ambient-b')
+    ];
+
+    const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
+    const openEase = 'cubic-bezier(.19, 1, .22, 1)';
+    const closeEase = 'cubic-bezier(.32, .08, .24, 1)';
+
+    let activeAmbientIdx = 0;
+    let ambientToken = 0;
+    let veilToken = 0;
+    let heroAlbumData = null;
+    let liftedAlbum = null;
+    let flight = null;
+    let returning = false;
+
+    function coverSrc(album) {
+      return '../top10/chouka/' + album.cover;
+    }
+
+    function setVeilPhoto(album) {
+      if (!album) return;
+      const src = coverSrc(album);
+      const token = ++veilToken;
+      if (veilPhoto.getAttribute('src') === src && veilPhoto.complete && veilPhoto.naturalWidth > 0) {
+        veilPhoto.dataset.ready = '1';
+        return;
+      }
+      veilPhoto.dataset.ready = '0';
+      veilPhoto.onload = () => {
+        if (token === veilToken) veilPhoto.dataset.ready = '1';
+      };
+      veilPhoto.onerror = () => {
+        if (token === veilToken) veilPhoto.dataset.ready = '0';
+      };
+      veilPhoto.src = src;
+    }
+
+    function setAmbient(album, immediate = false) {
+      if (!album) return;
+      const tint = album.tint || '#2e2723';
+      const src = coverSrc(album);
+      const token = ++ambientToken;
+
+      const targetIdx = immediate ? activeAmbientIdx : 1 - activeAmbientIdx;
+      const nextLayer = ambientLayers[targetIdx];
+      const prevLayer = ambientLayers[1 - targetIdx];
+      const photo = nextLayer.querySelector('.ambient-photo');
+
+      nextLayer.style.setProperty('--layer-tint', tint);
+      document.documentElement.style.setProperty('--ambient-tint', tint);
+
+      const activate = () => {
+        if (token !== ambientToken) return;
+        photo.dataset.ready = '1';
+        if (immediate) {
+          nextLayer.classList.add('is-active');
+          prevLayer.classList.remove('is-active');
+          return;
+        }
+        requestAnimationFrame(() => {
+          if (token !== ambientToken) return;
+          nextLayer.classList.add('is-active');
+          prevLayer.classList.remove('is-active');
+          activeAmbientIdx = targetIdx;
+        });
+      };
+
+      if (photo.getAttribute('src') === src && photo.complete && photo.naturalWidth > 0) {
+        activate();
+        return;
+      }
+
+      photo.dataset.ready = '0';
+      photo.onload = activate;
+      photo.onerror = () => {
+        if (token !== ambientToken) return;
+        photo.dataset.ready = '0';
+        if (!immediate) {
+          nextLayer.classList.add('is-active');
+          prevLayer.classList.remove('is-active');
+          activeAmbientIdx = targetIdx;
+        }
+      };
+      photo.src = src;
+    }
+
+    function makeImage(className, src) {
+      const img = document.createElement('img');
+      img.className = className;
+      img.src = src;
+      img.alt = '';
+      img.draggable = false;
+      return img;
+    }
+
+    function makeRear(album) {
+      const rear = document.createElement('div');
+      rear.className = 'rear';
+
+      const tracks = document.createElement('ol');
+      tracks.className = 'tracks';
+      tracks.setAttribute('aria-label', '曲目');
+      tracks.setAttribute('role', 'list');
+
+      const list = Array.isArray(album.tracks) ? album.tracks : [];
+      const printed = list.slice(0, 12);
+      printed.forEach((name, index) => {
+        const item = document.createElement('li');
+        const number = document.createElement('span');
+        const label = document.createElement('span');
+        item.className = 'track';
+        number.className = 'track-number';
+        number.setAttribute('aria-hidden', 'true');
+        number.textContent = String(index + 1).padStart(2, '0');
+        label.className = 'track-title';
+        label.textContent = name;
+        item.append(number, label);
+        tracks.append(item);
+      });
+
+      if (list.length > printed.length) {
+        const more = document.createElement('li');
+        more.className = 'track-more';
+        more.textContent = `+${list.length - printed.length}`;
+        tracks.append(more);
+      }
+
+      const footer = document.createElement('span');
+      const release = document.createElement('span');
+      const barcode = document.createElement('span');
+      footer.className = 'rear-foot';
+      release.className = 'release';
+      release.textContent = album.date ? `℗ ${String(album.date).replaceAll('-', '.')}` : `℗ ${album.year || ''}`;
+      barcode.className = 'rear-bar';
+      barcode.setAttribute('aria-hidden', 'true');
+      footer.append(release, barcode);
+
+      rear.append(tracks, footer);
+      return rear;
+    }
+
+    function makeCase(album, side) {
+      const face = document.createElement(side === 'back' ? 'div' : 'span');
+      face.className = `case ${side}`;
+      if (side === 'back') {
+        face.append(makeRear(album));
+      } else {
+        const cover = document.createElement('span');
+        cover.className = 'cov';
+        cover.append(makeImage('cover-image', coverSrc(album)));
+        face.append(cover);
+      }
+      face.append(
+        makeImage('shell', window.CKA['common-front']),
+        makeImage('lid', window.CKA['cover-lid-front'])
+      );
+      return face;
+    }
+
+    function makeZoomCase(album) {
+      const position = document.createElement('div');
+      position.className = 'case-position';
+      const turn = document.createElement('div');
+      turn.className = 'case-turn';
+      const disc = document.createElement('span');
+      disc.className = 'disc';
+      disc.setAttribute('aria-hidden', 'true');
+      disc.append(makeImage('disc-image', window.CKA.disc));
+
+      turn.append(makeCase(album, 'front'), makeCase(album, 'back'));
+      position.append(disc, turn);
+      zoomCase.replaceChildren(position);
+
+      const tint = album.tint || '#2e2723';
+      zoomCase.style.setProperty('--rear-tint', tint);
+      viewer.style.setProperty('--album-tint', tint);
+    }
+
+    function buildStage(albums) {
+      const [first, ...rest] = albums;
+      heroAlbumData = first;
+
+      // #1 Hero centerpiece
+      const heroBtn = document.createElement('button');
+      heroBtn.className = 'hero-album';
+      heroBtn.type = 'button';
+      heroBtn.style.setProperty('--hero-tint', first.tint || '#3b322c');
+      heroBtn.setAttribute('aria-label', `No.${first.rank} · ${first.title} · ${first.artist}`);
+      heroBtn.setAttribute('aria-haspopup', 'dialog');
+      heroBtn.append(makeCase(first, 'shelved'));
+      heroBtn.addEventListener('click', () => openAlbum(first, heroBtn));
+
+      const meta = document.createElement('div');
+      meta.className = 'hero-meta';
+      const heroTitle = document.createElement('h2');
+      heroTitle.className = 'hero-title';
+      heroTitle.textContent = first.title;
+      const heroArtist = document.createElement('p');
+      heroArtist.className = 'hero-artist';
+      heroArtist.textContent = first.artist;
+      meta.append(heroTitle, heroArtist);
+
+      heroEl.replaceChildren(heroBtn, meta);
+
+      // Remaining 11 albums in quiet floating rows of 3
+      collectionEl.replaceChildren();
+      if (rest.length > 0) {
+        dividerEl.hidden = false;
+        for (let offset = 0; offset < rest.length; offset += 3) {
+          const row = document.createElement('div');
+          row.className = 'shelf-row';
+          for (const album of rest.slice(offset, offset + 3)) {
+            const button = document.createElement('button');
+            button.className = 'shelf-album';
+            button.type = 'button';
+            button.setAttribute('aria-label', `No.${album.rank} · ${album.title} · ${album.artist}`);
+            button.setAttribute('aria-haspopup', 'dialog');
+            button.append(makeCase(album, 'shelved'));
+            button.addEventListener('click', () => openAlbum(album, button));
+            row.append(button);
+          }
+          collectionEl.append(row);
+        }
+      }
+
+      setAmbient(first, true);
+      stage.hidden = false;
+      requestAnimationFrame(() => stage.classList.add('is-ready'));
+    }
+
+    function setCaseSide(back) {
+      viewer.classList.toggle('is-back', back);
+      const front = zoomCase.querySelector('.front');
+      const backEl = zoomCase.querySelector('.back');
+      if (front) front.setAttribute('aria-hidden', String(back));
+      if (backEl) backEl.setAttribute('aria-hidden', String(!back));
+      flipBtn.textContent = back ? '看封面' : '看封底';
+    }
+
+    function flightTransform(button) {
+      const source = button.getBoundingClientRect();
+      const destination = zoomCase.getBoundingClientRect();
+      return `translate(${source.left - destination.left}px, ${source.top - destination.top}px) ` +
+        `scale(${source.width / destination.width}, ${source.height / destination.height})`;
+    }
+
+    function openAlbum(album, button) {
+      if (viewer.open || returning) return;
+      liftedAlbum = button;
+      makeZoomCase(album);
+      setCaseSide(false);
+      titleEl.textContent = album.title;
+      artistEl.textContent = album.year ? `${album.artist} · ${album.year}` : album.artist;
+      playsEl.textContent = `No.${album.rank} · 播放 ${album.plays} 次`;
+
+      setVeilPhoto(album);
+      setAmbient(album, false);
+      viewer.showModal();
+      const from = flightTransform(button);
+
+      if (!reduceMotion.matches) {
+        flight = zoomCase.animate(
+          [{ transform: from }, { transform: 'none' }],
+          { duration: 820, easing: openEase }
+        );
+      }
+
+      button.classList.add('is-lifted');
+      viewer.classList.add('is-open');
+    }
+
+    async function closeAlbum() {
+      if (!viewer.open || returning) return;
+      returning = true;
+      const targetButton = liftedAlbum;
+
+      const from = getComputedStyle(zoomCase).transform;
+      flight?.cancel();
+      const to = targetButton ? flightTransform(targetButton) : 'none';
+
+      viewer.classList.remove('is-open');
+      setCaseSide(false);
+      if (heroAlbumData) setAmbient(heroAlbumData, false);
+
+      if (!reduceMotion.matches && targetButton) {
+        flight = zoomCase.animate(
+          [{ transform: from }, { transform: to }],
+          { duration: 680, easing: closeEase, fill: 'forwards' }
+        );
+        try {
+          await flight.finished;
+        } catch (_) {
+          // Animation canceled safely
+        }
+      }
+
+      viewer.close();
+      flight?.cancel();
+      flight = null;
+      if (targetButton) {
+        targetButton.classList.remove('is-lifted');
+        targetButton.focus({ preventScroll: true });
+      }
+      liftedAlbum = null;
+      returning = false;
+    }
+
+    flipBtn.addEventListener('click', () => {
+      if (!returning) setCaseSide(!viewer.classList.contains('is-back'));
+    });
+
+    closeBtn.addEventListener('click', () => {
+      closeAlbum();
+    });
+
+    viewer.addEventListener('click', event => {
+      if (!event.target.closest('.zoom-case, .viewer-caption')) {
+        closeAlbum();
+      }
+    });
+
+    viewer.addEventListener('cancel', event => {
+      event.preventDefault();
+      closeAlbum();
+    });
+
+    async function init() {
+      const response = await fetch('../top10/chouka/albums.json');
+      if (!response.ok || !window.CKA) throw new Error('CD rack assets unavailable');
+      const catalog = Object.values(await response.json()).flat();
+
+      const albums = [];
+      for (const [artist, title, plays] of samples) {
+        const record = catalog.find(entry => entry[0] === artist && entry[1] === title);
+        if (!record) continue;
+        const [, , year, , tint, cover, date, tracks] = record;
+        albums.push({
+          artist,
+          title,
+          plays,
+          rank: albums.length + 1,
+          year,
+          tint,
+          cover,
+          date,
+          tracks
+        });
+      }
+
+      if (albums.length === 0) throw new Error('No matching albums in catalog');
+      buildStage(albums);
+    }
+
+    init().catch(() => {
+      document.getElementById('load-status').hidden = false;
+    });
+  </script>
+</body>
+</html>
