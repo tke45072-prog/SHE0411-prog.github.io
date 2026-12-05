@@ -125,18 +125,6 @@
   pointer-events: none;
   transition: opacity .55s ease-out;
 }
-#t10-fog.fog-leaving .fog-spread {
-  transform: scale(1.18);
-  transition: transform .55s ease-out;
-}
-#t10-fog.fog-leaving .fog-lift {
-  opacity: 0;
-  transition: opacity .55s ease-out;
-}
-#t10-fog.fog-leaving .fog-clear {
-  opacity: .32;
-  transition: opacity .55s ease-in;
-}
 #t10-fog.fog-leaving :is(.fog-hand, .fog-soft, .fog-mark) {
   animation-play-state: paused;
 }
