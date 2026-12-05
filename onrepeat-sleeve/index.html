@@ -3,34 +3,33 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#070709">
-  <meta name="description" content="On Repeat · 按最常听排列的极简专辑陈列。">
+  <meta name="theme-color" content="#f5f3ee">
+  <meta name="description" content="On Repeat · 极简透明 CD 唱片墙。">
   <link rel="icon" href="data:,">
   <title>On Repeat</title>
   <style>
     :root {
-      color-scheme: dark;
-      --bg: #070709;
-      --ink: #f5f5f7;
-      --ink-soft: rgba(245, 245, 247, .56);
-      --ink-faint: rgba(245, 245, 247, .32);
-      --line: rgba(255, 255, 255, .08);
-      --glass-bg: rgba(255, 255, 255, .065);
-      --glass-bg-hover: rgba(255, 255, 255, .12);
-      --glass-border: rgba(255, 255, 255, .13);
+      color-scheme: light;
+      --paper: #f5f3ee;
+      --paper-top: #f8f6f2;
+      --paper-bottom: #eeebe4;
+      --ink: #181715;
+      --ink-soft: rgba(24, 23, 21, .58);
+      --ink-faint: rgba(24, 23, 21, .38);
+      --glass-bg: rgba(255, 255, 255, .66);
+      --glass-bg-hover: rgba(255, 255, 255, .86);
+      --glass-border: rgba(24, 23, 21, .11);
       --ease: cubic-bezier(.22, 1, .36, 1);
       --ease-slow: cubic-bezier(.19, 1, .22, 1);
-      --ease-turn: cubic-bezier(.36, .04, .18, 1);
       --serif: Didot, "Bodoni 72", "Bodoni Moda", "Times New Roman", serif;
       --sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Noto Sans CJK SC", sans-serif;
       --mono: "SF Mono", Menlo, ui-monospace, monospace;
-      --ambient-tint: #2a2420;
       font-family: var(--sans);
     }
 
     *, *::before, *::after { box-sizing: border-box; }
     html {
-      background: var(--bg);
+      background: var(--paper);
       -webkit-text-size-adjust: 100%;
     }
     body, h1, h2, p, ol { margin: 0; }
@@ -39,7 +38,7 @@
       min-height: 100svh;
       min-height: 100dvh;
       color: var(--ink);
-      background: var(--bg);
+      background: linear-gradient(180deg, var(--paper-top) 0%, var(--paper) 46%, var(--paper-bottom) 100%);
       overflow-x: hidden;
       -webkit-font-smoothing: antialiased;
       text-rendering: optimizeLegibility;
@@ -56,265 +55,114 @@
       touch-action: manipulation;
     }
     button:focus-visible {
-      outline: 1.5px solid rgba(255, 255, 255, .62);
+      outline: 1.5px solid rgba(24, 23, 21, .52);
       outline-offset: 4px;
     }
 
-    /* Ambient album-colored atmosphere (A/B crossfade layers for silky transitions) */
-    .ambient {
-      position: fixed;
-      inset: 0;
-      z-index: 0;
-      overflow: hidden;
-      pointer-events: none;
-      background: var(--bg);
-    }
-    .ambient-layer {
-      position: absolute;
-      inset: 0;
-      opacity: 0;
-      transition: opacity 1.45s var(--ease-slow);
-      will-change: opacity;
-    }
-    .ambient-layer.is-active { opacity: 1; }
-    .ambient-photo {
-      position: absolute;
-      inset: -18%;
-      width: 136%;
-      height: 136%;
-      object-fit: cover;
-      filter: blur(84px) saturate(1.42) brightness(.74);
-      transform: translateZ(0) scale(1.06);
-      opacity: .42;
-      transition: opacity .9s ease;
-    }
-    .ambient-photo[data-ready="0"] { opacity: 0; }
-    .ambient-wash {
-      position: absolute;
-      inset: 0;
-      background:
-        radial-gradient(ellipse 88% 58% at 50% 24%, color-mix(in srgb, var(--layer-tint, #332a24) 44%, transparent), transparent 72%),
-        radial-gradient(ellipse 96% 72% at 50% 82%, color-mix(in srgb, var(--layer-tint, #332a24) 16%, transparent), transparent 78%);
-    }
-    .ambient-vignette {
-      position: absolute;
-      inset: 0;
-      background:
-        radial-gradient(ellipse 92% 62% at 50% 22%, rgba(7, 7, 9, .14), rgba(7, 7, 9, .78) 76%, rgba(7, 7, 9, .94) 100%),
-        linear-gradient(180deg, rgba(7, 7, 9, .34) 0%, rgba(7, 7, 9, .08) 28%, rgba(7, 7, 9, .54) 68%, rgba(7, 7, 9, .92) 100%);
-    }
-
-    /* Main scene */
+    /* Full-bleed gallery wall layout */
     .scene {
       position: relative;
       z-index: 1;
-      width: min(100%, 33rem);
+      width: min(100%, 44rem);
       margin-inline: auto;
       padding:
-        max(28px, calc(env(safe-area-inset-top) + 14px))
-        max(22px, env(safe-area-inset-right))
-        max(68px, calc(env(safe-area-inset-bottom) + 34px))
-        max(22px, env(safe-area-inset-left));
+        max(18px, calc(env(safe-area-inset-top) + 10px))
+        max(14px, env(safe-area-inset-right))
+        max(36px, calc(env(safe-area-inset-bottom) + 22px))
+        max(14px, env(safe-area-inset-left));
     }
 
-    /* Quiet Sleeve-like masthead */
+    /* Ultra-minimal quiet header so CDs fill the viewport from top to bottom */
     .top {
       display: flex;
       align-items: baseline;
       justify-content: space-between;
-      gap: 12px;
-      margin-bottom: clamp(26px, 6.8vw, 44px);
+      padding: 0 2px;
+      margin-bottom: clamp(12px, 3.4vw, 20px);
     }
     .top h1 {
-      font: italic 400 clamp(1.7rem, 6.4vw, 2.2rem)/1 var(--serif);
-      letter-spacing: -.028em;
-      color: rgba(245, 245, 247, .94);
+      font: italic 400 clamp(1.32rem, 4.8vw, 1.65rem)/1 var(--serif);
+      letter-spacing: -.024em;
+      color: rgba(24, 23, 21, .86);
     }
     .top-note {
-      font-size: .72rem;
-      letter-spacing: .04em;
+      font: 400 .66rem/1 var(--mono);
+      letter-spacing: .12em;
+      text-transform: uppercase;
       color: var(--ink-faint);
-      white-space: nowrap;
     }
 
     .load-status {
-      margin-top: 64px;
+      margin-top: 72px;
       text-align: center;
       color: var(--ink-soft);
       font-size: .84rem;
       letter-spacing: .02em;
     }
 
-    /* Stage container */
-    .stage {
+    /* Full-screen CD Wall: 2x6 on mobile (390x844 fills top-to-bottom), 3x4 on wider viewports */
+    .wall {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: clamp(14px, 4vw, 22px) clamp(12px, 3.4vw, 20px);
       opacity: 0;
-      transform: translateY(10px);
-      transition: opacity .85s var(--ease-slow), transform .95s var(--ease-slow);
+      transform: translateY(8px);
+      transition: opacity .8s var(--ease-slow), transform .9s var(--ease-slow);
     }
-    .stage.is-ready {
+    .wall.is-ready {
       opacity: 1;
       transform: none;
     }
-
-    /* Hero (#1 Most Played): floating centerpiece */
-    .hero {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      text-align: center;
-      padding-top: clamp(4px, 1.5vw, 12px);
-      padding-bottom: clamp(34px, 9vw, 52px);
-    }
-    .hero-album {
-      position: relative;
-      display: block;
-      width: min(68%, 268px);
-      aspect-ratio: 1200 / 1060;
-      border-radius: 4px;
-      transform: translateZ(0);
-      transition: transform .68s var(--ease-slow), opacity .24s ease;
-    }
-    .hero-album::before {
-      content: "";
-      position: absolute;
-      inset: 8% 5% -12%;
-      z-index: -2;
-      border-radius: 14%;
-      background: radial-gradient(ellipse at 50% 56%, color-mix(in srgb, var(--hero-tint, #4a3c32) 52%, transparent), transparent 72%);
-      filter: blur(28px);
-      opacity: .72;
-      pointer-events: none;
-      transition: opacity .68s var(--ease-slow), transform .68s var(--ease-slow);
-    }
-    .hero-album::after {
-      content: "";
-      position: absolute;
-      inset: 14% 6% -6%;
-      z-index: -1;
-      border-radius: 8%;
-      background: rgba(0, 0, 0, .72);
-      filter: blur(24px);
-      transform: translateY(14px) scale(.94);
-      pointer-events: none;
-      transition: transform .68s var(--ease-slow), opacity .68s var(--ease-slow);
-    }
-    @media (hover: hover) {
-      .hero-album:hover {
-        transform: translateY(-6px) scale(1.016);
-      }
-      .hero-album:hover::after {
-        transform: translateY(20px) scale(.92);
-        opacity: .84;
+    @media (min-width: 600px) {
+      .wall {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 24px 20px;
       }
     }
-    .hero-album:active {
-      transform: translateY(-2px) scale(.986);
-    }
-    .hero-album.is-lifted {
-      opacity: 0;
-      pointer-events: none;
-    }
 
-    .hero-meta {
-      margin-top: clamp(22px, 5.8vw, 30px);
-      max-width: 24rem;
-    }
-    .hero-title {
-      font: italic 400 clamp(1.5rem, 5.8vw, 1.95rem)/1.12 var(--serif);
-      letter-spacing: -.018em;
-      color: var(--ink);
-      text-wrap: balance;
-      overflow-wrap: anywhere;
-    }
-    .hero-artist {
-      margin-top: 7px;
-      font-size: .84rem;
-      font-weight: 400;
-      letter-spacing: .015em;
-      color: var(--ink-soft);
-    }
-
-    /* Hairline visual separator between #1 and the rest */
-    .divider {
-      width: 100%;
-      height: 1px;
-      margin-bottom: clamp(28px, 7.6vw, 42px);
-      background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .1) 24%, rgba(255, 255, 255, .1) 76%, transparent);
-    }
-
-    /* Minimal floating rows with whisper-thin ledges */
-    .collection {
-      display: flex;
-      flex-direction: column;
-      gap: clamp(28px, 7.8vw, 42px);
-    }
-    .shelf-row {
-      position: relative;
-      display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      align-items: end;
-      gap: clamp(16px, 4.8vw, 26px);
-      padding: 0 2px clamp(14px, 3.6vw, 18px);
-    }
-    /* Ultra-thin floating ledge line: subtle physical grounding without furniture bulk */
-    .shelf-row::after {
-      content: "";
-      position: absolute;
-      left: 0;
-      right: 0;
-      bottom: 0;
-      height: 1px;
-      pointer-events: none;
-      background: linear-gradient(
-        90deg,
-        transparent 0%,
-        rgba(255, 255, 255, .06) 10%,
-        rgba(255, 255, 255, .11) 50%,
-        rgba(255, 255, 255, .06) 90%,
-        transparent 100%
-      );
-      box-shadow: 0 6px 18px rgba(0, 0, 0, .55);
-    }
-
-    .shelf-album {
+    .wall-album {
       position: relative;
       display: block;
       width: 100%;
       aspect-ratio: 1200 / 1060;
       border-radius: 3px;
       transform: translateZ(0);
-      transition: transform .62s var(--ease-slow), opacity .22s ease;
+      transition: transform .58s var(--ease-slow), opacity .22s ease;
     }
-    .shelf-album::after {
+    /* Natural layered gallery drop shadow tuned for warm-white paper */
+    .wall-album::before {
       content: "";
       position: absolute;
-      inset: 14% 7% -8%;
+      inset: 3% 2.4% 2.8% 2.4%;
       z-index: -1;
-      border-radius: 6%;
-      background: rgba(0, 0, 0, .68);
-      filter: blur(13px);
-      transform: translateY(7px) scale(.93);
+      border-radius: 3px;
+      box-shadow:
+        0 1px 2px rgba(24, 21, 18, .12),
+        0 6px 14px -3px rgba(24, 21, 18, .13),
+        0 18px 30px -10px rgba(24, 21, 18, .14);
+      transition: box-shadow .58s var(--ease-slow);
       pointer-events: none;
-      transition: transform .62s var(--ease-slow), opacity .62s var(--ease-slow);
     }
     @media (hover: hover) {
-      .shelf-album:hover {
-        transform: translateY(-5px) scale(1.028);
+      .wall-album:hover {
+        transform: translateY(-4px) scale(1.018);
       }
-      .shelf-album:hover::after {
-        transform: translateY(12px) scale(.9);
-        opacity: .84;
+      .wall-album:hover::before {
+        box-shadow:
+          0 2px 4px rgba(24, 21, 18, .13),
+          0 12px 24px -4px rgba(24, 21, 18, .16),
+          0 26px 40px -12px rgba(24, 21, 18, .18);
       }
     }
-    .shelf-album:active {
-      transform: translateY(-1px) scale(.972);
+    .wall-album:active {
+      transform: translateY(-1px) scale(.982);
     }
-    .shelf-album.is-lifted {
+    .wall-album.is-lifted {
       opacity: 0;
       pointer-events: none;
     }
 
-    /* Transparent Jewel Case anatomy (exact alignment with assets.js) */
+    /* Transparent Jewel Case anatomy tuned specifically for light gallery background */
     .case, .cov, .shell, .lid {
       position: absolute;
       display: block;
@@ -328,6 +176,40 @@
       user-select: none;
       -webkit-user-drag: none;
     }
+
+    /* Crisp acrylic case backing so transparent plastic tray & hinges read clearly on white */
+    .case-tray {
+      position: absolute;
+      inset: 2.3% 2.1%;
+      border-radius: 1.8%;
+      background:
+        linear-gradient(90deg,
+          rgba(218, 221, 226, .62) 0%,
+          rgba(244, 245, 247, .74) 4.2%,
+          rgba(202, 206, 212, .56) 9.8%,
+          rgba(232, 234, 238, .66) 13.6%,
+          rgba(24, 24, 26, .08) 14.3%,
+          rgba(246, 245, 242, .85) 15%
+        );
+      box-shadow:
+        inset 0 0 0 1px rgba(24, 26, 30, .15),
+        inset 0 1px 0 rgba(255, 255, 255, .86),
+        inset 1px 0 0 rgba(255, 255, 255, .62);
+      pointer-events: none;
+    }
+    /* Mirrored acrylic tray for back face (hinges sit on right side when flipped) */
+    .case.back .case-tray {
+      background:
+        linear-gradient(270deg,
+          rgba(218, 221, 226, .62) 0%,
+          rgba(244, 245, 247, .74) 4.2%,
+          rgba(202, 206, 212, .56) 9.8%,
+          rgba(232, 234, 238, .66) 13.6%,
+          rgba(24, 24, 26, .08) 14.3%,
+          rgba(246, 245, 242, .88) 15%
+        );
+    }
+
     .cov {
       left: 15.5%;
       top: 4.23%;
@@ -335,7 +217,8 @@
       height: 91.54%;
       overflow: hidden;
       border-radius: .6%;
-      background: #141316;
+      background: #e6e3dc;
+      box-shadow: 0 0 0 .5px rgba(20, 20, 22, .12);
     }
     .cov img {
       width: 100%;
@@ -343,33 +226,27 @@
       display: block;
       object-fit: cover;
     }
-    .lid { opacity: .88; }
-
-    /* Subtle acrylic rim & gentle ambient reflection on cases */
-    .hero-album .case::before,
-    .shelf-album .case::before {
-      content: "";
-      position: absolute;
-      inset: 2.2% 1.6%;
-      border-radius: 2%;
-      box-shadow:
-        0 14px 34px rgba(0, 0, 0, .52),
-        0 2px 7px rgba(0, 0, 0, .48);
-      pointer-events: none;
+    .shell {
+      filter: contrast(1.06);
     }
-    .hero-album .case::after,
-    .shelf-album .case::after {
+    .lid {
+      opacity: .76;
+    }
+
+    /* Subtle specular sheen on transparent acrylic cover */
+    .case::after {
       content: "";
       position: absolute;
-      inset: 2% 1.5%;
-      border-radius: 2px;
+      inset: 2.3% 2.1%;
+      border-radius: 1.8%;
       pointer-events: none;
       background:
-        linear-gradient(180deg, rgba(255, 255, 255, .07), transparent 16%, transparent 86%, rgba(0, 0, 0, .24)),
-        linear-gradient(130deg, transparent 22%, rgba(255, 255, 255, .055) 34%, transparent 48%);
+        linear-gradient(180deg, rgba(255, 255, 255, .26), transparent 14%, transparent 88%, rgba(20, 20, 24, .09)),
+        linear-gradient(132deg, transparent 22%, rgba(255, 255, 255, .16) 33%, transparent 45%);
+      box-shadow: inset 0 0 0 .75px rgba(255, 255, 255, .45);
     }
 
-    /* Viewer (Sleeve-style detail overlay) */
+    /* Viewer (Light gallery detail overlay with soft pastel ambient bloom) */
     html:has(.viewer[open]) { overflow: hidden; }
     .viewer {
       position: fixed;
@@ -393,9 +270,11 @@
       position: fixed;
       inset: 0;
       overflow: hidden;
-      background: #060609;
+      background: rgba(246, 244, 239, .92);
+      backdrop-filter: blur(24px) saturate(1.12);
+      -webkit-backdrop-filter: blur(24px) saturate(1.12);
       opacity: 0;
-      transition: opacity .78s var(--ease-slow);
+      transition: opacity .74s var(--ease-slow);
     }
     .veil-photo {
       position: absolute;
@@ -403,18 +282,18 @@
       width: 136%;
       height: 136%;
       object-fit: cover;
-      filter: blur(88px) saturate(1.48) brightness(.72);
-      transform: translateZ(0) scale(1.06);
-      opacity: .44;
-      transition: opacity .8s ease;
+      filter: blur(92px) saturate(1.38) brightness(1.12);
+      transform: translateZ(0) scale(1.05);
+      opacity: .22;
+      transition: opacity .85s ease;
     }
     .veil-photo[data-ready="0"] { opacity: 0; }
     .veil-wash {
       position: absolute;
       inset: 0;
       background:
-        radial-gradient(ellipse 84% 58% at 50% 38%, color-mix(in srgb, var(--album-tint, #3c322b) 42%, transparent), transparent 70%),
-        radial-gradient(ellipse 92% 70% at 50% 42%, rgba(6, 6, 9, .18), rgba(6, 6, 9, .82) 76%, rgba(6, 6, 9, .95) 100%);
+        radial-gradient(ellipse 84% 56% at 50% 38%, color-mix(in srgb, var(--album-tint, #d8d1c7) 18%, transparent), transparent 68%),
+        radial-gradient(ellipse 96% 80% at 50% 50%, rgba(246, 244, 239, .24), rgba(245, 243, 238, .86) 80%, rgba(245, 243, 238, .96) 100%);
     }
     .viewer.is-open .veil { opacity: 1; }
 
@@ -425,16 +304,21 @@
       align-content: center;
       justify-items: center;
       padding:
-        max(28px, env(safe-area-inset-top))
-        max(20px, env(safe-area-inset-right))
-        max(28px, env(safe-area-inset-bottom))
-        max(20px, env(safe-area-inset-left));
+        max(26px, env(safe-area-inset-top))
+        max(18px, env(safe-area-inset-right))
+        max(26px, env(safe-area-inset-bottom))
+        max(18px, env(safe-area-inset-left));
     }
 
     .viewer-art {
       width: min(100%, 28.5rem, max(16.5rem, 102svh - 12.5rem));
     }
+
     .zoom-case {
+      --bx: 2.1%;
+      --by: 2.3%;
+      --case-depth: 7.4cqw;
+      --half-depth: calc(var(--case-depth) / 2);
       position: relative;
       width: 78%;
       aspect-ratio: 1200 / 1060;
@@ -445,57 +329,283 @@
     .case-position {
       position: absolute;
       inset: 0;
-      perspective: 960px;
-      transition: transform .88s var(--ease-slow);
+      perspective: 1120px;
+      perspective-origin: 50% 48%;
+      transition: transform .92s var(--ease-slow);
     }
     .viewer.is-back .case-position {
       transform: translateX(14.1%);
     }
 
+    /* Soft ambient ground shadow behind the 3D box (independent of rotating faces) */
+    .case-shadow {
+      position: absolute;
+      inset: 6% 5% -1% 5%;
+      border-radius: 6%;
+      background: rgba(24, 21, 18, .16);
+      filter: blur(24px);
+      transform: translateY(14px) scale(.94);
+      opacity: 0;
+      transition: opacity .72s var(--ease-slow), transform .9s var(--ease-slow);
+      pointer-events: none;
+    }
+    .viewer.is-open .case-shadow {
+      opacity: 1;
+      transform: translateY(15px) scale(.95);
+    }
+    .viewer.is-turning .case-shadow {
+      opacity: .55;
+      transform: translateY(20px) scale(.56, .92);
+    }
+
+    /* True 3D Jewel Case Box (~1cm real proportion depth) */
     .case-turn {
       position: absolute;
       inset: 0;
       transform-style: preserve-3d;
-      transition: transform .92s var(--ease-turn);
+      -webkit-transform-style: preserve-3d;
+      transform: rotateY(0deg);
+      will-change: transform;
     }
-    .viewer.is-back .case-turn {
-      transform: rotateY(-180deg);
-      transition-delay: .15s;
+
+    /* Smooth physical turn: +180deg brings the LEFT printed spine right across the viewer! */
+    .viewer[data-turn="to-back"] .case-turn {
+      animation: turn-to-back 1.24s cubic-bezier(.34, .06, .18, 1) .2s forwards;
+    }
+    .viewer[data-turn="to-front"] .case-turn {
+      animation: turn-to-front 1.18s cubic-bezier(.34, .06, .18, 1) 0s forwards;
+    }
+
+    @keyframes turn-to-back {
+      0% {
+        transform: translateZ(0) rotateY(0deg) rotateX(0deg);
+      }
+      44% {
+        transform: translateZ(20px) rotateY(82deg) rotateX(4.2deg);
+      }
+      56% {
+        transform: translateZ(20px) rotateY(102deg) rotateX(4.2deg);
+      }
+      100% {
+        transform: translateZ(0) rotateY(180deg) rotateX(0deg);
+      }
+    }
+
+    @keyframes turn-to-front {
+      0% {
+        transform: translateZ(0) rotateY(180deg) rotateX(0deg);
+      }
+      44% {
+        transform: translateZ(20px) rotateY(98deg) rotateX(4.2deg);
+      }
+      56% {
+        transform: translateZ(20px) rotateY(78deg) rotateX(4.2deg);
+      }
+      100% {
+        transform: translateZ(0) rotateY(0deg) rotateX(0deg);
+      }
     }
 
     .zoom-case .case {
       backface-visibility: hidden;
       -webkit-backface-visibility: hidden;
     }
-    .zoom-case .case::before {
-      content: "";
-      position: absolute;
-      inset: 2.3%;
-      border-radius: 2%;
-      background: #141316;
-      box-shadow:
-        0 34px 72px rgba(0, 0, 0, .64),
-        0 12px 26px rgba(0, 0, 0, .5),
-        0 2px 6px rgba(0, 0, 0, .44);
+    .zoom-case .front {
+      transform: translateZ(var(--half-depth));
     }
-    .zoom-case .case::after {
-      content: "";
-      position: absolute;
-      inset: 2% 1.5%;
-      border-radius: 2px;
-      pointer-events: none;
-      background:
-        linear-gradient(180deg, rgba(255, 255, 255, .065), transparent 18%, transparent 86%, rgba(0, 0, 0, .2)),
-        linear-gradient(132deg, transparent 20%, rgba(255, 255, 255, .05) 32%, transparent 46%);
+    .zoom-case .back {
+      transform: rotateY(180deg) translateZ(var(--half-depth));
     }
-    .zoom-case .front { transform: translateZ(.5px); }
-    .zoom-case .back { transform: rotateY(180deg) translateZ(.5px); }
     .back .shell, .back .lid {
       transform: scaleX(-1);
       pointer-events: none;
     }
+    .back .shell {
+      opacity: .72;
+    }
+    .back .lid {
+      opacity: .3;
+    }
+    .back::after {
+      background:
+        linear-gradient(180deg, rgba(255, 255, 255, .18), transparent 14%, transparent 88%, rgba(20, 20, 24, .07)),
+        linear-gradient(132deg, transparent 24%, rgba(255, 255, 255, .1) 35%, transparent 46%);
+    }
 
-    /* Disc emerging from the right edge and spinning calmly */
+    /* 3D Box Sides (Spine + Right + Top + Bottom) */
+    .case-side {
+      position: absolute;
+      pointer-events: none;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+    }
+
+    /* LEFT SPINE: Real ~1cm translucent jewel case spine with vertical printed Album + Artist */
+    .side-left {
+      top: var(--by);
+      bottom: var(--by);
+      left: var(--bx);
+      width: var(--case-depth);
+      transform-origin: center center;
+      transform: translateX(-50%) rotateY(-90deg);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 4.4cqw .95cqw;
+      border-radius: 1px;
+      background:
+        linear-gradient(90deg,
+          rgba(255, 255, 255, .86) 0%,
+          rgba(230, 232, 236, .74) 11%,
+          color-mix(in srgb, var(--rear-tint, #d8d2c8) 12%, #f7f5f0) 15%,
+          color-mix(in srgb, var(--rear-tint, #d8d2c8) 17%, #efece5) 85%,
+          rgba(218, 221, 226, .82) 89%,
+          rgba(255, 255, 255, .9) 100%
+        );
+      box-shadow:
+        inset 0 0 0 1px rgba(24, 25, 28, .22),
+        inset 1px 0 0 rgba(255, 255, 255, .75),
+        inset -1px 0 0 rgba(24, 25, 28, .12);
+      overflow: hidden;
+    }
+    /* Transparent outer acrylic gloss & subtle lid seam over spine */
+    .side-left::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background:
+        linear-gradient(90deg,
+          rgba(255, 255, 255, .42) 0%,
+          rgba(255, 255, 255, .08) 24%,
+          transparent 48%,
+          rgba(20, 22, 26, .08) 80%,
+          rgba(255, 255, 255, .28) 100%
+        ),
+        linear-gradient(180deg,
+          rgba(255, 255, 255, .36) 0%,
+          transparent 8%,
+          transparent 92%,
+          rgba(20, 22, 26, .12) 100%
+        );
+      pointer-events: none;
+    }
+
+    .spine-inner {
+      position: relative;
+      z-index: 1;
+      height: 100%;
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      gap: 2.2cqw;
+    }
+    .spine-mark {
+      flex: none;
+      width: 2.2cqw;
+      height: 2.2cqw;
+      border-radius: 50%;
+      background: var(--rear-tint, #6c645c);
+      box-shadow: inset 0 0 0 .5px rgba(24, 23, 21, .2);
+      opacity: .85;
+    }
+    .spine-text {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 2.4cqw;
+      writing-mode: vertical-rl;
+      text-orientation: mixed;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-height: 100%;
+      line-height: 1;
+    }
+    .spine-title {
+      font: italic 600 clamp(.54rem, 3.2cqw, .74rem)/1 var(--serif);
+      color: #151412;
+      letter-spacing: .04em;
+    }
+    .spine-sep {
+      font: 400 clamp(.44rem, 2.3cqw, .58rem)/1 var(--sans);
+      color: rgba(24, 23, 21, .35);
+    }
+    .spine-artist {
+      font: 500 clamp(.48rem, 2.65cqw, .64rem)/1 var(--sans);
+      color: rgba(24, 23, 21, .64);
+      letter-spacing: .06em;
+    }
+    .spine-cat {
+      flex: none;
+      writing-mode: vertical-rl;
+      font: 500 clamp(.38rem, 2.05cqw, .5rem)/1 var(--mono);
+      letter-spacing: .08em;
+      color: rgba(24, 23, 21, .42);
+    }
+
+    /* RIGHT OPENING EDGE: Translucent plastic lid + tray seam */
+    .side-right {
+      top: var(--by);
+      bottom: var(--by);
+      right: var(--bx);
+      width: var(--case-depth);
+      transform-origin: center center;
+      transform: translateX(50%) rotateY(90deg);
+      background:
+        linear-gradient(90deg,
+          rgba(234, 236, 240, .92) 0%,
+          rgba(250, 250, 252, .88) 38%,
+          rgba(165, 170, 178, .55) 47%,
+          rgba(24, 26, 30, .24) 50%,
+          rgba(248, 249, 251, .9) 54%,
+          rgba(214, 218, 224, .88) 100%
+        );
+      box-shadow:
+        inset 0 0 0 1px rgba(24, 26, 30, .2),
+        inset 0 2px 0 rgba(255, 255, 255, .75);
+    }
+
+    /* TOP & BOTTOM EDGES: Crisp clear acrylic rims */
+    .side-top {
+      left: var(--bx);
+      right: var(--bx);
+      top: var(--by);
+      height: var(--case-depth);
+      transform-origin: center center;
+      transform: translateY(-50%) rotateX(90deg);
+      background:
+        linear-gradient(180deg,
+          rgba(252, 252, 254, .95) 0%,
+          rgba(232, 235, 240, .86) 45%,
+          rgba(24, 26, 30, .18) 50%,
+          rgba(246, 247, 249, .92) 55%,
+          rgba(220, 223, 228, .88) 100%
+        );
+      box-shadow: inset 0 0 0 1px rgba(24, 26, 30, .18);
+    }
+    .side-bottom {
+      left: var(--bx);
+      right: var(--bx);
+      bottom: var(--by);
+      height: var(--case-depth);
+      transform-origin: center center;
+      transform: translateY(50%) rotateX(-90deg);
+      background:
+        linear-gradient(180deg,
+          rgba(218, 221, 226, .9) 0%,
+          rgba(198, 202, 208, .86) 46%,
+          rgba(24, 26, 30, .24) 50%,
+          rgba(228, 230, 234, .88) 56%,
+          rgba(204, 208, 214, .88) 100%
+        );
+      box-shadow: inset 0 0 0 1px rgba(24, 26, 30, .22);
+    }
+
+    /* Disc emerging from the right edge and spinning smoothly */
     .disc {
       position: absolute;
       left: 13.55%;
@@ -506,20 +616,28 @@
       overflow: hidden;
       border-radius: 50%;
       box-shadow:
-        0 16px 38px rgba(0, 0, 0, .58),
-        0 4px 12px rgba(0, 0, 0, .42);
-      transition: transform .52s var(--ease), opacity .32s ease;
+        0 14px 32px rgba(24, 21, 18, .22),
+        0 4px 10px rgba(24, 21, 18, .15),
+        inset 0 0 0 .5px rgba(24, 23, 21, .12);
+      transform: translateX(0);
+      transition: transform .42s var(--ease), opacity .26s ease;
       will-change: transform, opacity;
+      pointer-events: none;
     }
     .disc img {
       width: 100%;
       height: 100%;
       display: block;
     }
+    /* First open: slide out after case settles */
     .viewer.is-open:not(.is-back) .disc {
       opacity: 1;
       transform: translateX(34%);
-      transition: transform 1.48s var(--ease-slow) .28s, opacity .42s ease .26s;
+      transition: transform 1.46s var(--ease-slow) .28s, opacity .4s ease .26s;
+    }
+    /* Returning from back to front: wait for 3D flip to nearly finish so zero clipping */
+    .viewer.is-open[data-turn="to-front"]:not(.is-back) .disc {
+      transition: transform 1.38s var(--ease-slow) .76s, opacity .38s ease .74s;
     }
     .viewer.is-open .disc img {
       animation: spin 7.2s linear infinite;
@@ -528,7 +646,7 @@
       to { transform: rotate(1turn); }
     }
 
-    /* Back cover (refined minimal editorial print) */
+    /* Back cover inlay card: ultra-crisp, high-contrast physical CD back print */
     .rear {
       position: absolute;
       left: 3.64%;
@@ -537,17 +655,44 @@
       height: 91.54%;
       display: flex;
       flex-direction: column;
-      justify-content: space-between;
-      gap: 1.2cqw;
-      padding: 4.2cqw 4.2cqw 3.2cqw;
-      border-radius: 1%;
+      gap: 1.8cqw;
+      padding: 4.2cqw 4.4cqw 3.4cqw;
+      border-radius: .8%;
       background:
-        radial-gradient(ellipse at 18% 12%, color-mix(in srgb, var(--rear-tint, #322c28) 54%, transparent), transparent 68%),
-        linear-gradient(150deg, color-mix(in srgb, var(--rear-tint, #322c28) 30%, #141417), #0e0e11 86%);
-      color: rgba(245, 245, 247, .9);
-      font: clamp(.48rem, 3.28cqw, .78rem)/1.22 var(--sans);
-      letter-spacing: .01em;
+        radial-gradient(ellipse 90% 55% at 15% 6%, color-mix(in srgb, var(--rear-tint, #d8d1c7) 14%, transparent), transparent 68%),
+        linear-gradient(160deg, #fcfbf8 0%, #f5f2eb 100%);
+      color: #171614;
+      box-shadow: inset 0 0 0 .5px rgba(24, 23, 21, .14);
     }
+
+    .rear-head {
+      flex: none;
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 2.2cqw;
+      padding-bottom: 1.9cqw;
+      border-bottom: 1px solid rgba(24, 23, 21, .13);
+    }
+    .rear-title {
+      font: italic 600 clamp(.68rem, 4.55cqw, 1.06rem)/1.08 var(--serif);
+      color: #141311;
+      letter-spacing: -.015em;
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .rear-artist {
+      flex: none;
+      max-width: 44%;
+      font: 500 clamp(.48rem, 2.8cqw, .68rem)/1.1 var(--sans);
+      color: rgba(24, 23, 21, .56);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
     .tracks {
       flex: 1;
       list-style: none;
@@ -555,75 +700,116 @@
       padding: 0;
       overflow: auto;
       scrollbar-width: none;
+      font: 500 clamp(.5rem, 3.25cqw, .76rem)/1.28 var(--sans);
     }
     .tracks::-webkit-scrollbar { display: none; }
+    .tracks.is-dense {
+      font-size: clamp(.46rem, 2.95cqw, .68rem);
+      line-height: 1.24;
+    }
     .track {
       display: grid;
-      grid-template-columns: 2.2ch minmax(0, 1fr);
-      gap: 1.8cqw;
+      grid-template-columns: 2.3ch minmax(0, 1fr);
+      gap: 1.7cqw;
       align-items: baseline;
     }
-    .track + li { margin-top: .48cqw; }
+    .track + li { margin-top: .5cqw; }
+    .tracks.is-dense .track + li { margin-top: .34cqw; }
     .track-title {
-      overflow-wrap: anywhere;
-      color: rgba(245, 245, 247, .88);
+      color: #1b1a18;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
     .track-number, .track-more, .release {
-      color: rgba(245, 245, 247, .42);
       font-family: var(--mono);
       font-variant-numeric: tabular-nums;
     }
     .track-number {
+      color: rgba(24, 23, 21, .44);
       font-size: .86em;
+      font-weight: 500;
     }
     .track-more {
-      margin-top: .8cqw;
-      font-size: .84em;
+      margin-top: .55cqw;
+      padding-left: calc(2.3ch + 1.7cqw);
+      color: rgba(24, 23, 21, .46);
+      font-size: .82em;
     }
+
     .rear-foot {
       flex: none;
       display: flex;
-      align-items: center;
+      align-items: flex-end;
       justify-content: space-between;
       gap: 2cqw;
-      padding-top: 1.8cqw;
-      border-top: 1px solid rgba(255, 255, 255, .11);
+      padding-top: 1.6cqw;
+      border-top: 1px solid rgba(24, 23, 21, .13);
+    }
+    .rear-legal {
+      display: flex;
+      flex-direction: column;
+      gap: .45cqw;
+      min-width: 0;
     }
     .release {
-      font-size: clamp(.46rem, 2.8cqw, .64rem);
-      letter-spacing: .04em;
+      font-size: clamp(.5rem, 2.95cqw, .68rem);
+      font-weight: 500;
+      color: rgba(24, 23, 21, .76);
+      letter-spacing: .03em;
       white-space: nowrap;
     }
-    .rear-bar {
-      width: 18.5cqw;
-      height: 5.4cqw;
-      flex: none;
-      padding: 1.1cqw 1.4cqw;
-      border-radius: 1.5px;
-      background: rgba(244, 242, 236, .9);
-      box-shadow: 0 1px 2px rgba(0, 0, 0, .4);
+    .rear-rights {
+      font: 400 clamp(.38rem, 2.05cqw, .48rem)/1 var(--mono);
+      color: rgba(24, 23, 21, .4);
+      letter-spacing: .06em;
+      text-transform: uppercase;
+      white-space: nowrap;
     }
-    .rear-bar::before {
-      content: "";
+
+    /* Crisp decorative barcode box with single-line printed digits */
+    .rear-bar {
+      flex: none;
+      display: flex;
+      flex-direction: column;
+      align-items: stretch;
+      width: 24.5cqw;
+      padding: 1.05cqw 1.35cqw .8cqw;
+      border-radius: 1.5px;
+      background: #ffffff;
+      border: .6px solid rgba(24, 23, 21, .18);
+      box-shadow: 0 1px 2px rgba(24, 23, 21, .06);
+    }
+    .rear-bar-lines {
       display: block;
-      height: 100%;
+      height: 4.8cqw;
       background: repeating-linear-gradient(
         90deg,
-        #111114 0 2%, transparent 2% 4%,
-        #111114 4% 5.5%, transparent 5.5% 8%,
-        #111114 8% 12%, transparent 12% 13.5%,
-        #111114 13.5% 15%, transparent 15% 17.5%,
-        #111114 17.5% 21%, transparent 21% 25%
+        #111111 0 2.2%, transparent 2.2% 4.1%,
+        #111111 4.1% 5.6%, transparent 5.6% 8.1%,
+        #111111 8.1% 12.2%, transparent 12.2% 13.7%,
+        #111111 13.7% 15.3%, transparent 15.3% 17.8%,
+        #111111 17.8% 21.4%, transparent 21.4% 24.8%
       );
     }
+    .rear-bar-code {
+      margin-top: .5cqw;
+      text-align: center;
+      font: 500 clamp(.32rem, 1.72cqw, .42rem)/1 var(--mono);
+      letter-spacing: .05em;
+      color: #1d1c1a;
+      white-space: nowrap;
+    }
+
     @media (max-width: 350px) {
-      .rear { gap: .6cqw; padding-block: 3.2cqw 2.4cqw; }
+      .rear { gap: 1.2cqw; padding: 3.4cqw 3.6cqw 2.8cqw; }
+      .rear-head { padding-bottom: 1.3cqw; }
       .rear-foot { padding-top: 1.2cqw; }
     }
 
-    /* Viewer caption: minimal typography + restrained glass controls */
+    /* Viewer caption: minimal typography + light liquid-glass controls */
     .viewer-caption {
-      margin-top: clamp(28px, 7.2vw, 42px);
+      margin-top: clamp(28px, 7vw, 42px);
       max-width: min(100%, 26rem);
       text-align: center;
       opacity: 0;
@@ -649,7 +835,7 @@
       color: var(--ink-soft);
     }
     .album-plays {
-      margin-top: 7px;
+      margin-top: 6px;
       font: 400 .7rem/1.4 var(--mono);
       letter-spacing: .08em;
       color: var(--ink-faint);
@@ -665,16 +851,21 @@
     .action-pill {
       min-height: 44px;
       min-width: 96px;
-      padding: 0 20px;
+      padding: 0 22px;
       border-radius: 999px;
       border: 1px solid var(--glass-border);
       background: var(--glass-bg);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, .92),
+        0 6px 20px rgba(24, 21, 18, .08),
+        0 1px 3px rgba(24, 21, 18, .06);
       backdrop-filter: blur(18px);
       -webkit-backdrop-filter: blur(18px);
-      color: rgba(245, 245, 247, .88);
+      color: rgba(24, 23, 21, .88);
       font-size: .8125rem;
+      font-weight: 500;
       letter-spacing: .02em;
-      transition: background .28s ease, border-color .28s ease, transform .3s var(--ease);
+      transition: background .28s ease, border-color .28s ease, transform .3s var(--ease), box-shadow .28s ease;
     }
     .action-ghost {
       min-height: 44px;
@@ -688,7 +879,11 @@
     @media (hover: hover) {
       .action-pill:hover {
         background: var(--glass-bg-hover);
-        border-color: rgba(255, 255, 255, .22);
+        border-color: rgba(24, 23, 21, .18);
+        box-shadow:
+          inset 0 1px 0 rgba(255, 255, 255, 1),
+          0 8px 24px rgba(24, 21, 18, .11),
+          0 2px 4px rgba(24, 21, 18, .06);
       }
       .action-ghost:hover {
         color: var(--ink);
@@ -704,35 +899,20 @@
         animation: none !important;
         transition: none !important;
       }
+      .viewer.is-back .case-turn {
+        transform: rotateY(180deg);
+      }
     }
   </style>
 </head>
 <body>
-  <div class="ambient" aria-hidden="true">
-    <div class="ambient-layer is-active" id="ambient-a">
-      <img class="ambient-photo" alt="" data-ready="0">
-      <div class="ambient-wash"></div>
-    </div>
-    <div class="ambient-layer" id="ambient-b">
-      <img class="ambient-photo" alt="" data-ready="0">
-      <div class="ambient-wash"></div>
-    </div>
-    <div class="ambient-vignette"></div>
-  </div>
-
   <main class="scene">
     <header class="top">
       <h1 lang="en">On Repeat</h1>
-      <span class="top-note">Apple Music · 示例</span>
     </header>
 
-    <div class="stage" id="stage" hidden>
-      <section class="hero" id="hero" aria-label="最常听第 1 名"></section>
-      <div class="divider" id="divider" aria-hidden="true" hidden></div>
-      <section class="collection" id="collection" aria-label="其余最常听专辑"></section>
-    </div>
-
-    <p class="load-status" id="load-status" role="status" hidden>专辑架暂时无法载入，请刷新页面重试。</p>
+    <section class="wall" id="wall" aria-label="最常听专辑唱片墙" hidden></section>
+    <p class="load-status" id="load-status" role="status" hidden>唱片墙暂时无法载入，请刷新页面重试。</p>
   </main>
 
   <dialog class="viewer" id="viewer" aria-labelledby="album-title">
@@ -773,10 +953,7 @@
       ['Ed Sheeran', '÷ (Deluxe)', 98]
     ];
 
-    const stage = document.getElementById('stage');
-    const heroEl = document.getElementById('hero');
-    const dividerEl = document.getElementById('divider');
-    const collectionEl = document.getElementById('collection');
+    const wallEl = document.getElementById('wall');
     const viewer = document.getElementById('viewer');
     const zoomCase = document.getElementById('zoom-case');
     const titleEl = document.getElementById('album-title');
@@ -785,25 +962,30 @@
     const flipBtn = document.getElementById('flip');
     const closeBtn = document.getElementById('close-viewer');
     const veilPhoto = document.getElementById('veil-photo');
-    const ambientLayers = [
-      document.getElementById('ambient-a'),
-      document.getElementById('ambient-b')
-    ];
 
     const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
     const openEase = 'cubic-bezier(.19, 1, .22, 1)';
     const closeEase = 'cubic-bezier(.32, .08, .24, 1)';
 
-    let activeAmbientIdx = 0;
-    let ambientToken = 0;
     let veilToken = 0;
-    let heroAlbumData = null;
+    let turnTimer = null;
     let liftedAlbum = null;
     let flight = null;
     let returning = false;
 
     function coverSrc(album) {
       return '../top10/chouka/' + album.cover;
+    }
+
+    function fakeBarcodeNumber(album) {
+      let hash = 7381;
+      const str = `${album.artist}:${album.title}:${album.year || ''}`;
+      for (let i = 0; i < str.length; i++) {
+        hash = ((hash << 5) + hash + str.charCodeAt(i)) >>> 0;
+      }
+      const tail = String(hash % 10000).padStart(4, '0');
+      const rankCode = String(album.rank || 1).padStart(2, '0');
+      return `8 8091${rankCode} ${tail}`;
     }
 
     function setVeilPhoto(album) {
@@ -824,55 +1006,6 @@
       veilPhoto.src = src;
     }
 
-    function setAmbient(album, immediate = false) {
-      if (!album) return;
-      const tint = album.tint || '#2e2723';
-      const src = coverSrc(album);
-      const token = ++ambientToken;
-
-      const targetIdx = immediate ? activeAmbientIdx : 1 - activeAmbientIdx;
-      const nextLayer = ambientLayers[targetIdx];
-      const prevLayer = ambientLayers[1 - targetIdx];
-      const photo = nextLayer.querySelector('.ambient-photo');
-
-      nextLayer.style.setProperty('--layer-tint', tint);
-      document.documentElement.style.setProperty('--ambient-tint', tint);
-
-      const activate = () => {
-        if (token !== ambientToken) return;
-        photo.dataset.ready = '1';
-        if (immediate) {
-          nextLayer.classList.add('is-active');
-          prevLayer.classList.remove('is-active');
-          return;
-        }
-        requestAnimationFrame(() => {
-          if (token !== ambientToken) return;
-          nextLayer.classList.add('is-active');
-          prevLayer.classList.remove('is-active');
-          activeAmbientIdx = targetIdx;
-        });
-      };
-
-      if (photo.getAttribute('src') === src && photo.complete && photo.naturalWidth > 0) {
-        activate();
-        return;
-      }
-
-      photo.dataset.ready = '0';
-      photo.onload = activate;
-      photo.onerror = () => {
-        if (token !== ambientToken) return;
-        photo.dataset.ready = '0';
-        if (!immediate) {
-          nextLayer.classList.add('is-active');
-          prevLayer.classList.remove('is-active');
-          activeAmbientIdx = targetIdx;
-        }
-      };
-      photo.src = src;
-    }
-
     function makeImage(className, src) {
       const img = document.createElement('img');
       img.className = className;
@@ -886,13 +1019,26 @@
       const rear = document.createElement('div');
       rear.className = 'rear';
 
+      const head = document.createElement('div');
+      head.className = 'rear-head';
+      const rearTitle = document.createElement('span');
+      rearTitle.className = 'rear-title';
+      rearTitle.textContent = album.title;
+      const rearArtist = document.createElement('span');
+      rearArtist.className = 'rear-artist';
+      rearArtist.textContent = album.artist;
+      head.append(rearTitle, rearArtist);
+
       const tracks = document.createElement('ol');
       tracks.className = 'tracks';
       tracks.setAttribute('aria-label', '曲目');
       tracks.setAttribute('role', 'list');
 
       const list = Array.isArray(album.tracks) ? album.tracks : [];
-      const printed = list.slice(0, 12);
+      const cap = list.length <= 11 ? list.length : 10;
+      const printed = list.slice(0, cap);
+      if (printed.length >= 9) tracks.classList.add('is-dense');
+
       printed.forEach((name, index) => {
         const item = document.createElement('li');
         const number = document.createElement('span');
@@ -910,27 +1056,80 @@
       if (list.length > printed.length) {
         const more = document.createElement('li');
         more.className = 'track-more';
-        more.textContent = `+${list.length - printed.length}`;
+        more.textContent = `+${list.length - printed.length} tracks`;
         tracks.append(more);
       }
 
-      const footer = document.createElement('span');
-      const release = document.createElement('span');
-      const barcode = document.createElement('span');
+      const footer = document.createElement('div');
       footer.className = 'rear-foot';
+
+      const legal = document.createElement('div');
+      legal.className = 'rear-legal';
+      const release = document.createElement('span');
       release.className = 'release';
       release.textContent = album.date ? `℗ ${String(album.date).replaceAll('-', '.')}` : `℗ ${album.year || ''}`;
+      const rights = document.createElement('span');
+      rights.className = 'rear-rights';
+      rights.textContent = `COMPACT DISC · NO.${String(album.rank).padStart(2, '0')}`;
+      legal.append(release, rights);
+
+      const barcode = document.createElement('div');
       barcode.className = 'rear-bar';
       barcode.setAttribute('aria-hidden', 'true');
-      footer.append(release, barcode);
+      const lines = document.createElement('span');
+      lines.className = 'rear-bar-lines';
+      const code = document.createElement('span');
+      code.className = 'rear-bar-code';
+      code.textContent = fakeBarcodeNumber(album);
+      barcode.append(lines, code);
 
-      rear.append(tracks, footer);
+      footer.append(legal, barcode);
+      rear.append(head, tracks, footer);
       return rear;
+    }
+
+    function makeSpine(album) {
+      const spine = document.createElement('div');
+      spine.className = 'case-side side-left';
+      spine.setAttribute('aria-hidden', 'true');
+
+      const inner = document.createElement('div');
+      inner.className = 'spine-inner';
+
+      const mark = document.createElement('span');
+      mark.className = 'spine-mark';
+
+      const text = document.createElement('div');
+      text.className = 'spine-text';
+      const sTitle = document.createElement('span');
+      sTitle.className = 'spine-title';
+      sTitle.textContent = album.title;
+      const sep = document.createElement('span');
+      sep.className = 'spine-sep';
+      sep.textContent = '—';
+      const sArtist = document.createElement('span');
+      sArtist.className = 'spine-artist';
+      sArtist.textContent = album.artist;
+      text.append(sTitle, sep, sArtist);
+
+      const cat = document.createElement('span');
+      cat.className = 'spine-cat';
+      cat.textContent = `CD·${String(album.rank).padStart(2, '0')}`;
+
+      inner.append(mark, text, cat);
+      spine.append(inner);
+      return spine;
     }
 
     function makeCase(album, side) {
       const face = document.createElement(side === 'back' ? 'div' : 'span');
       face.className = `case ${side}`;
+
+      const tray = document.createElement('span');
+      tray.className = 'case-tray';
+      tray.setAttribute('aria-hidden', 'true');
+      face.append(tray);
+
       if (side === 'back') {
         face.append(makeRear(album));
       } else {
@@ -939,6 +1138,7 @@
         cover.append(makeImage('cover-image', coverSrc(album)));
         face.append(cover);
       }
+
       face.append(
         makeImage('shell', window.CKA['common-front']),
         makeImage('lid', window.CKA['cover-lid-front'])
@@ -949,76 +1149,80 @@
     function makeZoomCase(album) {
       const position = document.createElement('div');
       position.className = 'case-position';
-      const turn = document.createElement('div');
-      turn.className = 'case-turn';
+
+      const shadow = document.createElement('span');
+      shadow.className = 'case-shadow';
+      shadow.setAttribute('aria-hidden', 'true');
+
       const disc = document.createElement('span');
       disc.className = 'disc';
       disc.setAttribute('aria-hidden', 'true');
       disc.append(makeImage('disc-image', window.CKA.disc));
 
-      turn.append(makeCase(album, 'front'), makeCase(album, 'back'));
-      position.append(disc, turn);
+      const turn = document.createElement('div');
+      turn.className = 'case-turn';
+
+      const sideRight = document.createElement('span');
+      sideRight.className = 'case-side side-right';
+      sideRight.setAttribute('aria-hidden', 'true');
+
+      const sideTop = document.createElement('span');
+      sideTop.className = 'case-side side-top';
+      sideTop.setAttribute('aria-hidden', 'true');
+
+      const sideBottom = document.createElement('span');
+      sideBottom.className = 'case-side side-bottom';
+      sideBottom.setAttribute('aria-hidden', 'true');
+
+      turn.append(
+        makeCase(album, 'front'),
+        makeCase(album, 'back'),
+        makeSpine(album),
+        sideRight,
+        sideTop,
+        sideBottom
+      );
+
+      position.append(shadow, disc, turn);
       zoomCase.replaceChildren(position);
 
-      const tint = album.tint || '#2e2723';
+      const tint = album.tint || '#9a8f82';
       zoomCase.style.setProperty('--rear-tint', tint);
       viewer.style.setProperty('--album-tint', tint);
     }
 
-    function buildStage(albums) {
-      const [first, ...rest] = albums;
-      heroAlbumData = first;
-
-      // #1 Hero centerpiece
-      const heroBtn = document.createElement('button');
-      heroBtn.className = 'hero-album';
-      heroBtn.type = 'button';
-      heroBtn.style.setProperty('--hero-tint', first.tint || '#3b322c');
-      heroBtn.setAttribute('aria-label', `No.${first.rank} · ${first.title} · ${first.artist}`);
-      heroBtn.setAttribute('aria-haspopup', 'dialog');
-      heroBtn.append(makeCase(first, 'shelved'));
-      heroBtn.addEventListener('click', () => openAlbum(first, heroBtn));
-
-      const meta = document.createElement('div');
-      meta.className = 'hero-meta';
-      const heroTitle = document.createElement('h2');
-      heroTitle.className = 'hero-title';
-      heroTitle.textContent = first.title;
-      const heroArtist = document.createElement('p');
-      heroArtist.className = 'hero-artist';
-      heroArtist.textContent = first.artist;
-      meta.append(heroTitle, heroArtist);
-
-      heroEl.replaceChildren(heroBtn, meta);
-
-      // Remaining 11 albums in quiet floating rows of 3
-      collectionEl.replaceChildren();
-      if (rest.length > 0) {
-        dividerEl.hidden = false;
-        for (let offset = 0; offset < rest.length; offset += 3) {
-          const row = document.createElement('div');
-          row.className = 'shelf-row';
-          for (const album of rest.slice(offset, offset + 3)) {
-            const button = document.createElement('button');
-            button.className = 'shelf-album';
-            button.type = 'button';
-            button.setAttribute('aria-label', `No.${album.rank} · ${album.title} · ${album.artist}`);
-            button.setAttribute('aria-haspopup', 'dialog');
-            button.append(makeCase(album, 'shelved'));
-            button.addEventListener('click', () => openAlbum(album, button));
-            row.append(button);
-          }
-          collectionEl.append(row);
-        }
+    function buildWall(albums) {
+      wallEl.replaceChildren();
+      for (const album of albums) {
+        const button = document.createElement('button');
+        button.className = 'wall-album';
+        button.type = 'button';
+        button.setAttribute('aria-label', `No.${album.rank} · ${album.title} · ${album.artist}`);
+        button.setAttribute('aria-haspopup', 'dialog');
+        button.append(makeCase(album, 'shelved'));
+        button.addEventListener('click', () => openAlbum(album, button));
+        wallEl.append(button);
       }
-
-      setAmbient(first, true);
-      stage.hidden = false;
-      requestAnimationFrame(() => stage.classList.add('is-ready'));
+      wallEl.hidden = false;
+      requestAnimationFrame(() => wallEl.classList.add('is-ready'));
     }
 
-    function setCaseSide(back) {
+    function setCaseSide(back, animate = true) {
+      clearTimeout(turnTimer);
+      const wasBack = viewer.classList.contains('is-back');
       viewer.classList.toggle('is-back', back);
+
+      if (animate && wasBack !== back && !reduceMotion.matches) {
+        viewer.dataset.turn = back ? 'to-back' : 'to-front';
+        viewer.classList.add('is-turning');
+        turnTimer = setTimeout(() => {
+          viewer.classList.remove('is-turning');
+        }, back ? 1420 : 1200);
+      } else if (!animate) {
+        delete viewer.dataset.turn;
+        viewer.classList.remove('is-turning');
+      }
+
       const front = zoomCase.querySelector('.front');
       const backEl = zoomCase.querySelector('.back');
       if (front) front.setAttribute('aria-hidden', String(back));
@@ -1037,13 +1241,12 @@
       if (viewer.open || returning) return;
       liftedAlbum = button;
       makeZoomCase(album);
-      setCaseSide(false);
+      setCaseSide(false, false);
       titleEl.textContent = album.title;
       artistEl.textContent = album.year ? `${album.artist} · ${album.year}` : album.artist;
       playsEl.textContent = `No.${album.rank} · 播放 ${album.plays} 次`;
 
       setVeilPhoto(album);
-      setAmbient(album, false);
       viewer.showModal();
       const from = flightTransform(button);
 
@@ -1068,8 +1271,11 @@
       const to = targetButton ? flightTransform(targetButton) : 'none';
 
       viewer.classList.remove('is-open');
-      setCaseSide(false);
-      if (heroAlbumData) setAmbient(heroAlbumData, false);
+      if (viewer.classList.contains('is-back')) {
+        setCaseSide(false, true);
+      } else {
+        setCaseSide(false, false);
+      }
 
       if (!reduceMotion.matches && targetButton) {
         flight = zoomCase.animate(
@@ -1083,6 +1289,9 @@
         }
       }
 
+      clearTimeout(turnTimer);
+      delete viewer.dataset.turn;
+      viewer.classList.remove('is-turning');
       viewer.close();
       flight?.cancel();
       flight = null;
@@ -1095,7 +1304,7 @@
     }
 
     flipBtn.addEventListener('click', () => {
-      if (!returning) setCaseSide(!viewer.classList.contains('is-back'));
+      if (!returning) setCaseSide(!viewer.classList.contains('is-back'), true);
     });
 
     closeBtn.addEventListener('click', () => {
@@ -1115,7 +1324,7 @@
 
     async function init() {
       const response = await fetch('../top10/chouka/albums.json');
-      if (!response.ok || !window.CKA) throw new Error('CD rack assets unavailable');
+      if (!response.ok || !window.CKA) throw new Error('CD wall assets unavailable');
       const catalog = Object.values(await response.json()).flat();
 
       const albums = [];
@@ -1137,7 +1346,7 @@
       }
 
       if (albums.length === 0) throw new Error('No matching albums in catalog');
-      buildStage(albums);
+      buildWall(albums);
     }
 
     init().catch(() => {
