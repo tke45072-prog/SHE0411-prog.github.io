@@ -3,24 +3,20 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#f5f3ee">
+  <meta name="theme-color" content="#070709">
   <meta name="description" content="On Repeat · 极简透明 CD 唱片墙。">
   <link rel="icon" href="data:,">
   <title>On Repeat</title>
   <style>
     :root {
-      color-scheme: light;
-      --paper: #f5f3ee;
-      --paper-top: #f8f6f2;
-      --paper-bottom: #eeebe4;
-      --ink: #181715;
-      --ink-soft: rgba(24, 23, 21, .58);
-      --ink-faint: rgba(24, 23, 21, .38);
-      --glass-bg: rgba(255, 255, 255, .66);
-      --glass-bg-hover: rgba(255, 255, 255, .86);
-      --glass-border: rgba(24, 23, 21, .11);
+      color-scheme: dark;
+      --bg: #070709;
+      --ink: #f5f4f1;
+      --ink-soft: rgba(245, 244, 241, .58);
+      --ink-faint: rgba(245, 244, 241, .36);
       --ease: cubic-bezier(.22, 1, .36, 1);
       --ease-slow: cubic-bezier(.19, 1, .22, 1);
+      --ease-turn: cubic-bezier(.32, .08, .22, 1);
       --serif: Didot, "Bodoni 72", "Bodoni Moda", "Times New Roman", serif;
       --sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Noto Sans CJK SC", sans-serif;
       --mono: "SF Mono", Menlo, ui-monospace, monospace;
@@ -29,7 +25,7 @@
 
     *, *::before, *::after { box-sizing: border-box; }
     html {
-      background: var(--paper);
+      background: var(--bg);
       -webkit-text-size-adjust: 100%;
     }
     body, h1, h2, p, ol { margin: 0; }
@@ -38,7 +34,7 @@
       min-height: 100svh;
       min-height: 100dvh;
       color: var(--ink);
-      background: linear-gradient(180deg, var(--paper-top) 0%, var(--paper) 46%, var(--paper-bottom) 100%);
+      background: var(--bg);
       overflow-x: hidden;
       -webkit-font-smoothing: antialiased;
       text-rendering: optimizeLegibility;
@@ -55,11 +51,33 @@
       touch-action: manipulation;
     }
     button:focus-visible {
-      outline: 1.5px solid rgba(24, 23, 21, .52);
+      outline: 1.5px solid rgba(245, 244, 241, .64);
       outline-offset: 4px;
     }
 
-    /* Full-bleed gallery wall layout */
+    /* Static dual-layer ambient color wash (zero blur, GPU opacity-only crossfade) */
+    .ambient-bg {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      overflow: hidden;
+      background: var(--bg);
+    }
+    .ambient-layer {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      transition: opacity 1.15s ease;
+      background:
+        radial-gradient(ellipse 92% 56% at 50% 8%, color-mix(in srgb, var(--ambient-tint, #3a2f28) 26%, transparent), transparent 72%),
+        radial-gradient(ellipse 78% 46% at 50% 90%, color-mix(in srgb, var(--ambient-tint, #3a2f28) 12%, transparent), transparent 76%);
+    }
+    .ambient-layer.is-active {
+      opacity: 1;
+    }
+
+    /* Full-bleed dark gallery wall layout */
     .scene {
       position: relative;
       z-index: 1;
@@ -71,8 +89,11 @@
         max(36px, calc(env(safe-area-inset-bottom) + 22px))
         max(14px, env(safe-area-inset-left));
     }
+    .scene.is-paused {
+      pointer-events: none;
+    }
 
-    /* Ultra-minimal quiet header so CDs fill the viewport from top to bottom */
+    /* Quiet minimal title so CDs fill the viewport from top to bottom */
     .top {
       display: flex;
       align-items: baseline;
@@ -81,15 +102,9 @@
       margin-bottom: clamp(12px, 3.4vw, 20px);
     }
     .top h1 {
-      font: italic 400 clamp(1.32rem, 4.8vw, 1.65rem)/1 var(--serif);
-      letter-spacing: -.024em;
-      color: rgba(24, 23, 21, .86);
-    }
-    .top-note {
-      font: 400 .66rem/1 var(--mono);
-      letter-spacing: .12em;
-      text-transform: uppercase;
-      color: var(--ink-faint);
+      font: italic 400 clamp(1.34rem, 4.8vw, 1.68rem)/1 var(--serif);
+      letter-spacing: -.022em;
+      color: rgba(245, 244, 241, .86);
     }
 
     .load-status {
@@ -100,14 +115,14 @@
       letter-spacing: .02em;
     }
 
-    /* Full-screen CD Wall: 2x6 on mobile (390x844 fills top-to-bottom), 3x4 on wider viewports */
+    /* Full-screen CD Wall: 2x6 on mobile (390x844), 3x4 on wider viewports */
     .wall {
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: clamp(14px, 4vw, 22px) clamp(12px, 3.4vw, 20px);
+      gap: clamp(14px, 3.8vw, 22px) clamp(12px, 3.2vw, 20px);
       opacity: 0;
       transform: translateY(8px);
-      transition: opacity .8s var(--ease-slow), transform .9s var(--ease-slow);
+      transition: opacity .7s var(--ease-slow), transform .8s var(--ease-slow);
     }
     .wall.is-ready {
       opacity: 1;
@@ -126,43 +141,28 @@
       width: 100%;
       aspect-ratio: 1200 / 1060;
       border-radius: 3px;
-      transform: translateZ(0);
-      transition: transform .58s var(--ease-slow), opacity .22s ease;
+      container-type: inline-size;
+      contain: layout style;
+      box-shadow: 0 8px 18px rgba(0, 0, 0, .52);
+      transition: none;
     }
-    /* Natural layered gallery drop shadow tuned for warm-white paper */
-    .wall-album::before {
-      content: "";
-      position: absolute;
-      inset: 3% 2.4% 2.8% 2.4%;
-      z-index: -1;
-      border-radius: 3px;
-      box-shadow:
-        0 1px 2px rgba(24, 21, 18, .12),
-        0 6px 14px -3px rgba(24, 21, 18, .13),
-        0 18px 30px -10px rgba(24, 21, 18, .14);
-      transition: box-shadow .58s var(--ease-slow);
-      pointer-events: none;
+    .wall-album.is-inview {
+      transition: transform .42s var(--ease), opacity .2s ease;
     }
     @media (hover: hover) {
-      .wall-album:hover {
-        transform: translateY(-4px) scale(1.018);
-      }
-      .wall-album:hover::before {
-        box-shadow:
-          0 2px 4px rgba(24, 21, 18, .13),
-          0 12px 24px -4px rgba(24, 21, 18, .16),
-          0 26px 40px -12px rgba(24, 21, 18, .18);
+      .wall-album.is-inview:hover {
+        transform: translateY(-3px) scale(1.016);
       }
     }
-    .wall-album:active {
-      transform: translateY(-1px) scale(.982);
+    .wall-album.is-inview:active {
+      transform: scale(.976);
     }
     .wall-album.is-lifted {
       opacity: 0;
       pointer-events: none;
     }
 
-    /* Transparent Jewel Case anatomy tuned specifically for light gallery background */
+    /* Transparent Jewel Case anatomy tuned for dark background */
     .case, .cov, .shell, .lid {
       position: absolute;
       display: block;
@@ -177,37 +177,105 @@
       -webkit-user-drag: none;
     }
 
-    /* Crisp acrylic case backing so transparent plastic tray & hinges read clearly on white */
+    /* Dark smoked acrylic case backing + fine left spine tray ridges */
     .case-tray {
       position: absolute;
       inset: 2.3% 2.1%;
-      border-radius: 1.8%;
+      border-radius: 1.6%;
       background:
         linear-gradient(90deg,
-          rgba(218, 221, 226, .62) 0%,
-          rgba(244, 245, 247, .74) 4.2%,
-          rgba(202, 206, 212, .56) 9.8%,
-          rgba(232, 234, 238, .66) 13.6%,
-          rgba(24, 24, 26, .08) 14.3%,
-          rgba(246, 245, 242, .85) 15%
+          rgba(255, 255, 255, .07) 0%,
+          rgba(20, 21, 26, .88) 1.5%,
+          rgba(14, 15, 19, .92) 12.6%,
+          rgba(255, 255, 255, .09) 13.3%,
+          rgba(6, 6, 9, .96) 14.1%,
+          #101014 15%
         );
       box-shadow:
-        inset 0 0 0 1px rgba(24, 26, 30, .15),
-        inset 0 1px 0 rgba(255, 255, 255, .86),
-        inset 1px 0 0 rgba(255, 255, 255, .62);
+        inset 0 0 0 .75px rgba(255, 255, 255, .13),
+        inset 0 1px 0 rgba(255, 255, 255, .18),
+        inset 1px 0 0 rgba(255, 255, 255, .12);
       pointer-events: none;
     }
-    /* Mirrored acrylic tray for back face (hinges sit on right side when flipped) */
+    /* Fine vertical acrylic ridges along the front left spine channel */
+    .case-tray::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      top: 0;
+      bottom: 0;
+      width: 13.2%;
+      background: repeating-linear-gradient(
+        0deg,
+        rgba(255, 255, 255, .05) 0 1px,
+        transparent 1px 3px
+      );
+      opacity: .7;
+    }
+    /* Mirrored tray for back face (hinges sit on right side when flipped) */
     .case.back .case-tray {
       background:
         linear-gradient(270deg,
-          rgba(218, 221, 226, .62) 0%,
-          rgba(244, 245, 247, .74) 4.2%,
-          rgba(202, 206, 212, .56) 9.8%,
-          rgba(232, 234, 238, .66) 13.6%,
-          rgba(24, 24, 26, .08) 14.3%,
-          rgba(246, 245, 242, .88) 15%
+          rgba(255, 255, 255, .07) 0%,
+          rgba(20, 21, 26, .88) 1.5%,
+          rgba(14, 15, 19, .92) 12.6%,
+          rgba(255, 255, 255, .09) 13.3%,
+          rgba(6, 6, 9, .96) 14.1%,
+          #101014 15%
         );
+    }
+    .case.back .case-tray::before {
+      left: auto;
+      right: 0;
+    }
+
+    /* Front-face LEFT transparent hinge strip with vertical printed Album + Artist */
+    .front-spine {
+      position: absolute;
+      left: 3.1%;
+      width: 7.4%;
+      top: 13.6%;
+      bottom: 13.6%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 2.2cqw .3cqw;
+      overflow: hidden;
+      pointer-events: none;
+      background: linear-gradient(
+        180deg,
+        transparent 0%,
+        color-mix(in srgb, var(--case-tint, #3a3430) 20%, rgba(12, 12, 16, .58)) 12%,
+        color-mix(in srgb, var(--case-tint, #3a3430) 20%, rgba(12, 12, 16, .58)) 88%,
+        transparent 100%
+      );
+    }
+    .front-spine-text {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 1.5cqw;
+      writing-mode: vertical-rl;
+      text-orientation: mixed;
+      white-space: nowrap;
+      max-height: 100%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      line-height: 1;
+    }
+    .front-spine-title {
+      font: italic 400 clamp(4.5px, 2.55cqw, 8.8px)/1 var(--serif);
+      color: rgba(246, 244, 240, .88);
+      letter-spacing: .06em;
+    }
+    .front-spine-sep {
+      font: 400 clamp(4px, 2cqw, 7px)/1 var(--sans);
+      color: rgba(246, 244, 240, .34);
+    }
+    .front-spine-artist {
+      font: 400 clamp(4.2px, 2.18cqw, 7.6px)/1 var(--sans);
+      color: rgba(246, 244, 240, .56);
+      letter-spacing: .05em;
     }
 
     .cov {
@@ -217,8 +285,7 @@
       height: 91.54%;
       overflow: hidden;
       border-radius: .6%;
-      background: #e6e3dc;
-      box-shadow: 0 0 0 .5px rgba(20, 20, 22, .12);
+      background: #131317;
     }
     .cov img {
       width: 100%;
@@ -227,26 +294,26 @@
       object-fit: cover;
     }
     .shell {
-      filter: contrast(1.06);
+      opacity: .94;
     }
     .lid {
-      opacity: .76;
+      opacity: .86;
     }
 
-    /* Subtle specular sheen on transparent acrylic cover */
+    /* Restrained specular sheen + right opening seam highlight on acrylic lid */
     .case::after {
       content: "";
       position: absolute;
       inset: 2.3% 2.1%;
-      border-radius: 1.8%;
+      border-radius: 1.6%;
       pointer-events: none;
       background:
-        linear-gradient(180deg, rgba(255, 255, 255, .26), transparent 14%, transparent 88%, rgba(20, 20, 24, .09)),
-        linear-gradient(132deg, transparent 22%, rgba(255, 255, 255, .16) 33%, transparent 45%);
-      box-shadow: inset 0 0 0 .75px rgba(255, 255, 255, .45);
+        linear-gradient(180deg, rgba(255, 255, 255, .11), transparent 14%, transparent 88%, rgba(0, 0, 0, .26)),
+        linear-gradient(130deg, transparent 22%, rgba(255, 255, 255, .07) 33%, transparent 46%),
+        linear-gradient(270deg, rgba(255, 255, 255, .09), transparent 1.4%);
     }
 
-    /* Viewer (Light gallery detail overlay with soft pastel ambient bloom) */
+    /* Viewer (Dark minimal detail overlay with static radial color wash, zero blur) */
     html:has(.viewer[open]) { overflow: hidden; }
     .viewer {
       position: fixed;
@@ -269,33 +336,21 @@
     .veil {
       position: fixed;
       inset: 0;
-      overflow: hidden;
-      background: rgba(246, 244, 239, .92);
-      backdrop-filter: blur(24px) saturate(1.12);
-      -webkit-backdrop-filter: blur(24px) saturate(1.12);
+      background: #060608;
       opacity: 0;
-      transition: opacity .74s var(--ease-slow);
+      transition: opacity .5s var(--ease);
+      will-change: opacity;
     }
-    .veil-photo {
-      position: absolute;
-      inset: -18%;
-      width: 136%;
-      height: 136%;
-      object-fit: cover;
-      filter: blur(92px) saturate(1.38) brightness(1.12);
-      transform: translateZ(0) scale(1.05);
-      opacity: .22;
-      transition: opacity .85s ease;
-    }
-    .veil-photo[data-ready="0"] { opacity: 0; }
-    .veil-wash {
+    .veil-glow {
       position: absolute;
       inset: 0;
       background:
-        radial-gradient(ellipse 84% 56% at 50% 38%, color-mix(in srgb, var(--album-tint, #d8d1c7) 18%, transparent), transparent 68%),
-        radial-gradient(ellipse 96% 80% at 50% 50%, rgba(246, 244, 239, .24), rgba(245, 243, 238, .86) 80%, rgba(245, 243, 238, .96) 100%);
+        radial-gradient(ellipse 84% 52% at 50% 34%, color-mix(in srgb, var(--album-tint, #443830) 38%, transparent), transparent 70%),
+        radial-gradient(ellipse 78% 46% at 50% 74%, color-mix(in srgb, var(--album-tint, #443830) 14%, transparent), transparent 76%);
     }
-    .viewer.is-open .veil { opacity: 1; }
+    .viewer.is-open .veil {
+      opacity: 1;
+    }
 
     .viewer-layout {
       position: relative;
@@ -317,7 +372,8 @@
     .zoom-case {
       --bx: 2.1%;
       --by: 2.3%;
-      --case-depth: 7.4cqw;
+      /* Realistic restrained jewel case thickness (~10mm relative to 142mm, slim & crisp in 3D) */
+      --case-depth: 4.4cqw;
       --half-depth: calc(var(--case-depth) / 2);
       position: relative;
       width: 78%;
@@ -325,85 +381,51 @@
       transform-origin: 0 0;
       container-type: inline-size;
     }
+    .zoom-case.is-flying {
+      will-change: transform;
+    }
 
     .case-position {
       position: absolute;
       inset: 0;
-      perspective: 1120px;
+      perspective: 1100px;
       perspective-origin: 50% 48%;
-      transition: transform .92s var(--ease-slow);
+      transition: transform .78s var(--ease-turn);
     }
     .viewer.is-back .case-position {
       transform: translateX(14.1%);
     }
 
-    /* Soft ambient ground shadow behind the 3D box (independent of rotating faces) */
+    /* Lightweight radial shadow plate (zero filter: blur, pure GPU opacity/transform) */
     .case-shadow {
       position: absolute;
-      inset: 6% 5% -1% 5%;
-      border-radius: 6%;
-      background: rgba(24, 21, 18, .16);
-      filter: blur(24px);
-      transform: translateY(14px) scale(.94);
+      inset: -6% -8% -14% -8%;
+      background: radial-gradient(ellipse 56% 52% at 50% 54%, rgba(0, 0, 0, .68) 0%, rgba(0, 0, 0, .28) 54%, transparent 76%);
       opacity: 0;
-      transition: opacity .72s var(--ease-slow), transform .9s var(--ease-slow);
+      transform: translateY(10px) scale(.96);
+      transition: opacity .56s var(--ease), transform .74s var(--ease);
       pointer-events: none;
     }
     .viewer.is-open .case-shadow {
       opacity: 1;
-      transform: translateY(15px) scale(.95);
-    }
-    .viewer.is-turning .case-shadow {
-      opacity: .55;
-      transform: translateY(20px) scale(.56, .92);
+      transform: translateY(12px) scale(1);
     }
 
-    /* True 3D Jewel Case Box (~1cm real proportion depth) */
+    /* Single smooth continuous 3D flip (zero pause at 90deg) */
     .case-turn {
-      position: absolute;
-      inset: 0;
+      position: relative;
+      z-index: 2;
+      width: 100%;
+      height: 100%;
       transform-style: preserve-3d;
       -webkit-transform-style: preserve-3d;
       transform: rotateY(0deg);
+      transition: transform .78s var(--ease-turn);
       will-change: transform;
     }
-
-    /* Smooth physical turn: +180deg brings the LEFT printed spine right across the viewer! */
-    .viewer[data-turn="to-back"] .case-turn {
-      animation: turn-to-back 1.24s cubic-bezier(.34, .06, .18, 1) .2s forwards;
-    }
-    .viewer[data-turn="to-front"] .case-turn {
-      animation: turn-to-front 1.18s cubic-bezier(.34, .06, .18, 1) 0s forwards;
-    }
-
-    @keyframes turn-to-back {
-      0% {
-        transform: translateZ(0) rotateY(0deg) rotateX(0deg);
-      }
-      44% {
-        transform: translateZ(20px) rotateY(82deg) rotateX(4.2deg);
-      }
-      56% {
-        transform: translateZ(20px) rotateY(102deg) rotateX(4.2deg);
-      }
-      100% {
-        transform: translateZ(0) rotateY(180deg) rotateX(0deg);
-      }
-    }
-
-    @keyframes turn-to-front {
-      0% {
-        transform: translateZ(0) rotateY(180deg) rotateX(0deg);
-      }
-      44% {
-        transform: translateZ(20px) rotateY(98deg) rotateX(4.2deg);
-      }
-      56% {
-        transform: translateZ(20px) rotateY(78deg) rotateX(4.2deg);
-      }
-      100% {
-        transform: translateZ(0) rotateY(0deg) rotateX(0deg);
-      }
+    .viewer.is-back .case-turn {
+      transform: rotateY(-180deg);
+      transition-delay: .14s;
     }
 
     .zoom-case .case {
@@ -421,18 +443,18 @@
       pointer-events: none;
     }
     .back .shell {
-      opacity: .72;
+      opacity: .76;
     }
     .back .lid {
-      opacity: .3;
+      opacity: .34;
     }
     .back::after {
       background:
-        linear-gradient(180deg, rgba(255, 255, 255, .18), transparent 14%, transparent 88%, rgba(20, 20, 24, .07)),
-        linear-gradient(132deg, transparent 24%, rgba(255, 255, 255, .1) 35%, transparent 46%);
+        linear-gradient(180deg, rgba(255, 255, 255, .08), transparent 14%, transparent 88%, rgba(0, 0, 0, .22)),
+        linear-gradient(132deg, transparent 24%, rgba(255, 255, 255, .05) 35%, transparent 46%);
     }
 
-    /* 3D Box Sides (Spine + Right + Top + Bottom) */
+    /* Pure translucent acrylic 3D thickness edges (ZERO text on any thickness face) */
     .case-side {
       position: absolute;
       pointer-events: none;
@@ -440,7 +462,6 @@
       -webkit-backface-visibility: hidden;
     }
 
-    /* LEFT SPINE: Real ~1cm translucent jewel case spine with vertical printed Album + Artist */
     .side-left {
       top: var(--by);
       bottom: var(--by);
@@ -448,106 +469,17 @@
       width: var(--case-depth);
       transform-origin: center center;
       transform: translateX(-50%) rotateY(-90deg);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 4.4cqw .95cqw;
-      border-radius: 1px;
       background:
         linear-gradient(90deg,
-          rgba(255, 255, 255, .86) 0%,
-          rgba(230, 232, 236, .74) 11%,
-          color-mix(in srgb, var(--rear-tint, #d8d2c8) 12%, #f7f5f0) 15%,
-          color-mix(in srgb, var(--rear-tint, #d8d2c8) 17%, #efece5) 85%,
-          rgba(218, 221, 226, .82) 89%,
-          rgba(255, 255, 255, .9) 100%
+          rgba(235, 240, 250, .3) 0%,
+          rgba(40, 42, 50, .86) 18%,
+          rgba(22, 23, 28, .92) 50%,
+          rgba(42, 44, 52, .86) 82%,
+          rgba(235, 240, 250, .26) 100%
         );
-      box-shadow:
-        inset 0 0 0 1px rgba(24, 25, 28, .22),
-        inset 1px 0 0 rgba(255, 255, 255, .75),
-        inset -1px 0 0 rgba(24, 25, 28, .12);
-      overflow: hidden;
-    }
-    /* Transparent outer acrylic gloss & subtle lid seam over spine */
-    .side-left::after {
-      content: "";
-      position: absolute;
-      inset: 0;
-      background:
-        linear-gradient(90deg,
-          rgba(255, 255, 255, .42) 0%,
-          rgba(255, 255, 255, .08) 24%,
-          transparent 48%,
-          rgba(20, 22, 26, .08) 80%,
-          rgba(255, 255, 255, .28) 100%
-        ),
-        linear-gradient(180deg,
-          rgba(255, 255, 255, .36) 0%,
-          transparent 8%,
-          transparent 92%,
-          rgba(20, 22, 26, .12) 100%
-        );
-      pointer-events: none;
+      box-shadow: inset 0 0 0 .5px rgba(255, 255, 255, .18);
     }
 
-    .spine-inner {
-      position: relative;
-      z-index: 1;
-      height: 100%;
-      width: 100%;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: space-between;
-      gap: 2.2cqw;
-    }
-    .spine-mark {
-      flex: none;
-      width: 2.2cqw;
-      height: 2.2cqw;
-      border-radius: 50%;
-      background: var(--rear-tint, #6c645c);
-      box-shadow: inset 0 0 0 .5px rgba(24, 23, 21, .2);
-      opacity: .85;
-    }
-    .spine-text {
-      flex: 1;
-      min-height: 0;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 2.4cqw;
-      writing-mode: vertical-rl;
-      text-orientation: mixed;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      max-height: 100%;
-      line-height: 1;
-    }
-    .spine-title {
-      font: italic 600 clamp(.54rem, 3.2cqw, .74rem)/1 var(--serif);
-      color: #151412;
-      letter-spacing: .04em;
-    }
-    .spine-sep {
-      font: 400 clamp(.44rem, 2.3cqw, .58rem)/1 var(--sans);
-      color: rgba(24, 23, 21, .35);
-    }
-    .spine-artist {
-      font: 500 clamp(.48rem, 2.65cqw, .64rem)/1 var(--sans);
-      color: rgba(24, 23, 21, .64);
-      letter-spacing: .06em;
-    }
-    .spine-cat {
-      flex: none;
-      writing-mode: vertical-rl;
-      font: 500 clamp(.38rem, 2.05cqw, .5rem)/1 var(--mono);
-      letter-spacing: .08em;
-      color: rgba(24, 23, 21, .42);
-    }
-
-    /* RIGHT OPENING EDGE: Translucent plastic lid + tray seam */
     .side-right {
       top: var(--by);
       bottom: var(--by);
@@ -557,19 +489,15 @@
       transform: translateX(50%) rotateY(90deg);
       background:
         linear-gradient(90deg,
-          rgba(234, 236, 240, .92) 0%,
-          rgba(250, 250, 252, .88) 38%,
-          rgba(165, 170, 178, .55) 47%,
-          rgba(24, 26, 30, .24) 50%,
-          rgba(248, 249, 251, .9) 54%,
-          rgba(214, 218, 224, .88) 100%
+          rgba(235, 240, 250, .28) 0%,
+          rgba(48, 50, 58, .86) 34%,
+          rgba(8, 8, 12, .96) 50%,
+          rgba(52, 54, 62, .86) 66%,
+          rgba(235, 240, 250, .28) 100%
         );
-      box-shadow:
-        inset 0 0 0 1px rgba(24, 26, 30, .2),
-        inset 0 2px 0 rgba(255, 255, 255, .75);
+      box-shadow: inset 0 0 0 .5px rgba(255, 255, 255, .18);
     }
 
-    /* TOP & BOTTOM EDGES: Crisp clear acrylic rims */
     .side-top {
       left: var(--bx);
       right: var(--bx);
@@ -579,14 +507,15 @@
       transform: translateY(-50%) rotateX(90deg);
       background:
         linear-gradient(180deg,
-          rgba(252, 252, 254, .95) 0%,
-          rgba(232, 235, 240, .86) 45%,
-          rgba(24, 26, 30, .18) 50%,
-          rgba(246, 247, 249, .92) 55%,
-          rgba(220, 223, 228, .88) 100%
+          rgba(240, 244, 252, .34) 0%,
+          rgba(54, 56, 64, .88) 42%,
+          rgba(12, 12, 16, .94) 50%,
+          rgba(48, 50, 58, .86) 58%,
+          rgba(235, 240, 250, .24) 100%
         );
-      box-shadow: inset 0 0 0 1px rgba(24, 26, 30, .18);
+      box-shadow: inset 0 0 0 .5px rgba(255, 255, 255, .18);
     }
+
     .side-bottom {
       left: var(--bx);
       right: var(--bx);
@@ -596,18 +525,19 @@
       transform: translateY(50%) rotateX(-90deg);
       background:
         linear-gradient(180deg,
-          rgba(218, 221, 226, .9) 0%,
-          rgba(198, 202, 208, .86) 46%,
-          rgba(24, 26, 30, .24) 50%,
-          rgba(228, 230, 234, .88) 56%,
-          rgba(204, 208, 214, .88) 100%
+          rgba(220, 226, 238, .22) 0%,
+          rgba(34, 36, 42, .9) 44%,
+          rgba(8, 8, 12, .96) 50%,
+          rgba(38, 40, 48, .88) 58%,
+          rgba(220, 226, 238, .18) 100%
         );
-      box-shadow: inset 0 0 0 1px rgba(24, 26, 30, .22);
+      box-shadow: inset 0 0 0 .5px rgba(255, 255, 255, .14);
     }
 
-    /* Disc emerging from the right edge and spinning smoothly */
+    /* Disc emerging ~1/3 from the right edge and spinning smoothly */
     .disc {
       position: absolute;
+      z-index: 1;
       left: 13.55%;
       top: 2.05%;
       width: 84.7%;
@@ -615,12 +545,9 @@
       opacity: 0;
       overflow: hidden;
       border-radius: 50%;
-      box-shadow:
-        0 14px 32px rgba(24, 21, 18, .22),
-        0 4px 10px rgba(24, 21, 18, .15),
-        inset 0 0 0 .5px rgba(24, 23, 21, .12);
+      box-shadow: 0 12px 24px rgba(0, 0, 0, .58);
       transform: translateX(0);
-      transition: transform .42s var(--ease), opacity .26s ease;
+      transition: transform .32s var(--ease), opacity .22s ease;
       will-change: transform, opacity;
       pointer-events: none;
     }
@@ -629,24 +556,24 @@
       height: 100%;
       display: block;
     }
-    /* First open: slide out after case settles */
+    /* Slide out when front is shown */
     .viewer.is-open:not(.is-back) .disc {
       opacity: 1;
       transform: translateX(34%);
-      transition: transform 1.46s var(--ease-slow) .28s, opacity .4s ease .26s;
+      transition: transform 1.28s var(--ease-slow) .24s, opacity .36s ease .22s;
     }
-    /* Returning from back to front: wait for 3D flip to nearly finish so zero clipping */
-    .viewer.is-open[data-turn="to-front"]:not(.is-back) .disc {
-      transition: transform 1.38s var(--ease-slow) .76s, opacity .38s ease .74s;
+    /* Returning from back to front: wait until flip clears the right edge */
+    .viewer.is-open[data-returning-front="1"]:not(.is-back) .disc {
+      transition: transform 1.2s var(--ease-slow) .52s, opacity .34s ease .5s;
     }
-    .viewer.is-open .disc img {
+    .viewer.is-open:not(.is-back) .disc img {
       animation: spin 7.2s linear infinite;
     }
     @keyframes spin {
       to { transform: rotate(1turn); }
     }
 
-    /* Back cover inlay card: ultra-crisp, high-contrast physical CD back print */
+    /* Dark album-tinted back cover inlay card (never white) */
     .rear {
       position: absolute;
       left: 3.64%;
@@ -655,14 +582,14 @@
       height: 91.54%;
       display: flex;
       flex-direction: column;
-      gap: 1.8cqw;
-      padding: 4.2cqw 4.4cqw 3.4cqw;
+      gap: 1.7cqw;
+      padding: 4.1cqw 4.3cqw 3.3cqw;
       border-radius: .8%;
       background:
-        radial-gradient(ellipse 90% 55% at 15% 6%, color-mix(in srgb, var(--rear-tint, #d8d1c7) 14%, transparent), transparent 68%),
-        linear-gradient(160deg, #fcfbf8 0%, #f5f2eb 100%);
-      color: #171614;
-      box-shadow: inset 0 0 0 .5px rgba(24, 23, 21, .14);
+        radial-gradient(ellipse 92% 58% at 16% 10%, color-mix(in srgb, var(--rear-tint, #3a312b) 48%, transparent), transparent 68%),
+        linear-gradient(155deg, color-mix(in srgb, var(--rear-tint, #3a312b) 24%, #161519) 0%, #0c0c0f 88%);
+      color: rgba(246, 244, 240, .92);
+      box-shadow: inset 0 0 0 .5px rgba(255, 255, 255, .1);
     }
 
     .rear-head {
@@ -671,12 +598,12 @@
       align-items: baseline;
       justify-content: space-between;
       gap: 2.2cqw;
-      padding-bottom: 1.9cqw;
-      border-bottom: 1px solid rgba(24, 23, 21, .13);
+      padding-bottom: 1.8cqw;
+      border-bottom: 1px solid rgba(255, 255, 255, .11);
     }
     .rear-title {
-      font: italic 600 clamp(.68rem, 4.55cqw, 1.06rem)/1.08 var(--serif);
-      color: #141311;
+      font: italic 400 clamp(.68rem, 4.45cqw, 1.04rem)/1.08 var(--serif);
+      color: rgba(248, 246, 242, .95);
       letter-spacing: -.015em;
       min-width: 0;
       overflow: hidden;
@@ -686,8 +613,8 @@
     .rear-artist {
       flex: none;
       max-width: 44%;
-      font: 500 clamp(.48rem, 2.8cqw, .68rem)/1.1 var(--sans);
-      color: rgba(24, 23, 21, .56);
+      font: 400 clamp(.48rem, 2.75cqw, .66rem)/1.1 var(--sans);
+      color: rgba(248, 246, 242, .54);
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
@@ -700,12 +627,12 @@
       padding: 0;
       overflow: auto;
       scrollbar-width: none;
-      font: 500 clamp(.5rem, 3.25cqw, .76rem)/1.28 var(--sans);
+      font: 400 clamp(.5rem, 3.2cqw, .75rem)/1.28 var(--sans);
     }
     .tracks::-webkit-scrollbar { display: none; }
     .tracks.is-dense {
-      font-size: clamp(.46rem, 2.95cqw, .68rem);
-      line-height: 1.24;
+      font-size: clamp(.46rem, 2.92cqw, .67rem);
+      line-height: 1.23;
     }
     .track {
       display: grid;
@@ -713,10 +640,10 @@
       gap: 1.7cqw;
       align-items: baseline;
     }
-    .track + li { margin-top: .5cqw; }
+    .track + li { margin-top: .48cqw; }
     .tracks.is-dense .track + li { margin-top: .34cqw; }
     .track-title {
-      color: #1b1a18;
+      color: rgba(246, 244, 240, .88);
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
@@ -726,14 +653,13 @@
       font-variant-numeric: tabular-nums;
     }
     .track-number {
-      color: rgba(24, 23, 21, .44);
+      color: rgba(246, 244, 240, .42);
       font-size: .86em;
-      font-weight: 500;
     }
     .track-more {
-      margin-top: .55cqw;
+      margin-top: .5cqw;
       padding-left: calc(2.3ch + 1.7cqw);
-      color: rgba(24, 23, 21, .46);
+      color: rgba(246, 244, 240, .44);
       font-size: .82em;
     }
 
@@ -744,7 +670,7 @@
       justify-content: space-between;
       gap: 2cqw;
       padding-top: 1.6cqw;
-      border-top: 1px solid rgba(24, 23, 21, .13);
+      border-top: 1px solid rgba(255, 255, 255, .11);
     }
     .rear-legal {
       display: flex;
@@ -753,73 +679,70 @@
       min-width: 0;
     }
     .release {
-      font-size: clamp(.5rem, 2.95cqw, .68rem);
-      font-weight: 500;
-      color: rgba(24, 23, 21, .76);
+      font-size: clamp(.48rem, 2.9cqw, .66rem);
+      color: rgba(246, 244, 240, .74);
       letter-spacing: .03em;
       white-space: nowrap;
     }
     .rear-rights {
-      font: 400 clamp(.38rem, 2.05cqw, .48rem)/1 var(--mono);
-      color: rgba(24, 23, 21, .4);
+      font: 400 clamp(.38rem, 2cqw, .48rem)/1 var(--mono);
+      color: rgba(246, 244, 240, .38);
       letter-spacing: .06em;
       text-transform: uppercase;
       white-space: nowrap;
     }
 
-    /* Crisp decorative barcode box with single-line printed digits */
+    /* Crisp decorative barcode printed on dark back card */
     .rear-bar {
       flex: none;
       display: flex;
       flex-direction: column;
       align-items: stretch;
       width: 24.5cqw;
-      padding: 1.05cqw 1.35cqw .8cqw;
+      padding: 1.05cqw 1.35cqw .78cqw;
       border-radius: 1.5px;
-      background: #ffffff;
-      border: .6px solid rgba(24, 23, 21, .18);
-      box-shadow: 0 1px 2px rgba(24, 23, 21, .06);
+      background: rgba(244, 241, 234, .92);
     }
     .rear-bar-lines {
       display: block;
-      height: 4.8cqw;
+      height: 4.7cqw;
       background: repeating-linear-gradient(
         90deg,
-        #111111 0 2.2%, transparent 2.2% 4.1%,
-        #111111 4.1% 5.6%, transparent 5.6% 8.1%,
-        #111111 8.1% 12.2%, transparent 12.2% 13.7%,
-        #111111 13.7% 15.3%, transparent 15.3% 17.8%,
-        #111111 17.8% 21.4%, transparent 21.4% 24.8%
+        #111114 0 2.2%, transparent 2.2% 4.1%,
+        #111114 4.1% 5.6%, transparent 5.6% 8.1%,
+        #111114 8.1% 12.2%, transparent 12.2% 13.7%,
+        #111114 13.7% 15.3%, transparent 15.3% 17.8%,
+        #111114 17.8% 21.4%, transparent 21.4% 24.8%
       );
     }
     .rear-bar-code {
-      margin-top: .5cqw;
+      margin-top: .48cqw;
       text-align: center;
-      font: 500 clamp(.32rem, 1.72cqw, .42rem)/1 var(--mono);
+      font: 500 clamp(.32rem, 1.7cqw, .42rem)/1 var(--mono);
       letter-spacing: .05em;
-      color: #1d1c1a;
+      color: #151417;
       white-space: nowrap;
     }
 
     @media (max-width: 350px) {
-      .rear { gap: 1.2cqw; padding: 3.4cqw 3.6cqw 2.8cqw; }
-      .rear-head { padding-bottom: 1.3cqw; }
-      .rear-foot { padding-top: 1.2cqw; }
+      .rear { gap: 1.1cqw; padding: 3.3cqw 3.5cqw 2.7cqw; }
+      .rear-head { padding-bottom: 1.2cqw; }
+      .rear-foot { padding-top: 1.1cqw; }
     }
 
-    /* Viewer caption: minimal typography + light liquid-glass controls */
+    /* Viewer caption: minimal typography + zero-backdrop-filter glass pill */
     .viewer-caption {
       margin-top: clamp(28px, 7vw, 42px);
       max-width: min(100%, 26rem);
       text-align: center;
       opacity: 0;
       transform: translateY(10px);
-      transition: opacity .26s ease, transform .42s var(--ease);
+      transition: opacity .24s ease, transform .38s var(--ease);
     }
     .viewer.is-open .viewer-caption {
       opacity: 1;
       transform: none;
-      transition: opacity .62s ease .3s, transform .82s var(--ease-slow) .3s;
+      transition: opacity .55s ease .24s, transform .72s var(--ease-slow) .24s;
     }
     .album-title {
       font: italic 400 clamp(1.75rem, 6.2vw, 2.45rem)/1.09 var(--serif);
@@ -853,19 +776,14 @@
       min-width: 96px;
       padding: 0 22px;
       border-radius: 999px;
-      border: 1px solid var(--glass-border);
-      background: var(--glass-bg);
-      box-shadow:
-        inset 0 1px 0 rgba(255, 255, 255, .92),
-        0 6px 20px rgba(24, 21, 18, .08),
-        0 1px 3px rgba(24, 21, 18, .06);
-      backdrop-filter: blur(18px);
-      -webkit-backdrop-filter: blur(18px);
-      color: rgba(24, 23, 21, .88);
+      border: 1px solid rgba(255, 255, 255, .16);
+      background: linear-gradient(180deg, rgba(255, 255, 255, .13) 0%, rgba(255, 255, 255, .07) 100%);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, .18);
+      color: rgba(245, 244, 241, .92);
       font-size: .8125rem;
       font-weight: 500;
       letter-spacing: .02em;
-      transition: background .28s ease, border-color .28s ease, transform .3s var(--ease), box-shadow .28s ease;
+      transition: transform .26s var(--ease), opacity .24s ease;
     }
     .action-ghost {
       min-height: 44px;
@@ -874,19 +792,14 @@
       color: var(--ink-soft);
       font-size: .8125rem;
       letter-spacing: .02em;
-      transition: color .28s ease, transform .3s var(--ease);
+      transition: transform .26s var(--ease), opacity .24s ease;
     }
     @media (hover: hover) {
       .action-pill:hover {
-        background: var(--glass-bg-hover);
-        border-color: rgba(24, 23, 21, .18);
-        box-shadow:
-          inset 0 1px 0 rgba(255, 255, 255, 1),
-          0 8px 24px rgba(24, 21, 18, .11),
-          0 2px 4px rgba(24, 21, 18, .06);
+        opacity: .88;
       }
       .action-ghost:hover {
-        color: var(--ink);
+        opacity: .85;
       }
     }
     .action-pill:active,
@@ -899,14 +812,16 @@
         animation: none !important;
         transition: none !important;
       }
-      .viewer.is-back .case-turn {
-        transform: rotateY(180deg);
-      }
     }
   </style>
 </head>
 <body>
-  <main class="scene">
+  <div class="ambient-bg" aria-hidden="true">
+    <div class="ambient-layer is-active" id="ambient-a"></div>
+    <div class="ambient-layer" id="ambient-b"></div>
+  </div>
+
+  <main class="scene" id="scene">
     <header class="top">
       <h1 lang="en">On Repeat</h1>
     </header>
@@ -917,8 +832,7 @@
 
   <dialog class="viewer" id="viewer" aria-labelledby="album-title">
     <div class="veil" aria-hidden="true">
-      <img class="veil-photo" id="veil-photo" alt="" data-ready="0">
-      <div class="veil-wash"></div>
+      <div class="veil-glow"></div>
     </div>
     <div class="viewer-layout">
       <div class="viewer-art">
@@ -953,6 +867,7 @@
       ['Ed Sheeran', '÷ (Deluxe)', 98]
     ];
 
+    const sceneEl = document.getElementById('scene');
     const wallEl = document.getElementById('wall');
     const viewer = document.getElementById('viewer');
     const zoomCase = document.getElementById('zoom-case');
@@ -961,20 +876,46 @@
     const playsEl = document.getElementById('album-plays');
     const flipBtn = document.getElementById('flip');
     const closeBtn = document.getElementById('close-viewer');
-    const veilPhoto = document.getElementById('veil-photo');
+    const ambientLayers = [
+      document.getElementById('ambient-a'),
+      document.getElementById('ambient-b')
+    ];
 
     const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
     const openEase = 'cubic-bezier(.19, 1, .22, 1)';
     const closeEase = 'cubic-bezier(.32, .08, .24, 1)';
 
-    let veilToken = 0;
-    let turnTimer = null;
+    let activeAmbientIdx = 0;
+    let homeTint = '#3a2f28';
+    let currentTint = '';
     let liftedAlbum = null;
     let flight = null;
     let returning = false;
+    let viewObserver = null;
 
     function coverSrc(album) {
       return '../top10/chouka/' + album.cover;
+    }
+
+    function setAmbientTint(tint, immediate = false) {
+      const nextTint = tint || '#3a2f28';
+      if (nextTint === currentTint) return;
+      currentTint = nextTint;
+
+      if (immediate || reduceMotion.matches) {
+        ambientLayers[activeAmbientIdx].style.setProperty('--ambient-tint', nextTint);
+        ambientLayers[activeAmbientIdx].classList.add('is-active');
+        ambientLayers[1 - activeAmbientIdx].classList.remove('is-active');
+        return;
+      }
+
+      const nextIdx = 1 - activeAmbientIdx;
+      const nextLayer = ambientLayers[nextIdx];
+      const prevLayer = ambientLayers[activeAmbientIdx];
+      nextLayer.style.setProperty('--ambient-tint', nextTint);
+      nextLayer.classList.add('is-active');
+      prevLayer.classList.remove('is-active');
+      activeAmbientIdx = nextIdx;
     }
 
     function fakeBarcodeNumber(album) {
@@ -988,31 +929,40 @@
       return `8 8091${rankCode} ${tail}`;
     }
 
-    function setVeilPhoto(album) {
-      if (!album) return;
-      const src = coverSrc(album);
-      const token = ++veilToken;
-      if (veilPhoto.getAttribute('src') === src && veilPhoto.complete && veilPhoto.naturalWidth > 0) {
-        veilPhoto.dataset.ready = '1';
-        return;
-      }
-      veilPhoto.dataset.ready = '0';
-      veilPhoto.onload = () => {
-        if (token === veilToken) veilPhoto.dataset.ready = '1';
-      };
-      veilPhoto.onerror = () => {
-        if (token === veilToken) veilPhoto.dataset.ready = '0';
-      };
-      veilPhoto.src = src;
-    }
-
-    function makeImage(className, src) {
+    function makeImage(className, src, eager = false) {
       const img = document.createElement('img');
       img.className = className;
       img.src = src;
       img.alt = '';
       img.draggable = false;
+      img.decoding = 'async';
+      if (!eager) img.loading = 'lazy';
       return img;
+    }
+
+    function makeFrontSpine(album) {
+      const spine = document.createElement('span');
+      spine.className = 'front-spine';
+      spine.setAttribute('aria-hidden', 'true');
+
+      const text = document.createElement('span');
+      text.className = 'front-spine-text';
+
+      const sTitle = document.createElement('span');
+      sTitle.className = 'front-spine-title';
+      sTitle.textContent = album.title;
+
+      const sep = document.createElement('span');
+      sep.className = 'front-spine-sep';
+      sep.textContent = '·';
+
+      const sArtist = document.createElement('span');
+      sArtist.className = 'front-spine-artist';
+      sArtist.textContent = album.artist;
+
+      text.append(sTitle, sep, sArtist);
+      spine.append(text);
+      return spine;
     }
 
     function makeRear(album) {
@@ -1088,42 +1038,10 @@
       return rear;
     }
 
-    function makeSpine(album) {
-      const spine = document.createElement('div');
-      spine.className = 'case-side side-left';
-      spine.setAttribute('aria-hidden', 'true');
-
-      const inner = document.createElement('div');
-      inner.className = 'spine-inner';
-
-      const mark = document.createElement('span');
-      mark.className = 'spine-mark';
-
-      const text = document.createElement('div');
-      text.className = 'spine-text';
-      const sTitle = document.createElement('span');
-      sTitle.className = 'spine-title';
-      sTitle.textContent = album.title;
-      const sep = document.createElement('span');
-      sep.className = 'spine-sep';
-      sep.textContent = '—';
-      const sArtist = document.createElement('span');
-      sArtist.className = 'spine-artist';
-      sArtist.textContent = album.artist;
-      text.append(sTitle, sep, sArtist);
-
-      const cat = document.createElement('span');
-      cat.className = 'spine-cat';
-      cat.textContent = `CD·${String(album.rank).padStart(2, '0')}`;
-
-      inner.append(mark, text, cat);
-      spine.append(inner);
-      return spine;
-    }
-
-    function makeCase(album, side) {
+    function makeCase(album, side, eager = false) {
       const face = document.createElement(side === 'back' ? 'div' : 'span');
       face.className = `case ${side}`;
+      face.style.setProperty('--case-tint', album.tint || '#3a3430');
 
       const tray = document.createElement('span');
       tray.className = 'case-tray';
@@ -1133,15 +1051,16 @@
       if (side === 'back') {
         face.append(makeRear(album));
       } else {
+        face.append(makeFrontSpine(album));
         const cover = document.createElement('span');
         cover.className = 'cov';
-        cover.append(makeImage('cover-image', coverSrc(album)));
+        cover.append(makeImage('cover-image', coverSrc(album), eager));
         face.append(cover);
       }
 
       face.append(
-        makeImage('shell', window.CKA['common-front']),
-        makeImage('lid', window.CKA['cover-lid-front'])
+        makeImage('shell', window.CKA['common-front'], true),
+        makeImage('lid', window.CKA['cover-lid-front'], true)
       );
       return face;
     }
@@ -1157,10 +1076,15 @@
       const disc = document.createElement('span');
       disc.className = 'disc';
       disc.setAttribute('aria-hidden', 'true');
-      disc.append(makeImage('disc-image', window.CKA.disc));
+      disc.append(makeImage('disc-image', window.CKA.disc, true));
 
       const turn = document.createElement('div');
       turn.className = 'case-turn';
+
+      // Pure translucent acrylic thickness edges (strictly no text on thickness sides)
+      const sideLeft = document.createElement('span');
+      sideLeft.className = 'case-side side-left';
+      sideLeft.setAttribute('aria-hidden', 'true');
 
       const sideRight = document.createElement('span');
       sideRight.className = 'case-side side-right';
@@ -1175,9 +1099,9 @@
       sideBottom.setAttribute('aria-hidden', 'true');
 
       turn.append(
-        makeCase(album, 'front'),
-        makeCase(album, 'back'),
-        makeSpine(album),
+        makeCase(album, 'front', true),
+        makeCase(album, 'back', true),
+        sideLeft,
         sideRight,
         sideTop,
         sideBottom
@@ -1186,43 +1110,58 @@
       position.append(shadow, disc, turn);
       zoomCase.replaceChildren(position);
 
-      const tint = album.tint || '#9a8f82';
+      const tint = album.tint || '#3a312b';
       zoomCase.style.setProperty('--rear-tint', tint);
       viewer.style.setProperty('--album-tint', tint);
     }
 
+    function observeWallItems() {
+      if (viewObserver) viewObserver.disconnect();
+      if (!('IntersectionObserver' in window)) {
+        wallEl.querySelectorAll('.wall-album').forEach(el => el.classList.add('is-inview'));
+        return;
+      }
+      viewObserver = new IntersectionObserver(
+        entries => {
+          for (const entry of entries) {
+            entry.target.classList.toggle('is-inview', entry.isIntersecting);
+          }
+        },
+        { rootMargin: '0px' }
+      );
+      wallEl.querySelectorAll('.wall-album').forEach(el => viewObserver.observe(el));
+    }
+
     function buildWall(albums) {
       wallEl.replaceChildren();
-      for (const album of albums) {
+      homeTint = albums[0]?.tint || '#3a2f28';
+      setAmbientTint(homeTint, true);
+
+      albums.forEach((album, idx) => {
         const button = document.createElement('button');
         button.className = 'wall-album';
         button.type = 'button';
         button.setAttribute('aria-label', `No.${album.rank} · ${album.title} · ${album.artist}`);
         button.setAttribute('aria-haspopup', 'dialog');
-        button.append(makeCase(album, 'shelved'));
+        button.append(makeCase(album, 'shelved', idx < 6));
         button.addEventListener('click', () => openAlbum(album, button));
         wallEl.append(button);
-      }
+      });
+
       wallEl.hidden = false;
+      observeWallItems();
       requestAnimationFrame(() => wallEl.classList.add('is-ready'));
     }
 
-    function setCaseSide(back, animate = true) {
-      clearTimeout(turnTimer);
+    function setCaseSide(back) {
       const wasBack = viewer.classList.contains('is-back');
-      viewer.classList.toggle('is-back', back);
-
-      if (animate && wasBack !== back && !reduceMotion.matches) {
-        viewer.dataset.turn = back ? 'to-back' : 'to-front';
-        viewer.classList.add('is-turning');
-        turnTimer = setTimeout(() => {
-          viewer.classList.remove('is-turning');
-        }, back ? 1420 : 1200);
-      } else if (!animate) {
-        delete viewer.dataset.turn;
-        viewer.classList.remove('is-turning');
+      if (wasBack && !back) {
+        viewer.dataset.returningFront = '1';
+      } else {
+        delete viewer.dataset.returningFront;
       }
 
+      viewer.classList.toggle('is-back', back);
       const front = zoomCase.querySelector('.front');
       const backEl = zoomCase.querySelector('.back');
       if (front) front.setAttribute('aria-hidden', String(back));
@@ -1241,20 +1180,26 @@
       if (viewer.open || returning) return;
       liftedAlbum = button;
       makeZoomCase(album);
-      setCaseSide(false, false);
+      delete viewer.dataset.returningFront;
+      setCaseSide(false);
       titleEl.textContent = album.title;
       artistEl.textContent = album.year ? `${album.artist} · ${album.year}` : album.artist;
       playsEl.textContent = `No.${album.rank} · 播放 ${album.plays} 次`;
 
-      setVeilPhoto(album);
+      setAmbientTint(album.tint || homeTint, false);
+      sceneEl.classList.add('is-paused');
       viewer.showModal();
       const from = flightTransform(button);
 
       if (!reduceMotion.matches) {
+        zoomCase.classList.add('is-flying');
         flight = zoomCase.animate(
           [{ transform: from }, { transform: 'none' }],
-          { duration: 820, easing: openEase }
+          { duration: 760, easing: openEase }
         );
+        flight.finished.then(() => zoomCase.classList.remove('is-flying')).catch(() => {
+          zoomCase.classList.remove('is-flying');
+        });
       }
 
       button.classList.add('is-lifted');
@@ -1271,30 +1216,28 @@
       const to = targetButton ? flightTransform(targetButton) : 'none';
 
       viewer.classList.remove('is-open');
-      if (viewer.classList.contains('is-back')) {
-        setCaseSide(false, true);
-      } else {
-        setCaseSide(false, false);
-      }
+      setCaseSide(false);
+      setAmbientTint(homeTint, false);
 
       if (!reduceMotion.matches && targetButton) {
+        zoomCase.classList.add('is-flying');
         flight = zoomCase.animate(
           [{ transform: from }, { transform: to }],
-          { duration: 680, easing: closeEase, fill: 'forwards' }
+          { duration: 640, easing: closeEase, fill: 'forwards' }
         );
         try {
           await flight.finished;
         } catch (_) {
           // Animation canceled safely
         }
+        zoomCase.classList.remove('is-flying');
       }
 
-      clearTimeout(turnTimer);
-      delete viewer.dataset.turn;
-      viewer.classList.remove('is-turning');
+      delete viewer.dataset.returningFront;
       viewer.close();
       flight?.cancel();
       flight = null;
+      sceneEl.classList.remove('is-paused');
       if (targetButton) {
         targetButton.classList.remove('is-lifted');
         targetButton.focus({ preventScroll: true });
@@ -1304,7 +1247,7 @@
     }
 
     flipBtn.addEventListener('click', () => {
-      if (!returning) setCaseSide(!viewer.classList.contains('is-back'), true);
+      if (!returning) setCaseSide(!viewer.classList.contains('is-back'));
     });
 
     closeBtn.addEventListener('click', () => {
