@@ -26,7 +26,7 @@
 
 /* Release the overlay even if the JS exit timer never runs. */
 #t10-fog:is(.fog-covering, .fog-leaving) { animation: t10-fog-deadline 6s step-end forwards }
-#t10-fog[data-page="entry"]:is(.fog-covering, .fog-leaving) { animation-duration: 6.4s }
+#t10-fog[data-page="entry"]:is(.fog-covering, .fog-leaving) { animation-duration: 4.8s }
 @keyframes t10-fog-deadline {
   from { visibility: visible }
   to { visibility: hidden; pointer-events: none }
@@ -92,6 +92,8 @@
   animation-timing-function: ease-in-out;
   animation-iteration-count: infinite;
 }
+/* Entry ends at 4s: shift phase so it exits on the clear breath. */
+#t10-fog[data-page="entry"] :is(.fog-hand, .fog-soft, .fog-mark) { animation-delay: -.2s }
 @keyframes t10-fog-press { 0%, 100% { transform: scale(1) } 50% { transform: scale(1.04) } }
 @keyframes t10-fog-lift { 0%, 100% { opacity: 1 } 50% { opacity: 0 } }
 @keyframes t10-fog-type { 0%, 100% { opacity: .48 } 50% { opacity: .85 } }

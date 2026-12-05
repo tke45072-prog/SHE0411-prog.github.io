@@ -4,8 +4,8 @@
 
   const page = fog.dataset.page;
   const entry = page === 'entry';
-  const minimum = entry ? 5600 : 2800;
-  const maximum = entry ? 6400 : 6000;
+  const minimum = entry ? 4000 : 2800;
+  const maximum = entry ? 4800 : 6000;
   const fade = 550;
   let active;
   let painted = false;
