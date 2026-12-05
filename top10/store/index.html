@@ -1,0 +1,742 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>8AM RECORDS</title>
+<style>
+  :root {
+    --bg: #000000;
+    --ink: rgba(246, 240, 232, 0.38);
+    --ease-silk: cubic-bezier(0.22, 1, 0.36, 1);
+    --ease-veil: cubic-bezier(0.32, 0, 0.2, 1);
+    --shelf-w: min(94vw, 424px);
+    --cd-gap: clamp(4px, 1.1vw, 6px);
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  html, body {
+    width: 100%;
+    height: 100%;
+    height: 100dvh;
+    background: var(--bg);
+    color: #f3eee8;
+    overflow: hidden;
+    overscroll-behavior: none;
+  }
+
+  body {
+    position: relative;
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", sans-serif;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    user-select: none;
+    -webkit-user-select: none;
+    touch-action: manipulation;
+    background:
+      radial-gradient(ellipse 95% 58% at 50% 62%, rgba(44, 34, 24, 0.14) 0%, rgba(12, 10, 8, 0.04) 48%, rgba(0, 0, 0, 0) 76%),
+      #000000;
+  }
+
+  /* 顶部极简店招 */
+  .brand {
+    position: fixed;
+    top: calc(28px + env(safe-area-inset-top));
+    left: 0;
+    right: 0;
+    z-index: 12;
+    text-align: center;
+    font-family: Didot, "Bodoni 72", Georgia, serif;
+    font-size: 11px;
+    font-weight: 400;
+    letter-spacing: 0.48em;
+    padding-left: 0.48em;
+    color: var(--ink);
+    pointer-events: none;
+    transition: opacity 0.8s var(--ease-silk), transform 0.9s var(--ease-silk);
+  }
+
+  /* 头顶柔和暖光（画廊展陈氛围，极慢呼吸） */
+  .overhead-light {
+    position: fixed;
+    inset: 0;
+    z-index: 1;
+    pointer-events: none;
+    overflow: hidden;
+    transition: opacity 0.85s var(--ease-silk);
+  }
+
+  .light-cone {
+    position: absolute;
+    left: 50%;
+    top: -12dvh;
+    width: min(145vw, 660px);
+    height: 86dvh;
+    transform: translateX(-50%);
+    background:
+      radial-gradient(ellipse 46% 68% at 50% 6%,
+        rgba(255, 232, 198, 0.115) 0%,
+        rgba(255, 224, 184, 0.062) 26%,
+        rgba(248, 212, 168, 0.024) 52%,
+        rgba(0, 0, 0, 0) 78%);
+    animation: lightBreathe 11s ease-in-out infinite alternate;
+    will-change: opacity, transform;
+  }
+
+  .light-pool {
+    position: absolute;
+    left: 50%;
+    top: 56dvh;
+    width: min(96vw, 450px);
+    height: 180px;
+    transform: translate(-50%, -44%);
+    background: radial-gradient(ellipse 52% 48% at 50% 50%,
+      rgba(255, 228, 190, 0.065) 0%,
+      rgba(255, 220, 176, 0.022) 45%,
+      rgba(0, 0, 0, 0) 76%);
+    animation: poolBreathe 11s ease-in-out infinite alternate;
+    will-change: opacity;
+  }
+
+  @keyframes lightBreathe {
+    0% {
+      opacity: 0.84;
+      transform: translateX(-50%) scale(0.985, 0.99);
+    }
+    100% {
+      opacity: 1;
+      transform: translateX(-50%) scale(1.015, 1.01);
+    }
+  }
+
+  @keyframes poolBreathe {
+    0% { opacity: 0.78; }
+    100% { opacity: 1; }
+  }
+
+  /* 展陈主舞台：落在屏幕中间偏下 */
+  .stage {
+    position: relative;
+    z-index: 10;
+    width: var(--shelf-w);
+    margin-top: calc(16dvh + env(safe-area-inset-top) * 0.25);
+    padding-bottom: env(safe-area-inset-bottom);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+
+  /* CD 排布层（带克制 3D 透视，让盒身自然微微后靠） */
+  .cd-row {
+    position: relative;
+    z-index: 6;
+    width: 100%;
+    padding: 0 7px;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    gap: var(--cd-gap);
+    perspective: 920px;
+    perspective-origin: 50% 38%;
+    margin-bottom: -1px;
+  }
+
+  /* 单个透明 CD 盒（Jewel Case） */
+  .cd {
+    --tx: 0px;
+    --ty: 0px;
+    --sc: 1;
+    position: relative;
+    flex: 1 1 0;
+    min-width: 0;
+    aspect-ratio: 142 / 130;
+    display: block;
+    text-decoration: none;
+    color: inherit;
+    cursor: pointer;
+    transform-origin: center bottom;
+    transform: rotateX(11deg) translate3d(0, 0, 0);
+    transition:
+      transform 0.88s var(--ease-silk),
+      opacity 0.72s var(--ease-silk),
+      filter 0.72s var(--ease-silk);
+    will-change: transform, opacity;
+    -webkit-touch-callout: none;
+  }
+
+  /* 扩大垂直触控热区，保证小屏极易点击 */
+  .cd::after {
+    content: "";
+    position: absolute;
+    inset: -12px -2px -14px -2px;
+  }
+
+  /* 光线落在中间最柔亮，两侧自然略沉 */
+  .cd[data-idx="0"],
+  .cd[data-idx="4"] {
+    filter: brightness(0.84);
+  }
+  .cd[data-idx="1"],
+  .cd[data-idx="3"] {
+    filter: brightness(0.93);
+  }
+  .cd[data-idx="2"] {
+    filter: brightness(1.01);
+  }
+
+  .cd:active .case {
+    transform: translateY(-2.5px) scale(1.018);
+  }
+
+  /* 透明塑料盒本体（液态玻璃克制高光） */
+  .case {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    border-radius: 2.5px;
+    overflow: hidden;
+    background: #0d0d0e;
+    box-shadow:
+      0 6px 12px -4px rgba(0, 0, 0, 0.92),
+      0 2px 3px rgba(0, 0, 0, 0.85),
+      0 0 0 0.5px rgba(255, 248, 238, 0.14);
+    transition:
+      transform 0.45s var(--ease-silk),
+      box-shadow 0.85s var(--ease-silk);
+  }
+
+  /* 顶缘受暖光的一线极细折射亮边 */
+  .case::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 6;
+    border-radius: inherit;
+    pointer-events: none;
+    box-shadow:
+      inset 0 1px 0 rgba(255, 246, 234, 0.34),
+      inset 0 -1px 0 rgba(0, 0, 0, 0.62),
+      inset 1px 0 0 rgba(255, 255, 255, 0.18),
+      inset -1px 0 0 rgba(255, 255, 255, 0.11);
+  }
+
+  /* 左侧透明塑料脊槽（Jewel Case 标志性透明竖纹） */
+  .spine {
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: 11.5%;
+    z-index: 4;
+    background:
+      linear-gradient(90deg,
+        rgba(255, 255, 255, 0.18) 0%,
+        rgba(255, 255, 255, 0.06) 28%,
+        rgba(12, 12, 14, 0.52) 55%,
+        rgba(255, 255, 255, 0.08) 84%,
+        rgba(255, 255, 255, 0.24) 100%);
+    border-right: 0.5px solid rgba(255, 255, 255, 0.18);
+    overflow: hidden;
+  }
+
+  /* 透明脊槽内部极细锯齿槽纹 */
+  .spine::before {
+    content: "";
+    position: absolute;
+    left: 24%;
+    right: 22%;
+    top: 6%;
+    bottom: 6%;
+    background: repeating-linear-gradient(
+      180deg,
+      rgba(255, 255, 255, 0.16) 0px,
+      rgba(255, 255, 255, 0.16) 1px,
+      transparent 1px,
+      transparent 3px
+    );
+    opacity: 0.52;
+  }
+
+  /* 脊槽上下微小铰链反光点 */
+  .spine::after {
+    content: "";
+    position: absolute;
+    left: 15%;
+    right: 15%;
+    top: 8%;
+    bottom: 8%;
+    border-top: 1px solid rgba(255, 250, 242, 0.28);
+    border-bottom: 1px solid rgba(255, 250, 242, 0.16);
+    opacity: 0.65;
+  }
+
+  /* 盒内封面区域 */
+  .art {
+    position: absolute;
+    left: 11.5%;
+    right: 1px;
+    top: 1px;
+    bottom: 1px;
+    z-index: 2;
+    overflow: hidden;
+    background: #1a1a1c;
+  }
+
+  /* 印刷品纸张/胶片细纹理（内联 SVG 零外链） */
+  .art::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 3;
+    opacity: 0.55;
+    mix-blend-mode: soft-light;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.88' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 0.98 0 0 0 0 0.94 0 0 0 0.18 0'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23g)'/%3E%3C/svg%3E");
+    pointer-events: none;
+  }
+
+  /* 封面极简画廊图形层 */
+  .motif {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    pointer-events: none;
+  }
+
+  /* 液态玻璃柔和高光（克制、静态，无闪光扫光） */
+  .glass {
+    position: absolute;
+    inset: 0;
+    z-index: 5;
+    pointer-events: none;
+    background:
+      linear-gradient(128deg,
+        rgba(255, 250, 242, 0.16) 0%,
+        rgba(255, 248, 238, 0.055) 22%,
+        rgba(255, 255, 255, 0) 44%,
+        rgba(255, 255, 255, 0) 76%,
+        rgba(255, 246, 234, 0.045) 100%),
+      radial-gradient(ellipse 85% 42% at 50% 0%,
+        rgba(255, 244, 226, 0.12) 0%,
+        rgba(255, 244, 226, 0) 72%);
+  }
+
+  /* 5 张低饱和高级专辑封面配色与极简构成 */
+  /* 1. 雾蓝灰 Slate Nocturne */
+  .cd[data-idx="0"] .art {
+    background: linear-gradient(162deg, #3a4759 0%, #252f3d 56%, #181f29 100%);
+  }
+  .cd[data-idx="0"] .motif {
+    background:
+      radial-gradient(circle at 54% 46%, rgba(214, 224, 236, 0.22) 0%, rgba(214, 224, 236, 0.05) 34%, transparent 56%);
+  }
+  .cd[data-idx="0"] .motif::after {
+    content: "";
+    position: absolute;
+    inset: 14%;
+    border: 0.5px solid rgba(226, 234, 242, 0.14);
+  }
+
+  /* 2. 赤陶暖褐 Terracotta Dusk */
+  .cd[data-idx="1"] .art {
+    background: linear-gradient(165deg, #74493c 0%, #523128 54%, #311c17 100%);
+  }
+  .cd[data-idx="1"] .motif {
+    background:
+      linear-gradient(180deg, rgba(238, 206, 184, 0.12) 0 42%, transparent 42.5%),
+      radial-gradient(circle at 50% 42%, rgba(242, 214, 192, 0.2) 0 18%, transparent 19%);
+  }
+
+  /* 3. 正中主展：暖象牙亚麻 Warm Alabaster */
+  .cd[data-idx="2"] .art {
+    background: linear-gradient(158deg, #d8d0c3 0%, #bfb5a5 58%, #9e9383 100%);
+  }
+  .cd[data-idx="2"] .motif {
+    background:
+      radial-gradient(circle at 52% 48%, rgba(30, 27, 24, 0.72) 0 21%, transparent 21.8%);
+  }
+  .cd[data-idx="2"] .motif::after {
+    content: "";
+    position: absolute;
+    left: 14%;
+    right: 14%;
+    bottom: 13%;
+    height: 1px;
+    background: rgba(34, 30, 26, 0.24);
+  }
+
+  /* 4. 苔藓松绿 Moss Olive */
+  .cd[data-idx="3"] .art {
+    background: linear-gradient(160deg, #3c4d43 0%, #27342c 56%, #18211c 100%);
+  }
+  .cd[data-idx="3"] .motif {
+    background:
+      linear-gradient(132deg, rgba(220, 228, 216, 0.13) 0 44%, transparent 44.6%);
+  }
+  .cd[data-idx="3"] .motif::after {
+    content: "";
+    position: absolute;
+    right: 16%;
+    top: 18%;
+    width: 18%;
+    height: 18%;
+    border-radius: 50%;
+    background: rgba(224, 232, 220, 0.16);
+  }
+
+  /* 5. 烟熏酒梅 Smoked Plum */
+  .cd[data-idx="4"] .art {
+    background: linear-gradient(164deg, #513844 0%, #37242d 55%, #20141a 100%);
+  }
+  .cd[data-idx="4"] .motif {
+    background:
+      radial-gradient(ellipse 46% 62% at 50% 62%, rgba(232, 206, 216, 0.16) 0%, transparent 68%);
+  }
+  .cd[data-idx="4"] .motif::after {
+    content: "";
+    position: absolute;
+    left: 28%;
+    right: 28%;
+    top: 20%;
+    bottom: 0;
+    border-radius: 999px 999px 0 0;
+    border: 0.5px solid rgba(236, 214, 222, 0.15);
+    border-bottom: none;
+  }
+
+  /* 极细胡桃木悬浮架 */
+  .shelf-wrap {
+    position: relative;
+    z-index: 4;
+    width: 100%;
+    transition: opacity 0.78s var(--ease-silk), transform 0.85s var(--ease-silk);
+  }
+
+  /* 架面极细透视承托上缘 */
+  .shelf-top {
+    width: calc(100% - 2px);
+    height: 2px;
+    margin: 0 auto;
+    border-radius: 1px 1px 0 0;
+    background: linear-gradient(90deg,
+      rgba(56, 39, 28, 0.25) 0%,
+      rgba(128, 95, 68, 0.42) 26%,
+      rgba(176, 136, 98, 0.56) 50%,
+      rgba(128, 95, 68, 0.42) 74%,
+      rgba(56, 39, 28, 0.25) 100%);
+  }
+
+  /* 胡桃木前立面（极细、暗木纹、中央微受暖光） */
+  .shelf-bar {
+    position: relative;
+    width: 100%;
+    height: 5px;
+    border-radius: 0.5px 0.5px 2px 2px;
+    background:
+      /* 顶部暖光轻扫 */
+      radial-gradient(ellipse 56% 140% at 50% 0%, rgba(255, 224, 184, 0.22) 0%, rgba(255, 224, 184, 0) 76%),
+      /* 细腻横向木纹 */
+      repeating-linear-gradient(
+        0deg,
+        rgba(255, 218, 182, 0.03) 0px,
+        rgba(255, 218, 182, 0.03) 1px,
+        rgba(0, 0, 0, 0.16) 1px,
+        rgba(0, 0, 0, 0.16) 2px
+      ),
+      /* 深胡桃木底色（两端渐沉入黑） */
+      linear-gradient(90deg,
+        #0f0a07 0%,
+        #22160f 18%,
+        #322116 50%,
+        #22160f 82%,
+        #0f0a07 100%);
+    box-shadow:
+      inset 0 0.5px 0 rgba(255, 232, 200, 0.22),
+      inset 0 -1px 0 rgba(0, 0, 0, 0.78),
+      0 10px 22px rgba(0, 0, 0, 0.96),
+      0 2px 5px rgba(0, 0, 0, 0.85);
+  }
+
+  /* 木架下方的柔和漫反射倒影 */
+  .reflection-row {
+    position: relative;
+    z-index: 2;
+    width: 100%;
+    padding: 0 7px;
+    margin-top: 2px;
+    display: flex;
+    justify-content: center;
+    gap: var(--cd-gap);
+    pointer-events: none;
+    opacity: 0.24;
+    -webkit-mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 0.82) 0%, rgba(0, 0, 0, 0.22) 38%, rgba(0, 0, 0, 0) 78%);
+    mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 0.82) 0%, rgba(0, 0, 0, 0.22) 38%, rgba(0, 0, 0, 0) 78%);
+    transition: opacity 0.72s var(--ease-silk);
+  }
+
+  .refl-tile {
+    flex: 1 1 0;
+    min-width: 0;
+    height: 34px;
+    border-radius: 2px;
+    filter: blur(4.5px);
+    opacity: 0.82;
+  }
+  .refl-tile[data-idx="0"] { background: linear-gradient(180deg, rgba(64, 80, 102, 0.54) 0%, rgba(64, 80, 102, 0.14) 48%, transparent 100%); }
+  .refl-tile[data-idx="1"] { background: linear-gradient(180deg, rgba(116, 74, 60, 0.64) 0%, rgba(116, 74, 60, 0.16) 48%, transparent 100%); }
+  .refl-tile[data-idx="2"] { background: linear-gradient(180deg, rgba(212, 202, 186, 0.78) 0%, rgba(212, 202, 186, 0.2) 50%, transparent 100%); }
+  .refl-tile[data-idx="3"] { background: linear-gradient(180deg, rgba(64, 84, 72, 0.64) 0%, rgba(64, 84, 72, 0.16) 48%, transparent 100%); }
+  .refl-tile[data-idx="4"] { background: linear-gradient(180deg, rgba(84, 58, 70, 0.54) 0%, rgba(84, 58, 70, 0.14) 48%, transparent 100%); }
+
+  /* 离场丝滑过渡态：选中的 CD 轻柔抽出、摆正、居中放大，其余安静淡出 */
+  body.is-leaving .brand {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+
+  body.is-leaving .overhead-light {
+    opacity: 0.25;
+  }
+
+  body.is-leaving .shelf-wrap {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+
+  body.is-leaving .reflection-row {
+    opacity: 0;
+  }
+
+  body.is-leaving .cd {
+    opacity: 0;
+    filter: brightness(0.5) blur(2px);
+    transform: rotateX(14deg) translate3d(0, 8px, -18px) scale(0.95);
+    pointer-events: none;
+  }
+
+  body.is-leaving .cd.is-picked {
+    z-index: 25;
+    opacity: 1;
+    filter: brightness(1.04) blur(0);
+    transform: translate3d(var(--tx), var(--ty), 0) rotateX(0deg) scale(var(--sc));
+    transition:
+      transform 0.98s var(--ease-silk),
+      opacity 0.45s ease,
+      filter 0.65s var(--ease-silk);
+  }
+
+  body.is-leaving .cd.is-picked .case,
+  body.is-leaving .cd:active .case {
+    transform: none;
+    box-shadow:
+      0 26px 56px -8px rgba(0, 0, 0, 0.95),
+      0 10px 22px rgba(0, 0, 0, 0.72),
+      0 0 0 0.5px rgba(255, 248, 238, 0.24);
+  }
+
+  /* 全屏柔和黑场过渡层 */
+  .veil {
+    position: fixed;
+    inset: 0;
+    z-index: 40;
+    background: #000000;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.62s var(--ease-veil);
+  }
+
+  body.is-fading .veil {
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  /* 减少动态效果偏好兼容 */
+  @media (prefers-reduced-motion: reduce) {
+    .light-cone,
+    .light-pool {
+      animation: none;
+    }
+    .brand,
+    .overhead-light,
+    .shelf-wrap,
+    .reflection-row,
+    .cd,
+    .case,
+    .veil {
+      transition-duration: 0.16s !important;
+    }
+  }
+</style><link rel="stylesheet" href="../fog/fog.css?v=20261205-clean">
+</head>
+<body>
+<div id="t10-fog" data-page="entry" aria-hidden="true" hidden></div><script src="../fog/fog.js?v=20261205-4s"></script>
+
+<div class="overhead-light" aria-hidden="true">
+  <div class="light-cone"></div>
+  <div class="light-pool"></div>
+</div>
+
+<header class="brand">8AM RECORDS</header>
+
+<main class="stage" aria-label="8AM Records 精选架">
+  <nav class="cd-row" id="cdRow" aria-label="进入年度专辑书脊页">
+    <a class="cd" data-idx="0" href="../shelf/" aria-label="唱片 1 · 进入 Top 10 书脊海报">
+      <div class="case">
+        <div class="spine"></div>
+        <div class="art"><div class="motif"></div></div>
+        <div class="glass"></div>
+      </div>
+    </a>
+    <a class="cd" data-idx="1" href="../shelf/" aria-label="唱片 2 · 进入 Top 10 书脊海报">
+      <div class="case">
+        <div class="spine"></div>
+        <div class="art"><div class="motif"></div></div>
+        <div class="glass"></div>
+      </div>
+    </a>
+    <a class="cd" data-idx="2" href="../shelf/" aria-label="唱片 3 · 进入 Top 10 书脊海报">
+      <div class="case">
+        <div class="spine"></div>
+        <div class="art"><div class="motif"></div></div>
+        <div class="glass"></div>
+      </div>
+    </a>
+    <a class="cd" data-idx="3" href="../shelf/" aria-label="唱片 4 · 进入 Top 10 书脊海报">
+      <div class="case">
+        <div class="spine"></div>
+        <div class="art"><div class="motif"></div></div>
+        <div class="glass"></div>
+      </div>
+    </a>
+    <a class="cd" data-idx="4" href="../shelf/" aria-label="唱片 5 · 进入 Top 10 书脊海报">
+      <div class="case">
+        <div class="spine"></div>
+        <div class="art"><div class="motif"></div></div>
+        <div class="glass"></div>
+      </div>
+    </a>
+  </nav>
+
+  <div class="shelf-wrap" aria-hidden="true">
+    <div class="shelf-top"></div>
+    <div class="shelf-bar"></div>
+  </div>
+
+  <div class="reflection-row" aria-hidden="true">
+    <div class="refl-tile" data-idx="0"></div>
+    <div class="refl-tile" data-idx="1"></div>
+    <div class="refl-tile" data-idx="2"></div>
+    <div class="refl-tile" data-idx="3"></div>
+    <div class="refl-tile" data-idx="4"></div>
+  </div>
+</main>
+
+<div class="veil" aria-hidden="true"></div>
+
+<script>
+(function () {
+  var cds = document.querySelectorAll('.cd');
+  var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var busy = false;
+  var timers = [];
+
+  function clearTimers() {
+    while (timers.length) {
+      clearTimeout(timers.pop());
+    }
+  }
+
+  function resetScene() {
+    clearTimers();
+    busy = false;
+    document.body.classList.remove('is-leaving', 'is-fading');
+    for (var i = 0; i < cds.length; i++) {
+      cds[i].classList.remove('is-picked');
+      cds[i].style.removeProperty('--tx');
+      cds[i].style.removeProperty('--ty');
+      cds[i].style.removeProperty('--sc');
+    }
+  }
+
+  function onSelect(e) {
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button === 1) {
+      return;
+    }
+    e.preventDefault();
+    if (busy) return;
+    busy = true;
+
+    var el = this;
+    var targetUrl = el.getAttribute('href') || '../shelf/';
+
+    if (reduced) {
+      document.body.classList.add('is-fading');
+      timers.push(setTimeout(function () {
+        window.location.href = targetUrl;
+      }, 180));
+      return;
+    }
+
+    var rect = el.getBoundingClientRect();
+    var vw = window.innerWidth;
+    var vh = window.innerHeight;
+
+    /* 目标点：视口正中略偏上（与 transform-origin: center bottom 对齐） */
+    var targetScale = Math.min(2.35, Math.max(1.85, (vw * 0.44) / Math.max(rect.width, 1)));
+    var originX = rect.left + rect.width / 2;
+    var originY = rect.bottom;
+    var targetCenterY = vh * 0.48;
+    var desiredBottomY = targetCenterY + (rect.height * targetScale) / 2;
+
+    var dx = vw / 2 - originX;
+    var dy = desiredBottomY - originY;
+
+    el.style.setProperty('--tx', dx.toFixed(1) + 'px');
+    el.style.setProperty('--ty', dy.toFixed(1) + 'px');
+    el.style.setProperty('--sc', targetScale.toFixed(3));
+    el.classList.add('is-picked');
+
+    /* 下一帧触发离场态，确保变量生效、过渡丝滑无跳帧 */
+    requestAnimationFrame(function () {
+      document.body.classList.add('is-leaving');
+    });
+
+    timers.push(setTimeout(function () {
+      document.body.classList.add('is-fading');
+    }, 620));
+
+    timers.push(setTimeout(function () {
+      window.location.href = targetUrl;
+    }, 1220));
+  }
+
+  for (var i = 0; i < cds.length; i++) {
+    cds[i].addEventListener('click', onSelect);
+  }
+
+  /* 处理 Safari bfcache 后退恢复，防止返回时卡在黑场或放大态 */
+  window.addEventListener('pageshow', resetScene);
+  window.addEventListener('pagehide', clearTimers);
+
+  /* 空闲时温和预取目标页 */
+  var idle = window.requestIdleCallback || function (fn) { setTimeout(fn, 1200); };
+  idle(function () {
+    var link = document.createElement('link');
+    link.rel = 'prefetch';
+    link.href = '../shelf/';
+    document.head.appendChild(link);
+  });
+})();
+</script>
+</body>
+</html>
