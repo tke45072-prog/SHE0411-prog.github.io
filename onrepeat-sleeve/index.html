@@ -415,6 +415,14 @@
     .viewer.is-open .veil {
       opacity: 1;
     }
+    .veil-wash {
+      position: absolute;
+      inset: -5%;
+      opacity: .88;
+      transform: scale(1);
+      transform-origin: 50% 38%;
+      will-change: transform, opacity;
+    }
     .veil-bg {
       position: absolute;
       inset: 0;
@@ -476,6 +484,12 @@
         max(44px, calc(env(safe-area-inset-bottom) + 22px))
         max(24px, calc(env(safe-area-inset-left) + 20px));
       will-change: transform, opacity;
+      transition: opacity .46s var(--ease), transform .5s var(--ease);
+    }
+    .viewer.is-lockscreen .viewer-layout {
+      opacity: 0;
+      transform: scale(.965);
+      pointer-events: none;
     }
 
     /* Apple Music top grabber pill */
@@ -529,12 +543,35 @@
       aspect-ratio: 1200 / 1060;
       transform-origin: 0 0;
       container-type: inline-size;
+      cursor: pointer;
+      touch-action: none;
+    }
+    .zoom-case:focus-visible {
+      outline: 1.5px solid rgba(245, 244, 241, .64);
+      outline-offset: 8px;
+      border-radius: 4px;
     }
     .zoom-case.is-flying {
       will-change: transform;
     }
-    .zoom-case.is-switching {
-      transition: transform .26s var(--ease), opacity .22s ease;
+
+    /* Dedicated outer wrapper for finger drag micro-tilt (±5deg Y / ±3deg X) & horizontal slide */
+    .case-tilt-stage {
+      position: absolute;
+      inset: 0;
+      perspective: 920px;
+      perspective-origin: 50% 50%;
+      will-change: transform, opacity;
+    }
+    .case-tilt-stage.is-outgoing {
+      pointer-events: none;
+      z-index: 0;
+    }
+    .case-tilt {
+      position: absolute;
+      inset: 0;
+      transform: rotateY(0deg) rotateX(0deg);
+      will-change: transform;
     }
 
     /* Strictly centered at 0 when disc is in; shifts in exact 1:1 lockstep when disc slides out 34% */
@@ -720,10 +757,38 @@
       width: 100%;
       height: 100%;
       display: block;
-      animation: spin 7.2s linear infinite;
-      animation-play-state: paused;
+      will-change: transform;
     }
-    /* Slide out when front is shown and actively playing */
+    /* Fixed-angle restrained rainbow iridescent sheen (does NOT rotate with disc, so light flows across surface) */
+    .disc-irid {
+      position: absolute;
+      inset: 0;
+      border-radius: 50%;
+      pointer-events: none;
+      mix-blend-mode: screen;
+      opacity: .48;
+      background: conic-gradient(
+        from 26deg at 50% 50%,
+        transparent 0deg,
+        rgba(255, 168, 198, .17) 22deg,
+        rgba(255, 226, 162, .21) 36deg,
+        rgba(156, 242, 214, .23) 50deg,
+        rgba(154, 198, 255, .23) 66deg,
+        rgba(208, 172, 255, .16) 80deg,
+        transparent 104deg,
+        transparent 180deg,
+        rgba(255, 172, 200, .15) 202deg,
+        rgba(255, 228, 166, .19) 216deg,
+        rgba(160, 244, 218, .21) 230deg,
+        rgba(158, 200, 255, .21) 246deg,
+        rgba(210, 176, 255, .14) 260deg,
+        transparent 284deg,
+        transparent 360deg
+      );
+      -webkit-mask-image: radial-gradient(closest-side circle at 50% 50%, transparent 0 21%, #000 28% 93%, transparent 99.5%);
+      mask-image: radial-gradient(closest-side circle at 50% 50%, transparent 0 21%, #000 28% 93%, transparent 99.5%);
+    }
+    /* Slide out when front is shown and disc is out */
     .viewer.is-open.is-disc-out:not(.is-back) .disc {
       opacity: 1;
       transform: translateX(34%);
@@ -737,12 +802,6 @@
       opacity: 0;
       transform: translateX(0);
       transition: transform .36s var(--ease), opacity .18s ease .16s;
-    }
-    .viewer.is-open.is-playing:not(.audio-paused):not(.is-back) .disc img {
-      animation-play-state: running;
-    }
-    @keyframes spin {
-      to { transform: rotate(1turn); }
     }
 
     /* Dark album-tinted back cover inlay card (never white) */
@@ -1202,6 +1261,379 @@
       .am-play-btn svg { width: 38px; height: 38px; }
     }
 
+    /* Apple Music iOS Lock Screen Fullscreen View (tapping CD case enters, tapping cover/bg exits) */
+    .lockscreen {
+      position: fixed;
+      inset: 0;
+      z-index: 20;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      align-items: center;
+      opacity: 0;
+      transform: scale(1.026);
+      pointer-events: none;
+      transition: opacity .5s var(--ease), transform .5s var(--ease);
+      will-change: opacity, transform;
+    }
+    .viewer.is-lockscreen .lockscreen {
+      opacity: 1;
+      transform: scale(1);
+      pointer-events: auto;
+    }
+
+    .ls-stage {
+      position: absolute;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      background: #07070a;
+    }
+    .ls-slot {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      transition: opacity .56s var(--ease);
+      will-change: opacity;
+    }
+    .ls-slot.is-active {
+      opacity: 1;
+    }
+    .ls-bg {
+      position: absolute;
+      inset: 0;
+    }
+    /* 1:1 cover full-width in upper-middle, feathered smoothly into same-hue bottom extension with zero seam */
+    .ls-art-frame {
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: 0;
+      height: 66%;
+      overflow: hidden;
+      -webkit-mask-image: linear-gradient(
+        180deg,
+        #000 0%,
+        #000 54%,
+        rgba(0, 0, 0, .92) 63%,
+        rgba(0, 0, 0, .72) 72%,
+        rgba(0, 0, 0, .44) 82%,
+        rgba(0, 0, 0, .17) 91%,
+        transparent 100%
+      );
+      mask-image: linear-gradient(
+        180deg,
+        #000 0%,
+        #000 54%,
+        rgba(0, 0, 0, .92) 63%,
+        rgba(0, 0, 0, .72) 72%,
+        rgba(0, 0, 0, .44) 82%,
+        rgba(0, 0, 0, .17) 91%,
+        transparent 100%
+      );
+    }
+    .ls-art-img {
+      width: 100%;
+      height: 100%;
+      display: block;
+      object-fit: cover;
+      object-position: 50% 34%;
+      transform-origin: 50% 42%;
+      transform: scale(1.028) translate3d(0, 0, 0);
+      animation: ls-drift 20s ease-in-out infinite;
+      animation-play-state: paused;
+      will-change: transform;
+      user-select: none;
+      -webkit-user-drag: none;
+    }
+    @keyframes ls-drift {
+      0% { transform: scale(1.028) translate3d(0%, 0%, 0); }
+      34% { transform: scale(1.048) translate3d(-.85%, -.6%, 0); }
+      67% { transform: scale(1.059) translate3d(.75%, -.95%, 0); }
+      100% { transform: scale(1.028) translate3d(0%, 0%, 0); }
+    }
+
+    /* Barely perceptible slow soft light sweep across dynamic cover (15s cycle) */
+    .ls-sheen {
+      position: absolute;
+      inset: 0 0 32% 0;
+      overflow: hidden;
+      mix-blend-mode: screen;
+      pointer-events: none;
+    }
+    .ls-sheen::before {
+      content: "";
+      position: absolute;
+      inset: -40%;
+      background: linear-gradient(
+        118deg,
+        transparent 42%,
+        rgba(255, 255, 255, .024) 47%,
+        rgba(255, 255, 255, .066) 50%,
+        rgba(255, 255, 255, .024) 53%,
+        transparent 58%
+      );
+      transform: translate3d(-38%, -18%, 0);
+      opacity: 0;
+      animation: ls-sweep 15s ease-in-out infinite;
+      animation-play-state: paused;
+      will-change: transform, opacity;
+    }
+    @keyframes ls-sweep {
+      0%, 14% { opacity: 0; transform: translate3d(-38%, -18%, 0); }
+      36% { opacity: 1; }
+      64% { opacity: 1; }
+      86%, 100% { opacity: 0; transform: translate3d(38%, 18%, 0); }
+    }
+    .viewer.is-lockscreen.is-playing:not(.audio-paused) .ls-art-img,
+    .viewer.is-lockscreen.is-playing:not(.audio-paused) .ls-sheen::before {
+      animation-play-state: running;
+    }
+
+    /* Gentle top & bottom vignette for legible clock and glass controls */
+    .ls-vignette {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background: linear-gradient(
+        180deg,
+        rgba(0, 0, 0, .42) 0%,
+        rgba(0, 0, 0, .14) 13%,
+        transparent 28%,
+        transparent 66%,
+        rgba(0, 0, 0, .26) 85%,
+        rgba(0, 0, 0, .46) 100%
+      );
+    }
+
+    /* Single-line small iOS Lock Screen clock + date centered near top */
+    .ls-top {
+      position: relative;
+      z-index: 2;
+      padding-top: max(38px, calc(env(safe-area-inset-top) + 22px));
+      display: flex;
+      align-items: baseline;
+      justify-content: center;
+      gap: 8px;
+      pointer-events: none;
+      text-shadow: 0 1px 8px rgba(0, 0, 0, .28);
+    }
+    .ls-clock-time {
+      font-size: .95rem;
+      font-weight: 600;
+      line-height: 1;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: .01em;
+      color: rgba(255, 255, 255, .95);
+    }
+    .ls-clock-date {
+      font-size: .9rem;
+      font-weight: 500;
+      line-height: 1;
+      letter-spacing: .01em;
+      color: rgba(255, 255, 255, .88);
+    }
+
+    /* Large-radius compact Liquid Glass bottom playback card (ONLY element using backdrop-filter) */
+    .ls-card {
+      position: relative;
+      z-index: 3;
+      width: min(calc(100% - 34px), 23.5rem);
+      margin-bottom: max(22px, calc(env(safe-area-inset-bottom) + 12px));
+      padding: 14px 18px 12px;
+      border-radius: 26px;
+      background: var(--ls-card-bg, rgba(28, 28, 34, .54));
+      border: .5px solid var(--ls-card-border, rgba(255, 255, 255, .16));
+      box-shadow:
+        0 10px 28px rgba(0, 0, 0, .26),
+        inset 0 .5px 0 rgba(255, 255, 255, .22);
+      -webkit-backdrop-filter: blur(26px) saturate(155%);
+      backdrop-filter: blur(26px) saturate(155%);
+      transition: background-color .56s ease, border-color .56s ease;
+    }
+    @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+      .ls-card {
+        background: rgba(22, 22, 28, .86);
+      }
+    }
+
+    .ls-meta {
+      text-align: center;
+      padding-inline: 8px;
+    }
+    .ls-song {
+      font-size: .9rem;
+      font-weight: 600;
+      line-height: 1.24;
+      letter-spacing: -.012em;
+      color: rgba(255, 255, 255, .96);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      text-shadow: 0 1px 4px rgba(0, 0, 0, .18);
+      transition: opacity .18s ease;
+    }
+    .ls-song.is-fading {
+      opacity: .35;
+    }
+    .ls-artist {
+      margin-top: 1px;
+      font-size: .77rem;
+      font-weight: 400;
+      line-height: 1.24;
+      letter-spacing: -.005em;
+      color: rgba(255, 255, 255, .6);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .ls-progress-row {
+      margin-top: 8px;
+      display: flex;
+      align-items: center;
+      gap: 9px;
+    }
+    .ls-time {
+      flex: none;
+      font-size: .66rem;
+      font-weight: 500;
+      line-height: 1;
+      font-variant-numeric: tabular-nums;
+      color: rgba(255, 255, 255, .52);
+    }
+    .ls-time-cur {
+      min-width: 2.15rem;
+      text-align: left;
+    }
+    .ls-time-rem {
+      min-width: 2.45rem;
+      text-align: right;
+    }
+    .ls-bar-hit {
+      flex: 1 1 auto;
+      height: 20px;
+      display: flex;
+      align-items: center;
+      cursor: pointer;
+      touch-action: none;
+    }
+    .ls-bar {
+      width: 100%;
+      height: 3.5px;
+      border-radius: 99px;
+      background: rgba(255, 255, 255, .24);
+      overflow: hidden;
+      transition: transform .22s var(--ease), background .22s ease;
+    }
+    .ls-bar-hit.is-scrubbing .ls-bar {
+      transform: scaleY(1.55);
+      background: rgba(255, 255, 255, .32);
+    }
+    .ls-bar-fill {
+      display: block;
+      width: 100%;
+      height: 100%;
+      border-radius: 99px;
+      background: rgba(255, 255, 255, .94);
+      transform-origin: 0 50%;
+      transform: scaleX(0);
+      will-change: transform;
+    }
+
+    .ls-controls {
+      margin-top: 5px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .ls-aux-btn {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      color: rgba(255, 255, 255, .58);
+      transition: color .2s ease, transform .2s var(--ease);
+    }
+    .ls-aux-btn:active {
+      transform: scale(.86);
+    }
+    .ls-aux-btn.is-starred {
+      color: rgba(255, 255, 255, .95);
+    }
+    .ls-aux-btn svg {
+      width: 16px;
+      height: 16px;
+      fill: currentColor;
+    }
+    .ls-aux-btn .ic-star-fill {
+      display: none;
+    }
+    .ls-aux-btn.is-starred .ic-star-line {
+      display: none;
+    }
+    .ls-aux-btn.is-starred .ic-star-fill {
+      display: block;
+    }
+
+    .ls-transport {
+      display: flex;
+      align-items: center;
+      gap: 24px;
+    }
+    .ls-skip-btn {
+      width: 36px;
+      height: 34px;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      color: rgba(255, 255, 255, .95);
+      transition: transform .2s var(--ease), opacity .18s ease;
+    }
+    .ls-skip-btn:active {
+      transform: scale(.84);
+      opacity: .72;
+    }
+    .ls-skip-btn svg {
+      width: 21px;
+      height: 18px;
+      fill: currentColor;
+    }
+    .ls-play-btn {
+      width: 40px;
+      height: 38px;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      color: #fff;
+      transition: transform .22s var(--ease), opacity .2s ease;
+    }
+    .ls-play-btn:active {
+      transform: scale(.84);
+    }
+    .ls-play-btn.is-loading {
+      opacity: .74;
+    }
+    .ls-play-btn svg {
+      width: 25px;
+      height: 25px;
+      fill: currentColor;
+    }
+    .ls-play-btn .ic-play {
+      transform: translateX(1.2px);
+    }
+    .ls-play-btn .ic-pause {
+      display: none;
+    }
+    .viewer.is-playing:not(.audio-paused) .ls-play-btn .ic-play {
+      display: none;
+    }
+    .viewer.is-playing:not(.audio-paused) .ls-play-btn .ic-pause {
+      display: block;
+    }
+
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after {
         animation: none !important;
@@ -1227,8 +1659,10 @@
 
   <dialog class="viewer" id="viewer" aria-labelledby="album-title">
     <div class="veil" aria-hidden="true">
-      <div class="veil-bg is-active" id="veil-bg-a"></div>
-      <div class="veil-bg" id="veil-bg-b"></div>
+      <div class="veil-wash" id="veil-wash">
+        <div class="veil-bg is-active" id="veil-bg-a"></div>
+        <div class="veil-bg" id="veil-bg-b"></div>
+      </div>
       <div id="glow"></div>
       <div class="veil-vig"></div>
     </div>
@@ -1238,7 +1672,7 @@
       </div>
 
       <div class="viewer-art" id="viewer-art">
-        <div class="zoom-case" id="zoom-case"></div>
+        <div class="zoom-case" id="zoom-case" role="button" tabindex="0" aria-label="查看全屏锁屏封面"></div>
       </div>
 
       <div class="am-panel" id="am-panel">
@@ -1324,6 +1758,82 @@
         </div>
       </div>
     </div>
+
+    <div class="lockscreen" id="lockscreen" aria-hidden="true">
+      <div class="ls-stage" aria-hidden="true">
+        <div class="ls-slot is-active" id="ls-slot-a">
+          <div class="ls-bg"></div>
+          <div class="ls-art-frame"><img class="ls-art-img" alt="" draggable="false" decoding="async"></div>
+        </div>
+        <div class="ls-slot" id="ls-slot-b">
+          <div class="ls-bg"></div>
+          <div class="ls-art-frame"><img class="ls-art-img" alt="" draggable="false" decoding="async"></div>
+        </div>
+        <div class="ls-sheen"></div>
+        <div class="ls-vignette"></div>
+      </div>
+
+      <div class="ls-top" aria-hidden="true">
+        <span class="ls-clock-time" id="ls-clock-time"></span>
+        <span class="ls-clock-date" id="ls-clock-date"></span>
+      </div>
+
+      <div class="ls-card" id="ls-card">
+        <div class="ls-meta">
+          <p class="ls-song" id="ls-song"></p>
+          <p class="ls-artist" id="ls-artist"></p>
+        </div>
+
+        <div class="ls-progress-row">
+          <span class="ls-time ls-time-cur" id="ls-time-cur" aria-hidden="true">0:00</span>
+          <div class="ls-bar-hit" id="ls-scrub-hit" role="slider" aria-label="试听进度" aria-valuemin="0" aria-valuemax="30" aria-valuenow="0" tabindex="0">
+            <div class="ls-bar"><i class="ls-bar-fill" id="ls-bar"></i></div>
+          </div>
+          <span class="ls-time ls-time-rem" id="ls-time-rem" aria-hidden="true">-0:30</span>
+        </div>
+
+        <div class="ls-controls" role="group" aria-label="锁屏播放控制">
+          <button class="ls-aux-btn" id="ls-star-btn" type="button" aria-label="收藏喜爱" aria-pressed="false">
+            <svg class="ic-star-line" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M12 2.75c.38 0 .73.22.9.56l2.52 5.11 5.64.82a1 1 0 0 1 .55 1.7l-4.08 3.98.96 5.62a1 1 0 0 1-1.45 1.05L12 18.94l-5.04 2.65a1 1 0 0 1-1.45-1.05l.96-5.62-4.08-3.98a1 1 0 0 1 .55-1.7l5.64-.82 2.52-5.11c.17-.34.52-.56.9-.56zm0 3.02L10.02 9.8a1 1 0 0 1-.75.54l-4.45.65 3.22 3.14c.24.23.35.56.29.89l-.76 4.43 3.98-2.1a1 1 0 0 1 .94 0l3.98 2.1-.76-4.43a1 1 0 0 1 .29-.89l3.22-3.14-4.45-.65a1 1 0 0 1-.75-.54L12 5.77z"/>
+            </svg>
+            <svg class="ic-star-fill" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M12 2.75c.38 0 .73.22.9.56l2.52 5.11 5.64.82a1 1 0 0 1 .55 1.7l-4.08 3.98.96 5.62a1 1 0 0 1-1.45 1.05L12 18.94l-5.04 2.65a1 1 0 0 1-1.45-1.05l.96-5.62-4.08-3.98a1 1 0 0 1 .55-1.7l5.64-.82 2.52-5.11c.17-.34.52-.56.9-.56z"/>
+            </svg>
+          </button>
+
+          <div class="ls-transport">
+            <button class="ls-skip-btn" id="ls-prev" type="button" aria-label="上一张">
+              <svg viewBox="0 0 28 24" aria-hidden="true">
+                <path d="M13.6 5.35c0-.95-1.06-1.51-1.85-.98L2.9 10.34a1.2 1.2 0 0 0 0 1.98l8.85 5.97c.79.53 1.85-.03 1.85-.98V5.35zm11.5 0c0-.95-1.06-1.51-1.85-.98l-8.85 5.97a1.2 1.2 0 0 0 0 1.98l8.85 5.97c.79.53 1.85-.03 1.85-.98V5.35z"/>
+              </svg>
+            </button>
+
+            <button class="ls-play-btn" id="ls-play" type="button" aria-label="播放">
+              <svg class="ic-play" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M6.8 4.25c0-1.14 1.25-1.84 2.22-1.24l12.15 7.55c.92.57.92 1.91 0 2.48L9.02 20.59c-.97.6-2.22-.1-2.22-1.24V4.25z"/>
+              </svg>
+              <svg class="ic-pause" viewBox="0 0 24 24" aria-hidden="true">
+                <rect x="5.4" y="3.6" width="4.8" height="16.8" rx="1.7"/>
+                <rect x="13.8" y="3.6" width="4.8" height="16.8" rx="1.7"/>
+              </svg>
+            </button>
+
+            <button class="ls-skip-btn" id="ls-next" type="button" aria-label="下一张">
+              <svg viewBox="0 0 28 24" aria-hidden="true">
+                <path d="M2.9 5.35c0-.95 1.06-1.51 1.85-.98l8.85 5.97a1.2 1.2 0 0 1 0 1.98l-8.85 5.97c-.79.53-1.85-.03-1.85-.98V5.35zm11.5 0c0-.95 1.06-1.51 1.85-.98l8.85 5.97a1.2 1.2 0 0 1 0 1.98l-8.85 5.97c-.79.53-1.85-.03-1.85-.98V5.35z"/>
+              </svg>
+            </button>
+          </div>
+
+          <button class="ls-aux-btn" id="ls-airplay-btn" type="button" aria-label="播放设备">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M12 3.5a8.5 8.5 0 0 1 6.32 14.18.82.82 0 1 1-1.22-1.1A6.86 6.86 0 1 0 6.9 16.58a.82.82 0 1 1-1.22 1.1A8.5 8.5 0 0 1 12 3.5zm0 3.35a5.15 5.15 0 0 1 3.92 8.5.82.82 0 1 1-1.25-1.06 3.51 3.51 0 1 0-5.34 0 .82.82 0 0 1-1.25 1.06A5.15 5.15 0 0 1 12 6.85zm0 3.38a1.77 1.77 0 1 1 0 3.54 1.77 1.77 0 0 1 0-3.54zm-.72 5.32c.38-.52 1.06-.52 1.44 0l3.52 4.78c.46.62.02 1.47-.72 1.47H8.48c-.74 0-1.18-.85-.72-1.47l3.52-4.78z"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+    </div>
   </dialog>
 
   <script src="../top10/chouka/assets.js"></script>
@@ -1340,7 +1850,19 @@
       ['The Weeknd', 'Beauty Behind the Madness', 162],
       ['周杰伦', '11月的萧邦', 141],
       ['BTS', 'MAP OF THE SOUL : 7', 120],
-      ['Ed Sheeran', '÷ (Deluxe)', 98]
+      ['Ed Sheeran', '÷ (Deluxe)', 98],
+      ['50 Cent', "Get Rich or Die Tryin' (Bonus Track Version)", 92],
+      ['Kendrick Lamar', 'DAMN.', 88],
+      ['Kanye West', 'My Beautiful Dark Twisted Fantasy (Deluxe Edition)', 84],
+      ['Travis Scott', 'ASTROWORLD', 79],
+      ['Drake', 'Take Care (Deluxe Version)', 73],
+      ['Tyler, The Creator', 'CHROMAKOPIA', 68],
+      ['法老', '科幻小说', 61],
+      ['Higher Brothers', 'Black Cab', 55],
+      ['Billie Eilish', 'WHEN WE ALL FALL ASLEEP, WHERE DO WE GO?', 49],
+      ['Michael Jackson', 'Thriller', 42],
+      ['陈奕迅', 'U 87', 36],
+      ['SZA', 'Ctrl', 30]
     ];
 
     const sceneEl = document.getElementById('scene');
@@ -1352,6 +1874,7 @@
     const viewerArt = document.getElementById('viewer-art');
     const zoomCase = document.getElementById('zoom-case');
     const glowEl = document.getElementById('glow');
+    const veilWash = document.getElementById('veil-wash');
     const veilLayers = [
       document.getElementById('veil-bg-a'),
       document.getElementById('veil-bg-b')
@@ -1378,9 +1901,31 @@
     const nextBtn = document.getElementById('btn-next');
     const repeatBtn = document.getElementById('btn-repeat');
 
+    /* Lock Screen Fullscreen elements */
+    const lockscreen = document.getElementById('lockscreen');
+    const lsSlots = [
+      document.getElementById('ls-slot-a'),
+      document.getElementById('ls-slot-b')
+    ];
+    const lsClockTime = document.getElementById('ls-clock-time');
+    const lsClockDate = document.getElementById('ls-clock-date');
+    const lsCard = document.getElementById('ls-card');
+    const lsSong = document.getElementById('ls-song');
+    const lsArtist = document.getElementById('ls-artist');
+    const lsScrubHit = document.getElementById('ls-scrub-hit');
+    const lsBar = document.getElementById('ls-bar');
+    const lsTimeCur = document.getElementById('ls-time-cur');
+    const lsTimeRem = document.getElementById('ls-time-rem');
+    const lsStarBtn = document.getElementById('ls-star-btn');
+    const lsPrevBtn = document.getElementById('ls-prev');
+    const lsPlayBtn = document.getElementById('ls-play');
+    const lsNextBtn = document.getElementById('ls-next');
+    const lsAirplayBtn = document.getElementById('ls-airplay-btn');
+
     const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
     const openEase = 'cubic-bezier(.19, 1, .22, 1)';
     const closeEase = 'cubic-bezier(.32, .08, .24, 1)';
+    const slideEase = 'cubic-bezier(.22, 1, .36, 1)';
 
     let albumsList = [];
     let wallButtons = [];
@@ -1388,17 +1933,45 @@
     let currentAlbum = null;
     let liftedAlbum = null;
     let flight = null;
-    let switchAnim = null;
+    let switchInAnim = null;
+    let switchOutAnim = null;
     let returning = false;
+    let isFullscreen = false;
     let viewObserver = null;
 
     let activeAmbientIdx = 0;
     let activeVeilIdx = 0;
+    let activeLsSlotIdx = 0;
     let homeTint = '#3a2f28';
     let currentTint = '';
     let currentVeilTint = '';
     let fxTimers = [];
     let titleFadeTimer = 0;
+
+    /* Disc continuous rAF rotation + smooth deceleration (1.2s) & acceleration (1.1s) */
+    let activeDiscImg = null;
+    let discSpinRaf = 0;
+    let discRetractTimer = 0;
+    let discAngle = 0;
+    let discCurrentRate = 0;
+    let discTargetRate = 0;
+    let discRampFrom = 0;
+    let discRampT0 = 0;
+    let discRampDur = 0;
+    let discLastTs = 0;
+
+    /* Background color wash gentle breathing (7.2s) & neutral settle */
+    let veilBreathAnim = null;
+    let veilSettleAnim = null;
+
+    /* Lock Screen clock timer & cover palette cache */
+    let lsClockTimer = 0;
+    const starredSet = new Set();
+    const coverPaletteCache = new Map();
+    const sampleCanvas = document.createElement('canvas');
+    sampleCanvas.width = 24;
+    sampleCanvas.height = 24;
+    const sampleCtx = sampleCanvas.getContext('2d', { willReadFrequently: true });
 
     let shuffleOn = false;
     let repeatMode = 'off'; // 'off' | 'all' | 'one'
@@ -1426,6 +1999,299 @@
       return alpha < 1
         ? `rgba(${rgb[0]}, ${rgb[1]}, ${rgb[2]}, ${alpha})`
         : `rgb(${rgb[0]}, ${rgb[1]}, ${rgb[2]})`;
+    }
+
+    function rgbLum(rgb) {
+      return (rgb[0] * 299 + rgb[1] * 587 + rgb[2] * 114) / 1000;
+    }
+
+    function fallbackPalette(tint) {
+      const base = parseHexRgb(tint);
+      const lum = rgbLum(base);
+      const mid = lum < 28 ? mixRgb(base, [62, 54, 50], 0.35) : base;
+      const bot = mixRgb(mid, [12, 12, 16], 0.24);
+      return {
+        mid,
+        botLeft: bot,
+        botMid: bot,
+        botRight: bot,
+        lum
+      };
+    }
+
+    function extractPaletteFromImage(album, img) {
+      const key = album.cover || `${album.artist}|${album.title}`;
+      if (coverPaletteCache.has(key)) return coverPaletteCache.get(key);
+      if (!sampleCtx || !img || !img.complete || !img.naturalWidth) {
+        return fallbackPalette(album.tint);
+      }
+      try {
+        sampleCtx.clearRect(0, 0, 24, 24);
+        sampleCtx.drawImage(img, 0, 0, 24, 24);
+        const data = sampleCtx.getImageData(0, 0, 24, 24).data;
+        const avgRect = (x0, x1, y0, y1) => {
+          let r = 0, g = 0, b = 0, n = 0;
+          for (let y = y0; y < y1; y++) {
+            for (let x = x0; x < x1; x++) {
+              const i = (y * 24 + x) * 4;
+              const a = data[i + 3] / 255;
+              if (a < 0.05) continue;
+              r += data[i];
+              g += data[i + 1];
+              b += data[i + 2];
+              n++;
+            }
+          }
+          return n ? [Math.round(r / n), Math.round(g / n), Math.round(b / n)] : parseHexRgb(album.tint);
+        };
+        const mid = avgRect(2, 22, 8, 16);
+        const botLeft = avgRect(0, 9, 17, 24);
+        const botMid = avgRect(7, 17, 17, 24);
+        const botRight = avgRect(15, 24, 17, 24);
+        const overall = avgRect(2, 22, 4, 22);
+        const pal = {
+          mid,
+          botLeft,
+          botMid,
+          botRight,
+          lum: rgbLum(overall)
+        };
+        coverPaletteCache.set(key, pal);
+        return pal;
+      } catch (_) {
+        return fallbackPalette(album.tint);
+      }
+    }
+
+    function buildLockscreenGradient(pal) {
+      const mid = pal.mid;
+      const bMid = pal.botMid;
+      const bLeft = pal.botLeft;
+      const bRight = pal.botRight;
+      const lower = mixRgb(bMid, [14, 14, 18], 0.32);
+      const deep = mixRgb(bMid, [8, 8, 12], 0.56);
+      return [
+        `radial-gradient(85% 44% at 18% 58%, ${rgbCss(bLeft, 0.78)} 0%, transparent 72%)`,
+        `radial-gradient(85% 44% at 82% 58%, ${rgbCss(bRight, 0.78)} 0%, transparent 72%)`,
+        `linear-gradient(180deg, ${rgbCss(mid)} 0%, ${rgbCss(mid)} 38%, ${rgbCss(bMid)} 58%, ${rgbCss(lower)} 80%, ${rgbCss(deep)} 100%)`
+      ].join(', ');
+    }
+
+    function applyLockscreenCardTone(pal) {
+      // Bright covers get a lighter translucent frost gray; dark covers get a deeper smoked tint
+      const lum = pal.lum;
+      const hueBase = mixRgb(pal.botMid, pal.mid, 0.4);
+      let cardBg;
+      let cardBorder;
+      if (lum > 138) {
+        const lightTint = mixRgb(hueBase, [224, 224, 232], 0.66);
+        cardBg = rgbCss(lightTint, 0.34);
+        cardBorder = 'rgba(255, 255, 255, .24)';
+      } else if (lum > 78) {
+        const midTint = mixRgb(hueBase, [72, 72, 82], 0.58);
+        cardBg = rgbCss(midTint, 0.46);
+        cardBorder = 'rgba(255, 255, 255, .18)';
+      } else {
+        const darkTint = mixRgb(hueBase, [24, 24, 30], 0.72);
+        cardBg = rgbCss(darkTint, 0.56);
+        cardBorder = 'rgba(255, 255, 255, .15)';
+      }
+      lsCard.style.setProperty('--ls-card-bg', cardBg);
+      lsCard.style.setProperty('--ls-card-border', cardBorder);
+    }
+
+    function syncLockscreenArtwork(album, immediate = false) {
+      if (!album) return;
+      const src = coverSrc(album);
+      const targetIdx = (immediate || reduceMotion.matches) ? activeLsSlotIdx : (1 - activeLsSlotIdx);
+      const slot = lsSlots[targetIdx];
+      const otherSlot = lsSlots[1 - targetIdx];
+      const bgEl = slot.querySelector('.ls-bg');
+      const imgEl = slot.querySelector('.ls-art-img');
+
+      const paintPalette = () => {
+        const pal = extractPaletteFromImage(album, imgEl);
+        bgEl.style.background = buildLockscreenGradient(pal);
+        if (currentAlbum === album) {
+          applyLockscreenCardTone(pal);
+        }
+      };
+
+      const initPal = coverPaletteCache.get(album.cover || `${album.artist}|${album.title}`) || fallbackPalette(album.tint);
+      bgEl.style.background = buildLockscreenGradient(initPal);
+      applyLockscreenCardTone(initPal);
+
+      if (imgEl.dataset.coverKey !== src) {
+        imgEl.dataset.coverKey = src;
+        imgEl.onload = () => paintPalette();
+        imgEl.src = src;
+      }
+      if (imgEl.complete && imgEl.naturalWidth > 0) {
+        paintPalette();
+      }
+
+      slot.classList.add('is-active');
+      otherSlot.classList.remove('is-active');
+      activeLsSlotIdx = targetIdx;
+
+      const albumKey = `${album.artist}|${album.title}`;
+      const starred = starredSet.has(albumKey);
+      lsStarBtn.classList.toggle('is-starred', starred);
+      lsStarBtn.setAttribute('aria-pressed', String(starred));
+    }
+
+    const WEEK_ZH = ['日', '一', '二', '三', '四', '五', '六'];
+    function updateLockClock() {
+      const now = new Date();
+      const hh = String(now.getHours()).padStart(2, '0');
+      const mm = String(now.getMinutes()).padStart(2, '0');
+      lsClockTime.textContent = `${hh}:${mm}`;
+      lsClockDate.textContent = `${now.getMonth() + 1}月${now.getDate()}日周${WEEK_ZH[now.getDay()]}`;
+    }
+
+    function stopLockClock() {
+      clearTimeout(lsClockTimer);
+      lsClockTimer = 0;
+    }
+
+    function scheduleLockClock() {
+      stopLockClock();
+      updateLockClock();
+      const now = new Date();
+      const msToNextMin = (60 - now.getSeconds()) * 1000 - now.getMilliseconds() + 40;
+      lsClockTimer = setTimeout(scheduleLockClock, Math.max(500, msToNextMin));
+    }
+
+    /* Continuous rAF disc rotation controller (7.2s/turn, 1.1s spin-up, 1.2s spin-down, zero angle jump) */
+    function initDiscSpin(discImg) {
+      if (discSpinRaf) {
+        cancelAnimationFrame(discSpinRaf);
+        discSpinRaf = 0;
+      }
+      activeDiscImg = discImg;
+      discAngle = 0;
+      discCurrentRate = 0;
+      discTargetRate = 0;
+      discRampDur = 0;
+      discLastTs = 0;
+      if (activeDiscImg) {
+        activeDiscImg.style.transform = 'rotate(0deg)';
+      }
+    }
+
+    function tickDiscSpin(now) {
+      discSpinRaf = 0;
+      if (!activeDiscImg || reduceMotion.matches) {
+        discCurrentRate = 0;
+        discLastTs = 0;
+        return;
+      }
+
+      const dt = discLastTs ? Math.min(64, Math.max(0, now - discLastTs)) : 16.67;
+      discLastTs = now;
+
+      if (discRampDur > 0) {
+        const u = Math.min(1, Math.max(0, (now - discRampT0) / discRampDur));
+        const eased = discTargetRate < discRampFrom
+          ? 1 - Math.pow(1 - u, 2.6)
+          : 0.5 - 0.5 * Math.cos(Math.PI * u);
+        discCurrentRate = discRampFrom + (discTargetRate - discRampFrom) * eased;
+        if (u >= 1) {
+          discCurrentRate = discTargetRate;
+          discRampDur = 0;
+        }
+      } else {
+        discCurrentRate = discTargetRate;
+      }
+
+      if (discCurrentRate > 0.0001) {
+        discAngle = (discAngle + discCurrentRate * (dt * 360 / 7200)) % 360;
+        activeDiscImg.style.transform = `rotate(${discAngle.toFixed(3)}deg)`;
+      }
+
+      if (discTargetRate > 0 || discCurrentRate > 0.0005 || discRampDur > 0) {
+        discSpinRaf = requestAnimationFrame(tickDiscSpin);
+      } else {
+        discCurrentRate = 0;
+        discLastTs = 0;
+      }
+    }
+
+    function rampDiscSpin(targetRate, durationMs) {
+      if (!activeDiscImg || reduceMotion.matches) {
+        if (discSpinRaf) {
+          cancelAnimationFrame(discSpinRaf);
+          discSpinRaf = 0;
+        }
+        discCurrentRate = 0;
+        discTargetRate = 0;
+        discRampDur = 0;
+        discLastTs = 0;
+        return;
+      }
+
+      discTargetRate = targetRate;
+      if (durationMs <= 0 || Math.abs(targetRate - discCurrentRate) < 0.005) {
+        discCurrentRate = targetRate;
+        discRampDur = 0;
+      } else {
+        discRampFrom = discCurrentRate;
+        discRampT0 = performance.now();
+        discRampDur = durationMs;
+      }
+
+      if ((discTargetRate > 0 || discCurrentRate > 0.0005 || discRampDur > 0) && !discSpinRaf) {
+        discLastTs = performance.now();
+        discSpinRaf = requestAnimationFrame(tickDiscSpin);
+      } else if (discTargetRate <= 0 && discCurrentRate <= 0.0005 && discRampDur === 0 && discSpinRaf) {
+        cancelAnimationFrame(discSpinRaf);
+        discSpinRaf = 0;
+        discLastTs = 0;
+      }
+    }
+
+    /* Smooth 7.2s breathing on player ambient wash while playing; settles gently to neutral midpoint on pause */
+    function syncVeilBreath(active) {
+      if (reduceMotion.matches) {
+        veilBreathAnim?.cancel();
+        veilBreathAnim = null;
+        veilSettleAnim?.cancel();
+        veilSettleAnim = null;
+        veilWash.style.opacity = '.88';
+        veilWash.style.transform = 'scale(1)';
+        return;
+      }
+      if (active) {
+        if (veilBreathAnim) return;
+        veilSettleAnim?.cancel();
+        veilSettleAnim = null;
+        veilBreathAnim = veilWash.animate(
+          [
+            { opacity: 0.88, transform: 'scale(1)' },
+            { opacity: 1, transform: 'scale(1.042)', offset: 0.25 },
+            { opacity: 0.88, transform: 'scale(1)', offset: 0.5 },
+            { opacity: 0.76, transform: 'scale(0.972)', offset: 0.75 },
+            { opacity: 0.88, transform: 'scale(1)' }
+          ],
+          { duration: 7200, iterations: Infinity, easing: 'ease-in-out' }
+        );
+      } else if (veilBreathAnim) {
+        const cs = getComputedStyle(veilWash);
+        const curOp = parseFloat(cs.opacity) || 0.88;
+        const curTf = cs.transform && cs.transform !== 'none' ? cs.transform : 'scale(1)';
+        veilBreathAnim.cancel();
+        veilBreathAnim = null;
+        veilWash.style.opacity = '.88';
+        veilWash.style.transform = 'scale(1)';
+        veilSettleAnim?.cancel();
+        veilSettleAnim = veilWash.animate(
+          [
+            { opacity: curOp, transform: curTf },
+            { opacity: 0.88, transform: 'scale(1)' }
+          ],
+          { duration: 720, easing: 'ease-out' }
+        );
+      }
     }
 
     /* Static multi-radial Apple Music dark color wash (zero blur, pure GPU opacity crossfade) */
@@ -1721,7 +2587,21 @@
       return face;
     }
 
-    function makeZoomCase(album) {
+    function getActiveStage() {
+      return zoomCase.querySelector('.case-tilt-stage:not(.is-outgoing)');
+    }
+
+    function getActiveTiltEl() {
+      return zoomCase.querySelector('.case-tilt-stage:not(.is-outgoing) .case-tilt');
+    }
+
+    function makeZoomCase(album, preserveOutgoing = false) {
+      const stage = document.createElement('div');
+      stage.className = 'case-tilt-stage';
+
+      const tilt = document.createElement('div');
+      tilt.className = 'case-tilt';
+
       const position = document.createElement('div');
       position.className = 'case-position';
 
@@ -1732,7 +2612,10 @@
       const disc = document.createElement('span');
       disc.className = 'disc';
       disc.setAttribute('aria-hidden', 'true');
-      disc.append(makeImage('disc-image', window.CKA.disc, true));
+      const discImg = makeImage('disc-image', window.CKA.disc, true);
+      const discIrid = document.createElement('i');
+      discIrid.className = 'disc-irid';
+      disc.append(discImg, discIrid);
 
       const turn = document.createElement('div');
       turn.className = 'case-turn';
@@ -1763,11 +2646,20 @@
       );
 
       position.append(shadow, disc, turn);
-      zoomCase.replaceChildren(position);
+      tilt.append(position);
+      stage.append(tilt);
+
+      if (preserveOutgoing) {
+        zoomCase.append(stage);
+      } else {
+        zoomCase.replaceChildren(stage);
+      }
+      initDiscSpin(discImg);
 
       const tint = album.tint || '#3a312b';
       zoomCase.style.setProperty('--rear-tint', tint);
       viewer.style.setProperty('--album-tint', tint);
+      return stage;
     }
 
     function observeWallItems() {
@@ -1823,17 +2715,40 @@
       moreBtn.setAttribute('aria-expanded', String(next));
     }
 
+    function openLockscreen() {
+      if (!viewer.open || returning || isFullscreen) return;
+      closeMoreMenu();
+      isFullscreen = true;
+      if (currentAlbum) syncLockscreenArtwork(currentAlbum, true);
+      scheduleLockClock();
+      lockscreen.setAttribute('aria-hidden', 'false');
+      viewer.classList.add('is-lockscreen');
+    }
+
+    function closeLockscreen() {
+      if (!isFullscreen) return;
+      isFullscreen = false;
+      stopLockClock();
+      lockscreen.setAttribute('aria-hidden', 'true');
+      viewer.classList.remove('is-lockscreen');
+    }
+
     function setSongText(text, animate = false) {
       clearTimeout(titleFadeTimer);
       if (!animate || reduceMotion.matches || titleEl.textContent === text) {
         titleEl.classList.remove('is-fading');
+        lsSong.classList.remove('is-fading');
         titleEl.textContent = text;
+        lsSong.textContent = text;
         return;
       }
       titleEl.classList.add('is-fading');
+      lsSong.classList.add('is-fading');
       titleFadeTimer = setTimeout(() => {
         titleEl.textContent = text;
+        lsSong.textContent = text;
         titleEl.classList.remove('is-fading');
+        lsSong.classList.remove('is-fading');
       }, 120);
     }
 
@@ -1846,8 +2761,9 @@
       }
 
       viewer.classList.toggle('is-back', back);
-      const front = zoomCase.querySelector('.front');
-      const backEl = zoomCase.querySelector('.back');
+      const stage = getActiveStage();
+      const front = stage ? stage.querySelector('.front') : null;
+      const backEl = stage ? stage.querySelector('.back') : null;
       if (front) front.setAttribute('aria-hidden', String(back));
       if (backEl) backEl.setAttribute('aria-hidden', String(!back));
       flipLabel.textContent = back ? '看正面' : '看封底';
@@ -1864,6 +2780,7 @@
     function syncAlbumMeta(album) {
       setSongText(album.title, false);
       artistEl.textContent = album.artist;
+      lsArtist.textContent = album.artist;
     }
 
     function openAlbum(idx, button) {
@@ -1875,12 +2792,18 @@
       currentAlbum = album;
       liftedAlbum = button || wallButtons[idx] || null;
 
+      isFullscreen = false;
+      stopLockClock();
+      lockscreen.setAttribute('aria-hidden', 'true');
+      viewer.classList.remove('is-lockscreen');
+
       stopPlay();
       closeMoreMenu();
-      makeZoomCase(album);
+      makeZoomCase(album, false);
       delete viewer.dataset.returningFront;
       setCaseSide(false);
       syncAlbumMeta(album);
+      syncLockscreenArtwork(album, true);
 
       setAmbientTint(album.tint || homeTint, false);
       setVeilTint(album.tint || homeTint, true);
@@ -1911,11 +2834,14 @@
       if (!viewer.open || returning) return;
       returning = true;
       closeMoreMenu();
+      closeLockscreen();
 
       const targetButton = liftedAlbum;
       const from = getComputedStyle(zoomCase).transform;
       flight?.cancel();
-      switchAnim?.cancel();
+      switchInAnim?.cancel();
+      switchOutAnim?.cancel();
+      zoomCase.querySelectorAll('.case-tilt-stage.is-outgoing').forEach(el => el.remove());
 
       clearFxTimers();
       stopPlay();
@@ -1972,8 +2898,10 @@
       if (!nextAlbum) return;
 
       flight?.cancel();
-      switchAnim?.cancel();
+      switchInAnim?.cancel();
+      switchOutAnim?.cancel();
       zoomCase.classList.remove('is-flying');
+      zoomCase.querySelectorAll('.case-tilt-stage.is-outgoing').forEach(el => el.remove());
 
       if (liftedAlbum) liftedAlbum.classList.remove('is-lifted');
       currentIndex = nextIdx;
@@ -1985,24 +2913,42 @@
       }
 
       stopPlay();
-      makeZoomCase(nextAlbum);
+      const shouldSlideCase = !isFullscreen && !reduceMotion.matches;
+      const prevStage = shouldSlideCase ? getActiveStage() : null;
+      if (prevStage) {
+        prevStage.classList.add('is-outgoing');
+      }
+
+      const nextStage = makeZoomCase(nextAlbum, Boolean(prevStage));
       delete viewer.dataset.returningFront;
       setCaseSide(false);
       syncAlbumMeta(nextAlbum);
+      syncLockscreenArtwork(nextAlbum, !isFullscreen);
       setAmbientTint(nextAlbum.tint || homeTint, false);
       setVeilTint(nextAlbum.tint || homeTint, false);
 
-      if (!reduceMotion.matches) {
-        switchAnim = zoomCase.animate(
+      if (prevStage && nextStage) {
+        const outTo = dir >= 0 ? '-108%' : '108%';
+        const inFrom = dir >= 0 ? '108%' : '-108%';
+        switchOutAnim = prevStage.animate(
           [
-            { opacity: 0.42, transform: `translateX(${dir >= 0 ? 20 : -20}px) scale(.965)` },
-            { opacity: 1, transform: 'none' }
+            { opacity: 1, transform: 'translate3d(0, 0, 0) scale(1)' },
+            { opacity: 0, transform: `translate3d(${outTo}, 0, 0) scale(.94)` }
           ],
-          { duration: 320, easing: openEase }
+          { duration: 450, easing: slideEase, fill: 'forwards' }
+        );
+        switchOutAnim.finished.then(() => prevStage.remove()).catch(() => prevStage.remove());
+
+        switchInAnim = nextStage.animate(
+          [
+            { opacity: 0, transform: `translate3d(${inFrom}, 0, 0) scale(.94)` },
+            { opacity: 1, transform: 'translate3d(0, 0, 0) scale(1)' }
+          ],
+          { duration: 450, easing: slideEase }
         );
       }
 
-      scheduleCaseFx(nextAlbum, reduceMotion.matches ? 0 : 240);
+      scheduleCaseFx(nextAlbum, shouldSlideCase ? 450 : 0);
       setMediaSession(nextAlbum, nextAlbum.title);
       if (wasActivelyPlaying) {
         startPlay();
@@ -2039,11 +2985,23 @@
       const dur = durSec > 0 ? durSec : 30;
       const clamped = Math.max(0, Math.min(dur, curSec));
       const ratio = dur > 0 ? clamped / dur : 0;
-      nowBar.style.transform = `scaleX(${ratio.toFixed(4)})`;
-      timeCur.textContent = fmtTime(clamped);
-      timeRem.textContent = `-${fmtTime(Math.max(0, dur - clamped))}`;
-      scrubHit.setAttribute('aria-valuemax', String(Math.round(dur)));
-      scrubHit.setAttribute('aria-valuenow', String(Math.round(clamped)));
+      const scaleCss = `scaleX(${ratio.toFixed(4)})`;
+      const curTxt = fmtTime(clamped);
+      const remTxt = `-${fmtTime(Math.max(0, dur - clamped))}`;
+      const maxStr = String(Math.round(dur));
+      const nowStr = String(Math.round(clamped));
+
+      nowBar.style.transform = scaleCss;
+      timeCur.textContent = curTxt;
+      timeRem.textContent = remTxt;
+      scrubHit.setAttribute('aria-valuemax', maxStr);
+      scrubHit.setAttribute('aria-valuenow', nowStr);
+
+      lsBar.style.transform = scaleCss;
+      lsTimeCur.textContent = curTxt;
+      lsTimeRem.textContent = remTxt;
+      lsScrubHit.setAttribute('aria-valuemax', maxStr);
+      lsScrubHit.setAttribute('aria-valuenow', nowStr);
     }
 
     function stopProgressLoop() {
@@ -2123,8 +3081,31 @@
       const playing = viewer.classList.contains('is-playing');
       const active = playing && !auPaused;
       viewer.classList.toggle('audio-paused', playing && auPaused);
-      viewer.classList.toggle('is-disc-out', active);
       playKey.setAttribute('aria-label', active ? '暂停' : '播放');
+      lsPlayBtn.setAttribute('aria-label', active ? '暂停' : '播放');
+      syncVeilBreath(active);
+
+      if (active) {
+        clearTimeout(discRetractTimer);
+        discRetractTimer = 0;
+        viewer.classList.add('is-disc-out');
+        rampDiscSpin(1, 1100);
+      } else if (playing && auPaused) {
+        // Coast disc to a stop over 1.2s while still visible, then smoothly retract & re-center
+        rampDiscSpin(0, 1200);
+        clearTimeout(discRetractTimer);
+        discRetractTimer = setTimeout(() => {
+          discRetractTimer = 0;
+          if (!viewer.classList.contains('is-playing') || auPaused) {
+            viewer.classList.remove('is-disc-out');
+          }
+        }, reduceMotion.matches ? 0 : 1180);
+      } else {
+        clearTimeout(discRetractTimer);
+        discRetractTimer = 0;
+        rampDiscSpin(0, 320);
+        viewer.classList.remove('is-disc-out');
+      }
 
       try {
         if ('mediaSession' in navigator) {
@@ -2221,13 +3202,19 @@
       auPaused = false;
       pendingSeekRatio = 0;
       activeTrackTitle = '';
+      clearTimeout(discRetractTimer);
+      discRetractTimer = 0;
       stopProgressLoop();
+      syncVeilBreath(false);
+      rampDiscSpin(0, 0);
       AU.pause();
       AU.removeAttribute('src');
       AU.load();
       viewer.classList.remove('is-playing', 'audio-paused', 'is-disc-out');
       playKey.classList.remove('is-loading');
+      lsPlayBtn.classList.remove('is-loading');
       playKey.setAttribute('aria-label', '播放');
+      lsPlayBtn.setAttribute('aria-label', '播放');
       renderProgress(0, 30);
       if (currentAlbum) {
         setSongText(currentAlbum.title, false);
@@ -2268,6 +3255,7 @@
       viewer.classList.add('is-playing');
       auPaused = false;
       playKey.classList.add('is-loading');
+      lsPlayBtn.classList.add('is-loading');
       syncPlayUI();
       if (pendingSeekRatio > 0) {
         renderProgress(pendingSeekRatio * 30, 30);
@@ -2277,6 +3265,7 @@
       const hit = await fetchPreview(album.artist, album.title);
       if (tok !== auTok) return;
       playKey.classList.remove('is-loading');
+      lsPlayBtn.classList.remove('is-loading');
 
       if (!hit || !hit.p) {
         setSongText('暂时没有试听', true);
@@ -2313,8 +3302,7 @@
       }
     }
 
-    playKey.addEventListener('click', () => togglePlay());
-    prevBtn.addEventListener('click', () => {
+    function handlePrevAction() {
       if (auReady && AU.currentTime > 3.5) {
         AU.currentTime = 0;
         renderProgress(0, currentDuration());
@@ -2322,8 +3310,64 @@
         return;
       }
       stepAlbum(-1);
-    });
+    }
+
+    playKey.addEventListener('click', () => togglePlay());
+    prevBtn.addEventListener('click', handlePrevAction);
     nextBtn.addEventListener('click', () => stepAlbum(1));
+
+    /* Lock Screen glass panel buttons (shared state, zero bubble to exit) */
+    lsCard.addEventListener('pointerdown', e => e.stopPropagation());
+    lsCard.addEventListener('click', e => e.stopPropagation());
+
+    lsPlayBtn.addEventListener('click', e => {
+      e.stopPropagation();
+      togglePlay();
+    });
+    lsPrevBtn.addEventListener('click', e => {
+      e.stopPropagation();
+      handlePrevAction();
+    });
+    lsNextBtn.addEventListener('click', e => {
+      e.stopPropagation();
+      stepAlbum(1);
+    });
+    lsStarBtn.addEventListener('click', e => {
+      e.stopPropagation();
+      if (!currentAlbum) return;
+      const key = `${currentAlbum.artist}|${currentAlbum.title}`;
+      if (starredSet.has(key)) starredSet.delete(key);
+      else starredSet.add(key);
+      const starred = starredSet.has(key);
+      lsStarBtn.classList.toggle('is-starred', starred);
+      lsStarBtn.setAttribute('aria-pressed', String(starred));
+    });
+    lsAirplayBtn.addEventListener('click', e => {
+      e.stopPropagation();
+    });
+
+    /* Tapping cover/background area in Lock Screen returns ~500ms to player page */
+    let lsTap = null;
+    lockscreen.addEventListener('pointerdown', e => {
+      if (!isFullscreen || e.target.closest('#ls-card')) return;
+      if (e.pointerType === 'mouse' && e.button !== 0) return;
+      lsTap = { id: e.pointerId, x0: e.clientX, y0: e.clientY, maxDist: 0 };
+    });
+    lockscreen.addEventListener('pointermove', e => {
+      if (!lsTap || e.pointerId !== lsTap.id) return;
+      const dist = Math.hypot(e.clientX - lsTap.x0, e.clientY - lsTap.y0);
+      if (dist > lsTap.maxDist) lsTap.maxDist = dist;
+    });
+    lockscreen.addEventListener('pointerup', e => {
+      if (!lsTap || e.pointerId !== lsTap.id) return;
+      const dist = Math.max(lsTap.maxDist, Math.hypot(e.clientX - lsTap.x0, e.clientY - lsTap.y0));
+      lsTap = null;
+      if (dist <= 8 && !e.target.closest('#ls-card')) {
+        closeLockscreen();
+      }
+    });
+    lockscreen.addEventListener('pointercancel', () => { lsTap = null; });
+    lockscreen.addEventListener('click', e => e.stopPropagation());
 
     shuffleBtn.addEventListener('click', () => {
       shuffleOn = !shuffleOn;
@@ -2384,70 +3428,81 @@
 
     window.addEventListener('pagehide', () => stopPlay());
 
-    /* Interactive 30s progress bar scrubbing */
-    function ratioFromPointer(clientX) {
-      const rect = scrubHit.getBoundingClientRect();
-      if (!rect.width) return 0;
-      return Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
-    }
+    /* Interactive 30s progress bar scrubbing (bound to both Player & Lock Screen bars) */
+    function bindScrubber(hitEl) {
+      let activeId = null;
+      const ratioAt = clientX => {
+        const rect = hitEl.getBoundingClientRect();
+        if (!rect.width) return 0;
+        return Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
+      };
 
-    let scrubPointerId = null;
-    scrubHit.addEventListener('pointerdown', e => {
-      if (returning) return;
-      closeMoreMenu();
-      isScrubbing = true;
-      scrubPointerId = e.pointerId;
-      scrubHit.classList.add('is-scrubbing');
-      try { scrubHit.setPointerCapture(e.pointerId); } catch (_) {}
-      scrubRatio = ratioFromPointer(e.clientX);
-      const dur = currentDuration();
-      renderProgress(scrubRatio * dur, dur);
-    });
-
-    scrubHit.addEventListener('pointermove', e => {
-      if (!isScrubbing || e.pointerId !== scrubPointerId) return;
-      scrubRatio = ratioFromPointer(e.clientX);
-      const dur = currentDuration();
-      renderProgress(scrubRatio * dur, dur);
-    });
-
-    function finishScrub(e) {
-      if (!isScrubbing || e.pointerId !== scrubPointerId) return;
-      isScrubbing = false;
-      scrubPointerId = null;
-      scrubHit.classList.remove('is-scrubbing');
-      if (e.type === 'pointercancel') {
-        renderProgress(auReady ? (AU.currentTime || 0) : 0, currentDuration());
-        return;
-      }
-      const dur = currentDuration();
-      if (auReady && Number.isFinite(AU.duration) && AU.duration > 0) {
-        AU.currentTime = scrubRatio * AU.duration;
-        renderProgress(AU.currentTime, AU.duration);
-        updateMediaPosition();
-      } else {
-        pendingSeekRatio = scrubRatio;
+      hitEl.addEventListener('pointerdown', e => {
+        e.stopPropagation();
+        if (returning) return;
+        closeMoreMenu();
+        isScrubbing = true;
+        activeId = e.pointerId;
+        hitEl.classList.add('is-scrubbing');
+        try { hitEl.setPointerCapture(e.pointerId); } catch (_) {}
+        scrubRatio = ratioAt(e.clientX);
+        const dur = currentDuration();
         renderProgress(scrubRatio * dur, dur);
-      }
-    }
-    scrubHit.addEventListener('pointerup', finishScrub);
-    scrubHit.addEventListener('pointercancel', finishScrub);
+      });
 
-    scrubHit.addEventListener('keydown', e => {
-      if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
-      e.preventDefault();
-      const dur = currentDuration();
-      const step = e.key === 'ArrowRight' ? 3 : -3;
-      if (auReady && Number.isFinite(AU.duration) && AU.duration > 0) {
-        AU.currentTime = Math.max(0, Math.min(AU.duration, (AU.currentTime || 0) + step));
-        renderProgress(AU.currentTime, AU.duration);
-        updateMediaPosition();
-      } else {
-        const nextSec = Math.max(0, Math.min(dur, pendingSeekRatio * dur + step));
-        pendingSeekRatio = nextSec / dur;
-        renderProgress(nextSec, dur);
-      }
-    });
+      hitEl.addEventListener('pointermove', e => {
+        if (!isScrubbing || e.pointerId !== activeId) return;
+        e.stopPropagation();
+        scrubRatio = ratioAt(e.clientX);
+        const dur = currentDuration();
+        renderProgress(scrubRatio * dur, dur);
+      });
+
+      const finish = e => {
+        if (!isScrubbing || e.pointerId !== activeId) return;
+        e.stopPropagation();
+        isScrubbing = false;
+        activeId = null;
+        hitEl.classList.remove('is-scrubbing');
+        if (e.type === 'pointercancel') {
+          renderProgress(auReady ? (AU.currentTime || 0) : 0, currentDuration());
+          return;
+        }
+        const dur = currentDuration();
+        if (auReady && Number.isFinite(AU.duration) && AU.duration > 0) {
+          AU.currentTime = scrubRatio * AU.duration;
+          renderProgress(AU.currentTime, AU.duration);
+          updateMediaPosition();
+        } else {
+          pendingSeekRatio = scrubRatio;
+          renderProgress(scrubRatio * dur, dur);
+        }
+      };
+
+      hitEl.addEventListener('pointerup', finish);
+      hitEl.addEventListener('pointercancel', finish);
+      hitEl.addEventListener('click', e => e.stopPropagation());
+
+      hitEl.addEventListener('keydown', e => {
+        if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+        e.preventDefault();
+        e.stopPropagation();
+        const dur = currentDuration();
+        const step = e.key === 'ArrowRight' ? 3 : -3;
+        if (auReady && Number.isFinite(AU.duration) && AU.duration > 0) {
+          AU.currentTime = Math.max(0, Math.min(AU.duration, (AU.currentTime || 0) + step));
+          renderProgress(AU.currentTime, AU.duration);
+          updateMediaPosition();
+        } else {
+          const nextSec = Math.max(0, Math.min(dur, pendingSeekRatio * dur + step));
+          pendingSeekRatio = nextSec / dur;
+          renderProgress(nextSec, dur);
+        }
+      });
+    }
+
+    bindScrubber(scrubHit);
+    bindScrubber(lsScrubHit);
 
     /* '...' More Menu ('看封底/看正面' + '返回') */
     moreBtn.addEventListener('click', e => {
@@ -2473,9 +3528,139 @@
       if (!sheetDrag?.moved) closeAlbum();
     });
 
+    /* Finger drag micro-tilt on CD case (±5° rotateY, ±3° rotateX) + ~450ms single-overshoot spring-back */
+    let caseDrag = null;
+    let caseTiltRaf = 0;
+
+    function resetCaseTiltSmooth() {
+      const tiltEl = getActiveTiltEl();
+      if (!tiltEl) return;
+      tiltEl.style.transition = reduceMotion.matches
+        ? 'none'
+        : 'transform 450ms cubic-bezier(.32, 1.22, .62, 1)';
+      tiltEl.style.transform = 'rotateY(0deg) rotateX(0deg)';
+    }
+
+    function stepCaseTiltLoop() {
+      caseTiltRaf = 0;
+      if (!caseDrag || caseDrag.handedToSheet) return;
+      const tiltEl = getActiveTiltEl();
+      if (tiltEl) {
+        caseDrag.curRy += (caseDrag.targetRy - caseDrag.curRy) * 0.42;
+        caseDrag.curRx += (caseDrag.targetRx - caseDrag.curRx) * 0.42;
+        tiltEl.style.transform = `rotateY(${caseDrag.curRy.toFixed(3)}deg) rotateX(${caseDrag.curRx.toFixed(3)}deg)`;
+      }
+      caseTiltRaf = requestAnimationFrame(stepCaseTiltLoop);
+    }
+
+    zoomCase.addEventListener('pointerdown', e => {
+      if (!viewer.open || returning || isFullscreen || caseDrag) return;
+      if (e.pointerType === 'mouse' && e.button !== 0) return;
+      e.stopPropagation();
+
+      const tiltEl = getActiveTiltEl();
+      if (tiltEl) {
+        tiltEl.style.transition = 'none';
+      }
+
+      caseDrag = {
+        id: e.pointerId,
+        x0: e.clientX,
+        y0: e.clientY,
+        t0: performance.now(),
+        maxDist: 0,
+        maxAbsDx: 0,
+        targetRy: 0,
+        targetRx: 0,
+        curRy: 0,
+        curRx: 0,
+        handedToSheet: false
+      };
+      try { zoomCase.setPointerCapture(e.pointerId); } catch (_) {}
+      if (!reduceMotion.matches && !caseTiltRaf) {
+        caseTiltRaf = requestAnimationFrame(stepCaseTiltLoop);
+      }
+    });
+
+    zoomCase.addEventListener('pointermove', e => {
+      if (!caseDrag || e.pointerId !== caseDrag.id) return;
+      const dx = e.clientX - caseDrag.x0;
+      const dy = e.clientY - caseDrag.y0;
+      const dist = Math.hypot(dx, dy);
+      if (dist > caseDrag.maxDist) caseDrag.maxDist = dist;
+      if (Math.abs(dx) > caseDrag.maxAbsDx) caseDrag.maxAbsDx = Math.abs(dx);
+
+      // Large vertical pull-down seamlessly hands off to sheet dismiss gesture
+      if (!caseDrag.handedToSheet && dy > 48 && dy > Math.abs(dx) * 1.65 && caseDrag.maxAbsDx < 22) {
+        caseDrag.handedToSheet = true;
+        if (caseTiltRaf) {
+          cancelAnimationFrame(caseTiltRaf);
+          caseTiltRaf = 0;
+        }
+        resetCaseTiltSmooth();
+        closeMoreMenu();
+        viewerLayout.style.transition = 'none';
+        sheetDrag = {
+          id: e.pointerId,
+          x0: e.clientX,
+          y0: e.clientY,
+          t0: caseDrag.t0,
+          dy: 0,
+          axis: 'y',
+          moved: true
+        };
+      }
+
+      if (caseDrag.handedToSheet) {
+        moveSheetDrag(e);
+        return;
+      }
+
+      if (reduceMotion.matches) return;
+      const w = zoomCase.offsetWidth || 260;
+      const h = zoomCase.offsetHeight || 230;
+      caseDrag.targetRy = 5 * Math.tanh(dx / (w * 0.42));
+      caseDrag.targetRx = 3 * Math.tanh(-dy / (h * 0.46));
+    });
+
+    function finishCaseDrag(e) {
+      if (!caseDrag || e.pointerId !== caseDrag.id) return;
+      const drag = caseDrag;
+      caseDrag = null;
+      if (caseTiltRaf) {
+        cancelAnimationFrame(caseTiltRaf);
+        caseTiltRaf = 0;
+      }
+      if (drag.handedToSheet) {
+        endSheetDrag(e);
+        return;
+      }
+      const finalDist = Math.max(drag.maxDist, Math.hypot(e.clientX - drag.x0, e.clientY - drag.y0));
+      resetCaseTiltSmooth();
+
+      // Clean tap (movement <= 6px) enters Apple Music Lock Screen fullscreen
+      if (e.type === 'pointerup' && finalDist <= 6) {
+        if (moreMenu.classList.contains('is-open')) {
+          closeMoreMenu();
+        } else {
+          openLockscreen();
+        }
+      }
+    }
+
+    zoomCase.addEventListener('pointerup', finishCaseDrag);
+    zoomCase.addEventListener('pointercancel', finishCaseDrag);
+    zoomCase.addEventListener('click', e => e.stopPropagation());
+    zoomCase.addEventListener('keydown', e => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        openLockscreen();
+      }
+    });
+
     function startSheetDrag(e) {
-      if (!viewer.open || returning || sheetDrag) return;
-      if (e.target.closest('.am-panel')) return;
+      if (!viewer.open || returning || isFullscreen || sheetDrag) return;
+      if (e.target.closest('.am-panel') || e.target.closest('#zoom-case')) return;
       sheetDrag = {
         id: e.pointerId,
         x0: e.clientX,
@@ -2534,6 +3719,7 @@
     });
 
     viewer.addEventListener('click', event => {
+      if (isFullscreen || event.target.closest('#lockscreen')) return;
       if (moreMenu.classList.contains('is-open') && !event.target.closest('#more-wrap')) {
         closeMoreMenu();
         return;
@@ -2545,6 +3731,10 @@
 
     viewer.addEventListener('cancel', event => {
       event.preventDefault();
+      if (isFullscreen) {
+        closeLockscreen();
+        return;
+      }
       if (moreMenu.classList.contains('is-open')) {
         closeMoreMenu();
         return;
@@ -2557,16 +3747,15 @@
       if (!response.ok || !window.CKA) throw new Error('CD wall assets unavailable');
       const catalog = Object.values(await response.json()).flat();
 
-      const albums = [];
+      const matched = [];
       for (const [artist, title, plays] of samples) {
         const record = catalog.find(entry => entry[0] === artist && entry[1] === title);
         if (!record) continue;
         const [, , year, , tint, cover, date, tracks] = record;
-        albums.push({
+        matched.push({
           artist,
           title,
           plays,
-          rank: albums.length + 1,
           year,
           tint,
           cover,
@@ -2574,6 +3763,12 @@
           tracks
         });
       }
+
+      matched.sort((a, b) => b.plays - a.plays);
+      const albums = matched.map((item, idx) => ({
+        ...item,
+        rank: idx + 1
+      }));
 
       if (albums.length === 0) throw new Error('No matching albums in catalog');
       buildWall(albums);
