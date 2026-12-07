@@ -1,7 +1,9 @@
 /**
  * 隔空手势核心处理器 V1.1 (js/input/gesture.js)
  * 完整落实 BRIEF-V1.1-FINAL 第一/二/三批核心机制：
- * - 五指身份状态机接入 + 时间制确认（张掌 >=65ms、握拳 >=50ms、半握/未知 >=120ms，均 >=2 有效帧）
+ * - V1.5 抓取/松手退回 V1 简单判断：数非拇指伸直根数（>=3 张掌、<=1 握拳），
+ *   五指身份/E 值状态只作备选张掌证据与骨架显示，绝不单独拦截抓取；
+ *   palmTrusted、锚定距离窗、namedPose、时间制确认均不再挡抓取（太近只提示）
  * - 近距离分区状态机（<=0.25 正常 / 0.25-0.29 轻提示 / >=0.29 近距保护封顶保旋转）
  * - 丢手/跳点首帧立即冻结保持（近距证据 600ms / 普通移出 180ms / 真握拳快放），3 帧原地重锚零跳变
  * - 近距丢手推断（250ms 内 >=0.28 或 >=0.23 增 >=10% 伴贴边 -> 空帧 ~95ms 弹大字提示，350ms 最短显示，200ms 滞回清除）
@@ -50,6 +52,24 @@ export function countExtendedFingers(landmarks) {
     }
   }
   return extended;
+}
+
+/**
+ * V1.5 张掌/握拳分类：V1 几何数指为主路径，五指 E 状态为备选路径（任一成立即张掌）。
+ * 真机上任一单项指标（E 临界、手指贴边失信、掌点贴边）都不能单独把抓取卡死。
+ */
+export function classifyPalmPose(landmarks, snap) {
+  const ext = countExtendedFingers(landmarks);
+  const longExtended = snap?.longExtendedCount ?? 0;
+  const longHalf = snap?.longHalfCount ?? 0;
+  const longCurled = snap?.longCurledCount ?? 0;
+  const isOpen =
+    ext >= 3 ||
+    longExtended >= 3 ||
+    (ext >= 2 && longExtended >= 2 && longCurled === 0) ||
+    (ext >= 2 && longExtended + longHalf >= 3 && longCurled === 0);
+  const isFist = !isOpen && ext <= 1 && longExtended <= 1;
+  return { ext, isOpen, isFist };
 }
 
 export function extractPalmMetrics(landmarks) {
@@ -333,7 +353,9 @@ export class GestureProcessor {
       timestampMs: nowMs,
     });
     this.fingerSnapshot = snap;
-    this.extendedCount = snap.longExtendedCount;
+    const pose = classifyPalmPose(pkt.landmarks, snap);
+    this.poseClass = pose;
+    this.extendedCount = pose.ext;
 
     if (CONFIG.gesture.useV1LegacyMode) {
       this._onLegacyV1Result(pkt.landmarks, nowMs);
@@ -341,16 +363,11 @@ export class GestureProcessor {
       return;
     }
 
-    // 检查掌部可信度：若掌部关键点 < 4 可信，进入冻结保持而不胡乱驱动
-    if (snap.palmTrustedCount < 4) {
-      this._handleMissingOrInvalidFrame(nowMs, false);
-      this._recordLandmarkFrame(pkt);
-      return;
-    }
-
+    this._updatePoseStreaks(pose);
+    // V1.5：palmTrustedCount 只影响骨架显示与掌心估算，不再拦截抓取/驱动。
     // 记录近距历史证据（用于丢手原因推断，握拳松手或正常距离移出绝不打近距标记）
     const rawScale = snap.legacyCompatibleScale;
-    this._recordScaleEvidence(nowMs, rawScale, snap.tipNearEdgeCount, snap.namedPose);
+    this._recordScaleEvidence(nowMs, rawScale, snap.tipNearEdgeCount, pose.isFist);
 
     // 跳点检测：不再静默重锚，若在 GRABBED 或 FROZEN_HOLD 下走冻结/恢复判定！
     let isJumpOutlier = false;
@@ -377,17 +394,15 @@ export class GestureProcessor {
 
     // 若当前处于 FROZEN_HOLD，检验是否满足 600ms/180ms 内的平滑恢复条件（或真握拳直接释放）
     if (this.state === 'FROZEN_HOLD') {
-      if (snap.namedPose === 'FIST') {
-        if (this._confirmPose('FIST', CONFIG.gesture.exitFistMs, nowMs)) {
-          this.controller.endGestureHold({ withInertia: false });
-          this.freezeHold = null;
-          this.state = 'FIST';
-          this.anchor = null;
-          this._recordLandmarkFrame(pkt);
-          return;
-        }
+      if (pose.isFist && this.fistStreak >= CONFIG.gesture.exitFistCount) {
+        this.controller.endGestureHold({ withInertia: false });
+        this.freezeHold = null;
+        this.state = 'FIST';
+        this.anchor = null;
+        this._recordLandmarkFrame(pkt);
+        return;
       }
-      this._stepFreezeRecovery(nowMs, snap, tSec);
+      this._stepFreezeRecovery(nowMs, snap, tSec, pose);
       this._updateBannerHysteresis(nowMs, rawScale, false);
       this._recordLandmarkFrame(pkt);
       return;
@@ -399,15 +414,14 @@ export class GestureProcessor {
     this.palmPos = filtPalm;
     this.palmScale = filtAbsScale;
 
-    if (snap.palmAllTrusted) {
-      this.lastTrustedPalm = {
-        x: snap.palmMirrorX,
-        y: snap.palmMirrorY,
-        scale: rawScale,
-        scaleDistances: snap.scaleDistances,
-        ms: nowMs,
-      };
-    }
+    // 最近一帧掌心（不要求掌点全可信），供丢手冻结恢复做位置/尺度一致性核对
+    this.lastTrustedPalm = {
+      x: snap.palmMirrorX,
+      y: snap.palmMirrorY,
+      scale: rawScale,
+      scaleDistances: snap.scaleDistances,
+      ms: nowMs,
+    };
 
     // 触控抢占检测
     if (
@@ -422,7 +436,7 @@ export class GestureProcessor {
 
     // 未抓握态：锚定距离引导 + 张掌进入判定
     if (this.state !== 'GRABBED') {
-      this._handleUngrabbedState(nowMs, snap, filtPalm, filtAbsScale, tSec);
+      this._handleUngrabbedState(nowMs, snap, filtPalm, filtAbsScale, tSec, pose);
       this._updateBannerHysteresis(nowMs, filtAbsScale, false);
       this._recordLandmarkFrame(pkt);
       return;
@@ -430,9 +444,7 @@ export class GestureProcessor {
 
     // 已抓握态：先判分区（正常 <=0.25 / 接近 0.25-0.29 / 近距保护 >=0.29 或掌根贴边）
     const inNearProtect =
-      filtAbsScale >= CONFIG.gesture.zoneWarnMax ||
-      snap.palmRootNearEdge ||
-      !snap.palmAllTrusted;
+      filtAbsScale >= CONFIG.gesture.zoneWarnMax || snap.palmRootNearEdge;
     const inApproaching = !inNearProtect && filtAbsScale > CONFIG.gesture.zoneNormalMax;
 
     if (inNearProtect) {
@@ -449,38 +461,20 @@ export class GestureProcessor {
       this.hintText = '';
     }
 
-    // 抓握退出判定：
-    // - 看见真握拳（>=3 长指可信真弯曲）走 50ms 快速释放通道（即便在近距区，真握拳也立即松手）
-    // - 近距保护区暂停「非张掌退出」，防止手指贴边看不见被误判松手
-    // - 正常/接近区若持续处于非张掌且非保活 (HALF_GRIP) >= 120ms 退出
-    if (snap.namedPose === 'FIST') {
-      if (this._confirmPose('FIST', CONFIG.gesture.exitFistMs, nowMs)) {
-        // 主动握拳松手：清除近距原因，绝不误报强提示！
-        this.nearEvidenceUntilMs = -1e9;
-        this.controller.endGestureHold({ withInertia: true });
-        this.state = 'FIST';
-        this.anchor = null;
-        this.hintText = '';
-        this._updateBannerHysteresis(nowMs, filtAbsScale, false);
-        this._recordLandmarkFrame(pkt);
-        return;
-      }
-    } else if (
-      !inNearProtect &&
-      snap.namedPose !== 'OPEN_PALM' &&
-      snap.namedPose !== 'PARTIAL_OPEN_KEEPALIVE' &&
-      snap.longTrustedCount >= 3
+    // 抓握退出判定（V1 简单逻辑）：握拳（伸直 <=1）连续 exitFistCount 帧松手；
+    // 半握保持抓握不松手；太近只提示，不因非张掌误松手。
+    if (
+      this.fistStreak >= CONFIG.gesture.exitFistCount ||
+      this.notOpenStreak >= CONFIG.gesture.exitGeneralCount
     ) {
-      if (this._confirmPose('EXIT_HOLD', CONFIG.gesture.exitHoldMs, nowMs)) {
-        this.controller.endGestureHold({ withInertia: true });
-        this.state = 'IDLE_HAND';
-        this.anchor = null;
-        this._updateBannerHysteresis(nowMs, filtAbsScale, false);
-        this._recordLandmarkFrame(pkt);
-        return;
-      }
-    } else {
-      this._resetPoseTimerIfNot('NONE');
+      this.nearEvidenceUntilMs = -1e9;
+      this.controller.endGestureHold({ withInertia: true });
+      this.state = 'FIST';
+      this.anchor = null;
+      this.hintText = '';
+      this._updateBannerHysteresis(nowMs, filtAbsScale, false);
+      this._recordLandmarkFrame(pkt);
+      return;
     }
 
     // 四点锚定后第一次补齐掌点，原地切回完整掌心与五距离基准。
@@ -501,52 +495,35 @@ export class GestureProcessor {
       tSec,
       snap,
       filtPalm,
+      filtAbsScale,
       inNearProtect,
     });
     this._updateBannerHysteresis(nowMs, filtAbsScale, inNearProtect);
     this._recordLandmarkFrame(pkt);
   }
 
-  _handleUngrabbedState(nowMs, snap, filtPalm, filtAbsScale, tSec) {
+  _handleUngrabbedState(nowMs, snap, filtPalm, filtAbsScale, tSec, pose) {
     const cfg = CONFIG.gesture;
     const distCm = Math.round(cfg.distEstK / Math.max(0.04, filtAbsScale));
 
-    if (filtAbsScale < cfg.minPalmScale) {
-      this.state = 'TOO_FAR';
-      this.rangeZone = 'TOO_FAR';
-      this.hintText = '靠近一点';
-      this.anchorGuideInfo = { ready: false, distCm, scale: filtAbsScale, label: '太远 · 请靠近一点' };
-      this._resetPoseTimerIfNot('NONE');
-      return;
-    }
-
-    if (filtAbsScale >= cfg.zoneWarnMax) {
-      this.state = 'TOO_CLOSE';
-      this.rangeZone = 'NEAR_PROTECT';
+    // V1.5：距离只做提示，绝不拦截抓取。真机 scale 可能因宽高比/裁切系统性偏移，
+    // 旧版锚定距离窗（<=0.25 且掌点可信 >=4）会把正常张掌整段挡在门外。
+    const tooClose = filtAbsScale >= cfg.zoneWarnMax;
+    const tooFar = filtAbsScale < cfg.minPalmScale;
+    this.rangeZone = tooClose ? 'NEAR_PROTECT' : tooFar ? 'TOO_FAR' : 'ANCHOR_GUIDE';
+    if (tooClose) {
       this.nearEvidenceUntilMs = nowMs + cfg.nearReasonMemoryMs;
-      this.hintText = '往后一点再张掌';
       this._triggerBanner(nowMs, 'strong', '手太近了，往后一点');
-      this.anchorGuideInfo = { ready: false, distCm, scale: filtAbsScale, label: '手太近 · 往后一点' };
-      this._resetPoseTimerIfNot('NONE');
-      return;
-    }
-
-    this.rangeZone = 'ANCHOR_GUIDE';
-    if (filtAbsScale > cfg.anchorAllowMax) {
-      this.hintText = '往后一点再张掌';
+      this.hintText = '手太近了，往后一点';
       this.anchorGuideInfo = {
-        ready: false,
-        distCm,
-        scale: filtAbsScale,
-        label: `约 ${distCm}cm · 往后一点再张掌`,
+        ready: true, distCm, scale: filtAbsScale,
+        label: '手太近 · 张掌抓住地球，往后一点更稳',
       };
-    } else if (filtAbsScale < cfg.anchorAllowMin) {
-      this.hintText = '略靠近更稳';
+    } else if (tooFar) {
+      this.hintText = '靠近一点';
       this.anchorGuideInfo = {
-        ready: true,
-        distCm,
-        scale: filtAbsScale,
-        label: `约 ${distCm}cm · 可靠近至 40cm`,
+        ready: true, distCm, scale: filtAbsScale,
+        label: '太远 · 张掌抓住地球，靠近一点更稳',
       };
     } else {
       const ideal = filtAbsScale >= cfg.anchorReadyMin && filtAbsScale <= cfg.anchorReadyMax;
@@ -560,28 +537,33 @@ export class GestureProcessor {
       };
     }
 
-    // 允许锚定范围：0.058 .. 0.25（>0.20 给引导提示但 <=0.25 仍允许抓握以防卡手；>=0.29 禁止新锚定）
-    const canNewAnchor =
-      filtAbsScale <= cfg.zoneNormalMax &&
-      snap.palmTrustedCount >= CONFIG.fingers.minPalmTrustedForAnchor;
+    // V1 抓取：张掌连续 enterOpenFrames 帧就抓（半握只扣一格不重置，防临界抖动卡死）
+    if (
+      pose.isOpen &&
+      this.openStreak >= (cfg.enterOpenFrames ?? 2) &&
+      this.controller.activeSource !== 'pointer'
+    ) {
+      const ok = this._anchorAtCurrentViewV11(filtPalm, filtAbsScale, snap.scaleDistances, nowMs, tSec);
+      if (ok) {
+        this.state = 'GRABBED';
+        if (!tooClose) this.hintText = '';
+        return;
+      }
+    }
+    this.state = pose.isFist && this.fistStreak >= 2 ? 'FIST' : 'IDLE_HAND';
+  }
 
-    if (snap.namedPose === 'OPEN_PALM' && canNewAnchor && this.controller.activeSource !== 'pointer') {
-      if (this._confirmPose('OPEN_PALM', cfg.enterOpenMs, nowMs)) {
-        const ok = this._anchorAtCurrentViewV11(filtPalm, filtAbsScale, snap.scaleDistances, nowMs, tSec);
-        if (ok) {
-          this.state = 'GRABBED';
-          this.hintText = '';
-        }
-      } else {
-        this.state = 'IDLE_HAND';
-      }
-    } else if (snap.namedPose === 'FIST') {
-      if (this._confirmPose('FIST_IDLE', cfg.exitFistMs, nowMs)) {
-        this.state = 'FIST';
-      }
+  _updatePoseStreaks(pose) {
+    if (pose.isOpen) {
+      this.openStreak++;
+      this.fistStreak = 0;
+      this.notOpenStreak = 0;
+    } else if (pose.isFist) {
+      this.fistStreak++;
+      this.notOpenStreak++;
+      this.openStreak = 0;
     } else {
-      this._resetPoseTimerIfNot('NONE');
-      this.state = 'IDLE_HAND';
+      // 半握：保持当前状态且计数不衰减（V1 滞回；张掌/半握临界交替也能累积抓取）
     }
   }
 
@@ -648,25 +630,31 @@ export class GestureProcessor {
     return true;
   }
 
-  _driveGrabbedV11({ nowMs, dtSec, tSec, snap, filtPalm, inNearProtect }) {
+  _driveGrabbedV11({ nowMs, dtSec, tSec, snap, filtPalm, filtAbsScale, inNearProtect }) {
     if (!this.anchor) return;
     const cfg = CONFIG.gesture;
 
     const zoneX = mapActiveZone(filtPalm.x);
     const zoneY = mapActiveZone(filtPalm.y);
 
-    // 1. 计算五距离中位数尺度比并取 ln(scaleRatio) 走 One Euro 滤波
-    const freezeZoom = inNearProtect || !snap.allScalePairsValid;
+    // 1. 尺度比取 ln 走 One Euro 滤波。五距离齐全时用中位数比（稳），
+    // 掌点贴边导致距离对缺失时退回绝对尺度比，绝不冻结推拉。
+    const freezeZoom = false;
     const prevRawLS = this.prevRawLogS ?? 0;
     const prevFiltLS = this.prevFiltLogS ?? 0;
     let rawLogRatio = prevRawLS;
     if (!freezeZoom) {
-      const ratio = computeMedianScaleRatio(snap.scaleDistances, this.anchor.scaleDistances) ?? 1;
-      // 有效 scale 封顶 min(anchor * 1.45, 0.30)
-      const maxEffScale = Math.min(
-        this.anchor.scale * cfg.effectiveScaleRatioCap,
-        cfg.effectiveScaleAbsCap
-      );
+      const medianRatio =
+        snap.allScalePairsValid && this.anchor.scaleDistances?.every((d) => d !== null)
+          ? computeMedianScaleRatio(snap.scaleDistances, this.anchor.scaleDistances)
+          : null;
+      const ratio = medianRatio ?? filtAbsScale / Math.max(0.03, this.anchor.scale);
+      // 有效 scale 封顶 min(anchor * 1.45, 0.30)；锚定 scale 本身已 >0.30（真机偏移）
+      // 时只按相对倍数封顶，避免一抓就被判「已推到最近」冻住推拉。
+      const maxEffScale =
+        this.anchor.scale >= cfg.effectiveScaleAbsCap
+          ? this.anchor.scale * cfg.effectiveScaleRatioCap
+          : Math.min(this.anchor.scale * cfg.effectiveScaleRatioCap, cfg.effectiveScaleAbsCap);
       const maxRatio = Math.max(1.0, maxEffScale / Math.max(0.03, this.anchor.scale));
       if (ratio >= maxRatio) {
         this.scaleCapHit = true;
@@ -813,8 +801,8 @@ export class GestureProcessor {
       ? Math.min(1.0, Math.max(0.0, (nowMs - this.anchor.startMs) / cfg.rampInMs))
       : 1.0;
 
-    // 掌点可信时保旋转
-    if (snap.palmTrustedCount >= 4) {
+    // 旋转不看掌点可信度（V1.5：掌点贴边也不能让地球没反应）
+    {
       const zoomSensitivity = 1 / Math.pow(Math.max(1.0, Math.exp(this.accumLogZoom)), 0.78);
       const dLon = -effDx * cfg.yawSpanDegAt1x * zoomSensitivity * ramp * this.rotGain;
       const dLat = effDy * cfg.pitchSpanDegAt1x * zoomSensitivity * ramp * this.rotGain;
@@ -923,6 +911,9 @@ export class GestureProcessor {
     // 非抓握态超时回到 NO_HAND
     if (this.state !== 'NO_HAND' && nowMs - this.lastSeenMs >= cfg.normalHoldWindowMs) {
       this.state = 'NO_HAND';
+      this.openStreak = 0;
+      this.fistStreak = 0;
+      this.notOpenStreak = 0;
       this.hintText = '';
     }
     this._updateBannerHysteresis(nowMs, 0, false);
@@ -951,11 +942,14 @@ export class GestureProcessor {
       this.freezeHold = null;
       this.anchor = null;
       this.state = 'NO_HAND';
+      this.openStreak = 0;
+      this.fistStreak = 0;
+      this.notOpenStreak = 0;
       this.hintText = '';
     }
   }
 
-  _stepFreezeRecovery(nowMs, snap, tSec) {
+  _stepFreezeRecovery(nowMs, snap, tSec, pose = this.poseClass) {
     const cfg = CONFIG.gesture;
     if (!this.freezeHold) return;
 
@@ -969,10 +963,7 @@ export class GestureProcessor {
     }
 
     const validForRecover =
-      snap.palmAllTrusted &&
-      (snap.namedPose === 'OPEN_PALM' ||
-        snap.namedPose === 'PARTIAL_OPEN_KEEPALIVE' ||
-        snap.namedPose === 'HALF_GRIP');
+      pose?.isOpen || (pose?.ext ?? 0) >= 2 || snap.longExtendedCount >= 2;
 
     if (!validForRecover) {
       this.freezeHold.recoverFrames = 0;
@@ -1024,14 +1015,14 @@ export class GestureProcessor {
     }
   }
 
-  _recordScaleEvidence(nowMs, rawScale, tipNearEdgeCount, namedPose) {
+  _recordScaleEvidence(nowMs, rawScale, tipNearEdgeCount, isFist) {
     const cfg = CONFIG.gesture;
     const cutoff = nowMs - 400;
     while (this.scaleHistory.length > 0 && this.scaleHistory[0].ms < cutoff) {
       this.scaleHistory.shift();
     }
     // 握拳态不记录近距推进证据，确保主动握拳 0 误报
-    if (namedPose === 'FIST') return;
+    if (isFist) return;
 
     this.scaleHistory.push({
       ms: nowMs,

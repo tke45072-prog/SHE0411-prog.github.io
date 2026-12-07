@@ -4,7 +4,7 @@
  */
 export const CONFIG = {
   appTitle: '此时此刻',
-  presetName: 'v1.2',
+  presetName: 'v1.5',
 
   // 场景与镜头（保持 V1 画面参数不变）
   camera: {
@@ -101,7 +101,7 @@ export const CONFIG = {
     pinchEnter: 0.28,                // P = |4-8|/掌宽 < 0.28 进 pinch
     pinchExit: 0.42,                 // P > 0.42 出 pinch
     edgeMargin: 0.02,                // < 0.02 或 > 0.98 判贴边
-    minPalmTrustedForAnchor: 4,      // V1.2: 掌部 5 点中 >= 4 点可信即可新抓锚定（手腕贴底边不锁死整手）
+    minPalmTrustedForAnchor: 4,      // V1.5 起仅作显示/估算参考，不再拦截抓取
     boneRatioMin: 0.60,              // 图像空间骨长比下限
     boneRatioMax: 1.55,              // 图像空间骨长比上限
     impossibleJointCos: 0.68,        // 关节反折不可能角阈值
@@ -125,7 +125,9 @@ export const CONFIG = {
   // 第二批 & 第三批 & V1.2：隔空手势核心参数
   gesture: {
     useV1LegacyMode: false,          // ?preset=v1 回滚旧数根数+硬松手逻辑
-    // 时间制姿态确认（均需 >= 2 独立有效帧）
+    // V1.5 抓取退回 V1 数指判断：张掌连续 2 帧即抓，不再用时间制确认卡抓取
+    enterOpenFrames: 2,
+    // 旧时间制确认参数（保留兼容，不再拦截抓取/松手）
     enterOpenMs: 65,
     exitFistMs: 50,
     exitHoldMs: 120,
@@ -347,7 +349,7 @@ export const CONFIG = {
  */
 export function applyUrlFlagsToConfig(params) {
   // 先恢复 V1.2 标准默认值，避免多次调用或 A/B 切换残留状态
-  CONFIG.presetName = 'v1.2';
+  CONFIG.presetName = 'v1.5';
   CONFIG.gesture.useV1LegacyMode = false;
   CONFIG.filters.useLegacyDerivativeBug = false;
   CONFIG.filters.palmMinCutoff = 1.3;
