@@ -4,7 +4,7 @@
  */
 export const CONFIG = {
   appTitle: '此时此刻',
-  presetName: 'v1.5',
+  presetName: 'v1.6',
 
   // 场景与镜头（保持 V1 画面参数不变）
   camera: {
@@ -172,9 +172,9 @@ export const CONFIG = {
     outlierScaleJump: 0.25,
     shortLostJumpMax: 0.08,          // 短失手复归掌心跳变门槛 < 0.08 画幅
     nearHoldWindowMs: 600,           // 有近距证据保留接管资格 600ms
-    normalHoldWindowMs: 180,         // 普通横向拿开（无近距证据）180ms 释放
+    normalHoldWindowMs: 600,         // V1.6: 180->600，真机慢帧下 180ms 窗内凑不齐恢复帧会永久卡死
     lostHandTimeoutMs: 220,          // V1 兼容保留
-    recoverNeedFrames: 3,            // 600ms 内连续 3 有效帧
+    recoverNeedFrames: 2,            // V1.6: 3->2，慢帧真机恢复更易达成
     recoverMaxDistShortSide: 0.12,   // 离最后可信位置 <= 短边 12%
     recoverScaleRatioMin: 0.65,
     recoverScaleRatioMax: 1.35,
@@ -349,7 +349,7 @@ export const CONFIG = {
  */
 export function applyUrlFlagsToConfig(params) {
   // 先恢复 V1.2 标准默认值，避免多次调用或 A/B 切换残留状态
-  CONFIG.presetName = 'v1.5';
+  CONFIG.presetName = 'v1.6';
   CONFIG.gesture.useV1LegacyMode = false;
   CONFIG.filters.useLegacyDerivativeBug = false;
   CONFIG.filters.palmMinCutoff = 1.3;

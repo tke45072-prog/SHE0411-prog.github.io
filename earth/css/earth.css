@@ -272,67 +272,6 @@ body {
   color: #ffffff;
 }
 
-/* 28px 手部掌心圆环光标 */
-#hand-cursor {
-  position: fixed;
-  top: 0;
-  left: 0;
-  z-index: 16;
-  pointer-events: none;
-  opacity: 0;
-  will-change: transform, opacity;
-  transition: opacity 0.2s ease;
-}
-
-.hand-cursor__ring {
-  width: 28px;
-  height: 28px;
-  margin-left: -14px;
-  margin-top: -14px;
-  border-radius: 50%;
-  border: 1.5px solid rgba(240, 244, 250, 0.75);
-  background-color: rgba(255, 255, 255, 0.04);
-  transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1),
-              background-color 0.18s ease,
-              border-color 0.18s ease;
-}
-
-.hand-cursor__ring[data-state="grabbed"] {
-  transform: scale(0.82);
-  border-width: 2px;
-  border-color: rgba(250, 208, 132, 0.96);
-  background-color: rgba(250, 208, 132, 0.22);
-}
-
-.hand-cursor__ring[data-state="frozen_hold"] {
-  transform: scale(0.88);
-  border-width: 1.5px;
-  border-style: dashed;
-  border-color: rgba(250, 208, 132, 0.78);
-  background-color: rgba(250, 208, 132, 0.08);
-}
-
-.hand-cursor__ring[data-state="fist"] {
-  transform: scale(0.34);
-  border-color: rgba(240, 244, 250, 0.95);
-  background-color: rgba(240, 244, 250, 0.92);
-}
-
-.hand-cursor__hint {
-  position: absolute;
-  left: 20px;
-  top: -10px;
-  padding: 3px 8px;
-  border-radius: 10px;
-  background-color: rgba(14, 17, 23, 0.90);
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  color: #f5d08a;
-  font-size: 11px;
-  white-space: nowrap;
-  opacity: 0;
-  transition: opacity 0.18s ease;
-}
-
 /* 画面上中部近距大字强提示 (20–24px 高对比) + 边缘柔和光晕（无 backdrop-filter） */
 #near-prompt-banner {
   position: fixed;

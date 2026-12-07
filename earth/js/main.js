@@ -19,7 +19,7 @@ import { attachPointerAndKeyboardInput } from './input/touch.js';
 import { GestureProcessor } from './input/gesture.js';
 import { HandTrackerManager } from './hand/landmarker.js';
 import { HudView } from './ui/hud.js';
-import { HandCursorView } from './ui/cursor.js';
+import { NearPromptBannerView } from './ui/cursor.js';
 import { HandSkeletonView } from './ui/skeleton.js';
 import { OnboardingCard } from './ui/onboarding.js';
 import { DebugPanel } from './ui/debug.js';
@@ -216,8 +216,7 @@ async function boot() {
 
   // 4. 初始化 UI 与输入绑定
   const hud = new HudView(document.getElementById('hud-panel'));
-  const cursorView = new HandCursorView(
-    document.getElementById('hand-cursor'),
+  const bannerView = new NearPromptBannerView(
     document.getElementById('near-prompt-banner')
   );
   const skeletonView = new HandSkeletonView(document.getElementById('hand-skeleton'));
@@ -293,7 +292,12 @@ async function boot() {
           if (lm && lm.length >= 21) {
             onboarding.notifyHandDetected();
           }
-          gesture.onDetectionResult(packet, tsMs);
+          try {
+            gesture.onDetectionResult(packet, tsMs);
+          } catch (err) {
+            // 防御：单帧手势处理异常绝不能静默冻住整条链路，下一帧继续
+            console.warn('[Gesture] 单帧处理异常（已跳过该帧）:', err);
+          }
         },
         onStatusChange: (st) => {
           if (st.threadMode && st.threadMode !== lastThreadMode) {
@@ -510,8 +514,8 @@ async function boot() {
       astroState,
       controlLabel: gesture.getStatusLabelZh(),
     });
-    cursorView.update(gesture, vw, vh);
-    skeletonView.update(gesture, nowMs);
+    try { bannerView.update(gesture); } catch (err) { console.warn('[UI] 横幅更新异常:', err); }
+    try { skeletonView.update(gesture, nowMs); } catch (err) { console.warn('[UI] 骨架更新异常:', err); }
 
     if (introElapsed > 2200) {
       stepPerfGovernor(nowMs, dtSec, Math.min(80, rawDtMs));

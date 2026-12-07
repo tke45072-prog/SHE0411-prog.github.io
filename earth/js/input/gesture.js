@@ -402,6 +402,17 @@ export class GestureProcessor {
         this._recordLandmarkFrame(pkt);
         return;
       }
+      // V1.6：冻结期掌心位置跟随手更新（旧版不更新，掌心光标冻住不动，
+      // 且恢复位置核对拿旧位置比移动中的手，永远过不了、恢复不了）。
+      this.palmPos = { x: snap.palmMirrorX, y: snap.palmMirrorY };
+      this.palmScale = rawScale;
+      this.lastTrustedPalm = {
+        x: snap.palmMirrorX,
+        y: snap.palmMirrorY,
+        scale: rawScale,
+        scaleDistances: snap.scaleDistances,
+        ms: nowMs,
+      };
       this._stepFreezeRecovery(nowMs, snap, tSec, pose);
       this._updateBannerHysteresis(nowMs, rawScale, false);
       this._recordLandmarkFrame(pkt);
@@ -889,7 +900,7 @@ export class GestureProcessor {
     });
   }
 
-  _handleMissingOrInvalidFrame(nowMs, isEmptyFrame) {
+  _handleMissingOrInvalidFrame(nowMs, isEmptyFrame, forceFreeze = false) {
     const cfg = CONFIG.gesture;
     if (isEmptyFrame) {
       if (this.emptyFrameSinceMs === null) {
@@ -904,6 +915,10 @@ export class GestureProcessor {
     }
 
     if (this.state === 'GRABBED' || this.state === 'FROZEN_HOLD') {
+      // 空帧在流 = 检测在跑且手确实不在，立即冻结防跳（V1 行为）；
+      // 真机卡死元凶是 tickTimeoutCheck 的 95ms 无帧冻结（慢帧间隔被误判丢手），
+      // 那条已放宽到 400ms。forceFreeze 为 tick 路径标记，保留参数兼容。
+      void forceFreeze;
       this._enterOrStepFreezeHold(nowMs);
       return;
     }
@@ -1137,11 +1152,14 @@ export class GestureProcessor {
       return;
     }
 
-    if (this.state === 'GRABBED' && nowMs - this.lastSeenMs >= 95) {
-      this._handleMissingOrInvalidFrame(nowMs, true);
+    // V1.6：真机推理帧间隔可达 100ms+，旧版 95ms 无帧即冻结会让抓取在
+    // 两帧之间被打回冻结、恢复又要求 180ms 内 3 帧，永久卡死（骨架动、地球不动）。
+    // 无帧冻结门槛放宽到 400ms（V1 丢手超时 220ms 量级，且只在真没帧时触发）。
+    if (this.state === 'GRABBED' && nowMs - this.lastSeenMs >= 400) {
+      this._handleMissingOrInvalidFrame(nowMs, true, true);
     } else if (this.state === 'FROZEN_HOLD') {
       this._enterOrStepFreezeHold(nowMs);
-      this._handleMissingOrInvalidFrame(nowMs, true);
+      this._handleMissingOrInvalidFrame(nowMs, true, true);
     } else if (this.banner.active) {
       this._updateBannerHysteresis(nowMs, this.palmScale, false);
     }

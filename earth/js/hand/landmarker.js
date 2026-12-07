@@ -1,9 +1,9 @@
 /**
- * 手部摄像头采集、requestVideoFrameCallback 最新帧调度与双向升降档推理引擎 (js/hand/landmarker.js)
+ * 手部摄像头采集、rAF 帧驱动（V1 方式）与升降档推理引擎 (js/hand/landmarker.js)
  * V1.1 落实 BRIEF 第 1.1 & 3.1 节全部要求：
- * - 摄像头请求 640×480 @ ideal 30 / max 30（4:3 保垂直 FOV），读回 getSettings() 与真实 mediaTime
- * - 送模长边默认 480，支持双向阶梯 480@30 ↔ 384@30 ↔ 384@24 ↔ 384@20 ↔ 384@15（3s 窗、2 窗降、15s 稳升、30s 冷却）
- * - requestVideoFrameCallback 最新帧优先派发（rAF 兜底），最多 1 帧在途，30Hz 档无硬门控
+ * - 摄像头请求：手机 480×360（V1 真机档）、桌面 640×480，读回 getSettings() 与真实 mediaTime
+ * - 送模阶梯 480@30 ↔ 384@30 ↔ 384@24 ↔ 384@20 ↔ 384@15；手机起步 384@20 且不自动升档
+ * - V1.6 帧驱动退回 V1：rAF + video.currentTime 去重 + 目标帧率节流，忙时丢帧
  * - 统一回传 landmarks、worldLandmarks、handedness(label+score)、送模尺寸、真实 mediaTimeSec
  * - 支持 ?hand=main (默认) | worker | auto（空闲探针达标才切 Worker，带看门狗自动切回）
  */
@@ -84,7 +84,11 @@ export class HandTrackerManager {
 
     // 双向升降档阶梯状态
     this.ladder = CONFIG.hand.ladder;
-    this.ladderIdx = CONFIG.gesture.useV1LegacyMode && isMobile ? 3 : 0;
+    // V1.6：手机端退回 V1 真机验证过的档位 384@20（ladder[3]），桌面 480@30。
+    // 精确度版手机 640x480 采集 + 480 送模 + 30Hz 无节流，主线程推理帧间隔
+    // 在 iPhone 上被拉长，叠加 95ms 冻结门后抓取永久卡死（骨架在动、地球不动）。
+    this.ladderIdx = isMobile ? 3 : 0;
+    this.allowUpgrade = !isMobile; // 手机端不自动升档，避免升回去再卡死
     this.currentTargetHz = this.ladder[this.ladderIdx].targetHz;
     this.maxLongSide = this.ladder[this.ladderIdx].longSide;
 
@@ -308,10 +312,10 @@ export class HandTrackerManager {
     this.cameraStatus = 'requesting';
     this._notify();
 
-    const req =
-      CONFIG.gesture.useV1LegacyMode && this.isMobile
-        ? { width: 480, height: 360, idealFps: 30, maxFps: 30 }
-        : CONFIG.hand.videoRequest;
+    // V1.6：手机端摄像头退回 V1 的 480x360（真机验证可用），桌面保持 640x480
+    const req = this.isMobile
+      ? { width: 480, height: 360, idealFps: 30, maxFps: 30 }
+      : CONFIG.hand.videoRequest;
 
     let stream;
     try {
@@ -453,16 +457,11 @@ export class HandTrackerManager {
   }
 
   _startFramePump() {
-    this.useRvfc = typeof this.video?.requestVideoFrameCallback === 'function';
-    if (this.useRvfc) {
-      const onVideoFrame = (nowMs, metadata) => {
-        if (!this.running || !this.video) return;
-        this.rvfcId = this.video.requestVideoFrameCallback(onVideoFrame);
-        this._onFrameCandidate(nowMs, metadata?.mediaTime ?? this.video.currentTime);
-      };
-      this.rvfcId = this.video.requestVideoFrameCallback(onVideoFrame);
-    }
-    // 同时保留轻量 rAF 看门狗（既为不支持 rVFC 的环境兜底，也监控 Worker 卡死自动切回主线程）
+    // V1.6：帧驱动退回 V1 真机验证方式——rAF 循环 + video.currentTime 去重。
+    // 精确度版改用 requestVideoFrameCallback 后 iPhone 上帧派发不可靠
+    // （骨架偶有更新但掌心/抓取长期不动），且 rAF 看门狗在 useRvfc 时不派帧，
+    // rVFC 一旦停摆整条链路静默冻死、无任何兜底。
+    this.useRvfc = false;
     const tickRaf = () => {
       if (!this.running) return;
       this.rafId = requestAnimationFrame(tickRaf);
@@ -475,13 +474,16 @@ export class HandTrackerManager {
         this._fallbackWorkerToMain();
       }
 
-      if (!this.useRvfc && this.video && this.video.readyState >= 2) {
-        const vTime = this.video.currentTime;
-        if (vTime !== this.lastVideoTime) {
-          this.lastVideoTime = vTime;
-          this._onFrameCandidate(now, vTime);
-        }
-      }
+      if (this.busy || !this.video || this.video.readyState < 2) return;
+
+      // 按目标帧率节流（V1 同款 0.92 系数），忙时丢帧不堆积
+      const minIntervalMs = 1000 / this.currentTargetHz;
+      if (now - this.lastDetectDispatchMs < minIntervalMs * 0.92) return;
+
+      const vTime = this.video.currentTime;
+      if (vTime === this.lastVideoTime) return; // 只处理新视频帧
+      this.lastVideoTime = vTime;
+      this._onFrameCandidate(now, vTime);
     };
     this.rafId = requestAnimationFrame(tickRaf);
   }
@@ -531,15 +533,6 @@ export class HandTrackerManager {
   _onFrameCandidate(nowMs, mediaTimeSec) {
     if (!this.running || this.busy || !this.video || this.video.readyState < 2) return;
 
-    // 30Hz 档最新帧直发无硬门控；仅当降档至 24/20/15Hz 时按目标间隔节流
-    if (this.currentTargetHz < 29) {
-      const minIntervalMs = (1000 / this.currentTargetHz) * 0.90;
-      if (nowMs - this.lastDetectDispatchMs < minIntervalMs) return;
-    }
-
-    if (mediaTimeSec !== undefined && mediaTimeSec === this.lastMediaTimeSec && this.useRvfc) {
-      return;
-    }
     this.lastMediaTimeSec = mediaTimeSec;
     this.lastDetectDispatchMs = nowMs;
 
@@ -684,7 +677,7 @@ export class HandTrackerManager {
       } else {
         this._badWindowStreak = 0;
         this._justUpgraded = false;
-        if (this.ladderIdx > 0 && now >= this._upgradeCooldownUntilMs) {
+        if (this.allowUpgrade && this.ladderIdx > 0 && now >= this._upgradeCooldownUntilMs) {
           this._goodHoldMs += govElapsed;
           if (this._goodHoldMs >= govCfg.upgradeHoldMs) {
             this._goodHoldMs = 0;
