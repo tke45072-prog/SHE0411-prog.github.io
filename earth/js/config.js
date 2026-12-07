@@ -88,7 +88,7 @@ export const CONFIG = {
     skeletonPointTauMs: 36,          // 骨架显示逐点轻平滑 EMA
   },
 
-  // 第一批 & V1.2：五指身份识别、单指状态机与真机右手快速锁定参数
+  // 第一批 & V1.2：五指身份识别、单指状态机与手别显示参数
   fingers: {
     metricTauMs: 48,                 // E/A/P 状态量轻平滑 EMA (40~60ms)
     extendEnter: 0.84,               // V1.2: 0.89 -> 0.84（兼容自然放松微弯张掌与前摄透视缩短）
@@ -108,7 +108,7 @@ export const CONFIG = {
     tipJumpPalmRatio: 0.35,          // 单指指尖跳变阈值（掌宽比）
     freezeHoldMs: 150,               // 单指失信冻结虚线保持 <= 150ms
     recoverFrames: 2,                // 恢复需连续 2 张可信帧
-    handednessMinScore: 0.505,       // 二分类略高于 0.50 的弱倾向需多帧佐证
+    handednessMinScore: 0.505,       // 仅用于手别显示的投票
     handednessWindow: 5,
     handednessLockCount: 3,
     handednessResetLostMs: 600,      // 整手丢失 >= 600ms 重投票
@@ -216,7 +216,7 @@ export const CONFIG = {
   // MediaPipe Hand Landmarker 识别与调度参数
   hand: {
     // 模型吃未镜像全帧，MediaPipe 手模型按镜像自拍语义输出标签，
-    // 因此 flipHandednessLabel=true 将未镜像帧标签校正为用户真实左右手（支持 ?fliphand=0|1 现场校准）
+    // 因此 flipHandednessLabel=true 仅校正未镜像帧的显示标签（支持 ?fliphand=0|1）
     flipHandednessLabel: true,
     minHandDetectionConfidence: 0.55, // 改前 0.60
     minHandPresenceConfidence: 0.50,  // 改前 0.60

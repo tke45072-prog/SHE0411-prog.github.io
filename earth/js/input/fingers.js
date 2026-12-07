@@ -1,5 +1,5 @@
 /**
- * 五指固定身份识别、单指可信度门控、独立滞回状态机与左右手锁定 (js/input/fingers.js)
+ * 五指固定身份识别、单指可信度门控、独立滞回状态机及手别显示 (js/input/fingers.js)
  * 落实 BRIEF-V1.1-FINAL 第 1.2 节全部要求：
  * - 五指固定身份：拇(1-4) / 食(5-8) / 中(9-12) / 无(13-16) / 小(17-20)
  * - 长指伸直比 E = |MCP->TIP| / 三段骨长和（优先 worldLandmarks，图像坐标按宽高比校正 (x*W, y*H, z*W)）
@@ -7,7 +7,7 @@
  * - 拇指不进抓/放投票，单独算外展度 A=|4-17|/掌宽、捏合距 P=|4-8|/掌宽；pinch 进 P<0.28 / 出 P>0.42
  * - 单指可信度门控：贴边(<0.02/>0.98)、出界、骨长比偏离基线(<0.60/>1.55)、不可能关节角、指尖跳变 >0.35 掌宽 -> 单指冻结(<=150ms 虚线)，不掉整手
  * - 具名姿态：张掌(>=3 长指可信伸直且 0 可信弯曲)、握拳(>=3 长指可信真弯曲，废除伸直<=1松手)、半握保持
- * - 左右手：score>=0.505 且 5 帧中 3 帧同标签锁定，丢手 >=600ms 重投票
+ * - 手别显示：score>=0.505 且 5 帧中 3 帧同标签锁定，丢手 >=600ms 重投票
  */
 import { CONFIG } from '../config.js';
 
@@ -27,6 +27,8 @@ export const SCALE_PAIRS = [
   [0, 5],
   [0, 17],
 ];
+
+const PALM_OFFSETS_RESET_LOST_MS = 600;
 
 function dist3(a, b) {
   return Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z);
@@ -133,7 +135,6 @@ export class FingerStateTracker {
 
     this.handednessHistory = [];
     this.lockedHandedness = null;
-    this.frameHandedness = null;
     this.rawHandednessScore = 0;
     this.fullPalmOffsets = null;
     this.lastAnyHandMs = -Infinity;
@@ -143,13 +144,12 @@ export class FingerStateTracker {
 
   notifyNoHand(timestampMs) {
     const lostDur = timestampMs - this.lastAnyHandMs;
-    this.frameHandedness = null;
     this.rawHandednessScore = 0;
     if (lostDur >= CONFIG.fingers.handednessResetLostMs) {
       this.handednessHistory.length = 0;
       this.lockedHandedness = null;
-      this.fullPalmOffsets = null;
     }
+    if (lostDur >= PALM_OFFSETS_RESET_LOST_MS) this.fullPalmOffsets = null;
     const resetBoneBaseline = lostDur >= 240;
     for (const def of FINGER_DEFS) {
       const f = this.fingers[def.key];
@@ -174,23 +174,20 @@ export class FingerStateTracker {
     const cfg = CONFIG.fingers;
     if (timestampMs - this.lastAnyHandMs >= cfg.handednessResetLostMs) {
       this.handednessHistory.length = 0;
-      this.fullPalmOffsets = null;
     }
-    this.lastAnyHandMs = timestampMs;
-
     const label = handednessInfo?.label;
     const rawLabel = typeof label === 'string' ? label.trim().toLowerCase() : '';
     const score = handednessInfo?.score;
     this.rawHandednessScore = Number.isFinite(score) ? score : 0;
-    this.frameHandedness = null;
+    let frameLabel = null;
     if ((rawLabel === 'left' || rawLabel === 'right') &&
         this.rawHandednessScore >= cfg.handednessMinScore && this.rawHandednessScore <= 1) {
       // 标签在未镜像的推理链路只校正一次，与骨架绘制的镜像坐标相互独立。
       const isRight = (rawLabel === 'right') !== CONFIG.hand.flipHandednessLabel;
-      this.frameHandedness = isRight ? '右手' : '左手';
+      frameLabel = isRight ? '右手' : '左手';
     }
 
-    this.handednessHistory.push(this.frameHandedness);
+    this.handednessHistory.push(frameLabel);
     if (this.handednessHistory.length > cfg.handednessWindow) {
       this.handednessHistory.shift();
     }
@@ -223,6 +220,8 @@ export class FingerStateTracker {
     this.lastUpdateMs = timestampMs;
 
     this._updateHandedness(handedness, timestampMs);
+    if (timestampMs - this.lastAnyHandMs >= PALM_OFFSETS_RESET_LOST_MS) this.fullPalmOffsets = null;
+    this.lastAnyHandMs = timestampMs;
 
     const { pts: metricImgPts } = toAspectMetricPoints(landmarks, inputWidth, inputHeight);
     const hasWorld = Array.isArray(worldLandmarks) && worldLandmarks.length >= 21;
@@ -252,8 +251,7 @@ export class FingerStateTracker {
     const palmLenImg = Math.max(0.025, wristToMiddle ?? palmDistance(0, 13) ?? palmWidthImg);
     const legacyCompatibleScale = Math.sqrt(palmWidthImg * palmLenImg);
 
-    // 局部出画时沿用完整右掌的点位偏移，避免少算一个点使掌心突然偏移。
-    if (this.frameHandedness === '左手') this.fullPalmOffsets = null;
+    // 局部出画时沿用最近一帧完整掌部的点位偏移，避免少算一个点使掌心突然偏移。
     let cx = 0;
     let cy = 0;
     for (const idx of palmTrusted) {
@@ -263,7 +261,7 @@ export class FingerStateTracker {
     }
     cx /= Math.max(1, palmTrustedCount);
     cy /= Math.max(1, palmTrustedCount);
-    if (palmAllTrusted && this.frameHandedness === '右手') {
+    if (palmAllTrusted) {
       this.fullPalmOffsets = Object.fromEntries(PALM_INDICES.map((idx) => [
         idx, { x: landmarks[idx].x - cx, y: landmarks[idx].y - cy },
       ]));
@@ -491,7 +489,6 @@ export class FingerStateTracker {
       pinchRatio: this.pinchRatio,
       handednessLabel: this.lockedHandedness,
       handednessScore: this.rawHandednessScore,
-      frameHandedness: this.frameHandedness,
       fingers: this.fingers,
     };
   }
@@ -571,7 +568,6 @@ export class FingerStateTracker {
       timestampMs,
       handednessLabel: this.lockedHandedness,
       handednessScore: this.rawHandednessScore,
-      frameHandedness: this.frameHandedness,
       isPinching: this.isPinching,
       thumbAbduction: this.thumbAbduction,
       pinchRatio: this.pinchRatio,

@@ -180,7 +180,6 @@ export class GestureProcessor {
 
     // UI 提示与大字强提示横幅状态
     this.hintText = '';
-    this.handednessHint = '';
     this.anchorGuideInfo = { ready: false, distCm: 0, scale: 0, label: '' };
     this.banner = {
       active: false,
@@ -312,7 +311,6 @@ export class GestureProcessor {
         landmarks: null,
         timestampMs: nowMs,
       });
-      this.handednessHint = '';
       if (CONFIG.gesture.useV1LegacyMode) {
         this._onLegacyV1Result(null, nowMs);
       } else {
@@ -336,16 +334,6 @@ export class GestureProcessor {
     });
     this.fingerSnapshot = snap;
     this.extendedCount = snap.longExtendedCount;
-
-    // 每个进入抓、恢复或驱动的帧都必须与已确认的右手一致。
-    if (snap.handednessLabel !== '右手' || snap.frameHandedness !== '右手') {
-      if (CONFIG.gesture.useV1LegacyMode) this.lastSeenMs = nowMs;
-      this._handleUnconfirmedRightHand(nowMs, snap);
-      this._recordLandmarkFrame(pkt);
-      return;
-    }
-    if (this.handednessHint) this.hintText = '';
-    this.handednessHint = '';
 
     if (CONFIG.gesture.useV1LegacyMode) {
       this._onLegacyV1Result(pkt.landmarks, nowMs);
@@ -519,38 +507,6 @@ export class GestureProcessor {
     this._recordLandmarkFrame(pkt);
   }
 
-  _handleUnconfirmedRightHand(nowMs, snap) {
-    const confirmedLeft = snap.handednessLabel === '左手' && snap.frameHandedness === '左手';
-    const holding = this.state === 'GRABBED' || this.state === 'FROZEN_HOLD';
-    if (holding && !confirmedLeft && !CONFIG.gesture.useV1LegacyMode) {
-      this._enterOrStepFreezeHold(nowMs);
-      if (this.freezeHold) this.freezeHold.recoverFrames = 0;
-    } else {
-      if (holding) this.controller.endGestureHold({ withInertia: false });
-      this.freezeHold = null;
-      this.anchor = null;
-      this.state = 'IDLE_HAND';
-      this.rangeZone = 'NONE';
-      this.rawPrev = null;
-      this.lastTrustedPalm = null;
-      this.palmFilter2D.reset();
-      this.absScaleFilter.reset();
-      this.scaleHistory.length = 0;
-      this.nearEvidenceUntilMs = -Infinity;
-      this.openStreak = 0;
-    }
-
-    this._resetPoseTimerIfNot('NONE');
-    this.banner.active = false;
-    this.palmScale = 0;
-    if (snap.palmTrustedCount >= CONFIG.fingers.minPalmTrustedForAnchor) {
-      this.palmPos = { x: snap.palmMirrorX, y: snap.palmMirrorY };
-    }
-    this.handednessHint = confirmedLeft ? '请用右手' : '把右手掌心对准摄像头';
-    this.hintText = this.handednessHint;
-    this.anchorGuideInfo = { ready: false, distCm: 0, scale: 0, label: this.handednessHint };
-  }
-
   _handleUngrabbedState(nowMs, snap, filtPalm, filtAbsScale, tSec) {
     const cfg = CONFIG.gesture;
     const distCm = Math.round(cfg.distEstK / Math.max(0.04, filtAbsScale));
@@ -600,7 +556,7 @@ export class GestureProcessor {
         ideal,
         distCm,
         scale: filtAbsScale,
-        label: ideal ? `距离合适 (~${distCm}cm) · 张掌抓取` : `约 ${distCm}cm · 张掌抓取`,
+        label: ideal ? `距离合适 (~${distCm}cm) · 张掌抓住地球` : `约 ${distCm}cm · 张掌抓住地球`,
       };
     }
 
@@ -1308,7 +1264,6 @@ export class GestureProcessor {
 
   getStatusLabelZh() {
     if (!this.enabled) return '触控 / 鼠标';
-    if (this.handednessHint) return this.handednessHint;
     switch (this.state) {
       case 'GRABBED':
         if (this.rangeZone === 'NEAR_PROTECT') return '近距保护 · 往后一点';
@@ -1323,8 +1278,8 @@ export class GestureProcessor {
       case 'TOO_CLOSE':
         return '手太近 · 请往后一点';
       case 'IDLE_HAND':
-        if (this.fingerSnapshot?.isPinching) return '已识别捏合 · 张掌抓取';
-        return this.anchorGuideInfo?.label || '已识别手 · 张掌抓取';
+        if (this.fingerSnapshot?.isPinching) return '已识别捏合 · 张掌抓住地球';
+        return this.anchorGuideInfo?.label || '已识别手 · 张掌抓住地球';
       default:
         return '等待手入画';
     }
