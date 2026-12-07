@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline';" />
+  <title>数据与开源署名 · 此时此刻</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='7' fill='%2318345e'/%3E%3C/svg%3E" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: max(28px, env(safe-area-inset-top)) 20px max(40px, env(safe-area-inset-bottom));
+      background: #05070a;
+      color: #e6ebf2;
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", Arial, sans-serif;
+      line-height: 1.65;
+      -webkit-font-smoothing: antialiased;
+    }
+    main {
+      max-width: 680px;
+      margin: 0 auto;
+    }
+    h1 {
+      font-size: 22px;
+      font-weight: 600;
+      margin: 0 0 8px;
+      letter-spacing: 0.04em;
+    }
+    .lead {
+      font-size: 13.5px;
+      color: #98a4b5;
+      margin: 0 0 28px;
+    }
+    section {
+      margin-bottom: 22px;
+      padding: 16px 18px;
+      background: #0d1016;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 14px;
+    }
+    h2 {
+      font-size: 15px;
+      font-weight: 600;
+      margin: 0 0 6px;
+      color: #f4f7fb;
+    }
+    p {
+      margin: 4px 0;
+      font-size: 13.5px;
+      color: #c7d0de;
+    }
+    .meta {
+      font-size: 12px;
+      color: #8c98aa;
+    }
+    a {
+      color: #d8b578;
+      text-decoration: none;
+    }
+    a:hover {
+      text-decoration: underline;
+    }
+    .back-link {
+      display: inline-block;
+      margin-bottom: 20px;
+      font-size: 13.5px;
+      color: #cfd8e6;
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <a class="back-link" href="./index.html">← 返回「此时此刻」</a>
+    <h1>数据来源与开源授权署名</h1>
+    <p class="lead">「此时此刻」所有贴图、地理、天文、航线数据与运行库均自托管于同源站点，运行时不向任何第三方发送外部请求。</p>
+
+    <section>
+      <h2>1. 地球昼夜与月面卫星影像 · NASA</h2>
+      <p><strong>Blue Marble: Next Generation (2004-07 Topography)</strong> — Reto Stöckli, NASA Earth Observatory / NASA Goddard Space Flight Center.</p>
+      <p><strong>Earth at Night (Black Marble 2016)</strong> — NASA Earth Observatory, Suomi NPP VIIRS 数据合成 (Joshua Stevens / Miguel Román).</p>
+      <p><strong>CGI Moon Kit (SVS #4720)</strong> — Ernie Wright, NASA Scientific Visualization Studio，基于 Lunar Reconnaissance Orbiter (LRO) 相机与激光高度计团队数据制作。</p>
+      <p class="meta">声明：影像署名归属 NASA，本页面由独立开发者制作，不代表 NASA 认可或背书，未使用 NASA 徽标。</p>
+    </section>
+
+    <section>
+      <h2>2. 海岸线陆地与城市地点 · Natural Earth</h2>
+      <p>陆地点阵与全球核心人口城市坐标采自 <strong>Natural Earth 1:10m Physical (Land &amp; Minor Islands)</strong> 与 <strong>1:10m Cultural (Populated Places)</strong>。</p>
+      <p class="meta">授权协议：Public Domain（公有领域）。页面遵循地图合规规范，仅渲染自然陆地海岸线与城市坐标，不绘制国界线、不标注国家名称。</p>
+    </section>
+
+    <section>
+      <h2>3. 全球民航直航航线样本 · WhatFliesWhere / OpenFlights</h2>
+      <p>全球 36 个航空枢纽间直航航线提取自 <strong>WhatFliesWhere Flight Routes Dataset (routes.csv，数据快照日期 2026-11-27)</strong>。</p>
+      <p class="meta">授权协议：<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>（署名 WhatFliesWhere）；底层机场基础参考信息包含源自 <strong>OpenFlights</strong> 的数据，遵循 <a href="https://opendatacommons.org/licenses/odbl/1-0/" target="_blank" rel="noopener">Open Database License (ODbL 1.0)</a>。</p>
+    </section>
+
+    <section>
+      <h2>4. 真实恒星星表 · HYG Stellar Database</h2>
+      <p>视星等 ≤ 6.5 的 8,920 颗恒星位置、星等与色指数提取自 David Nash 维护的 <strong>HYG Database v4.1</strong>（综合 Hipparcos、Yale Bright Star 与 Gliese 星表）。</p>
+      <p class="meta">授权协议：<a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a>；预处理派生的紧凑星表文件 <code>data/stars.bin</code> 按相同 CC BY-SA 4.0 协议共享发布。</p>
+    </section>
+
+    <section>
+      <h2>5. 开源引擎与算法库</h2>
+      <p><strong>Three.js (v0.170.0)</strong> — Copyright © 2010–2024 Three.js Authors，MIT License（完整许可证见 <code>vendor/three.LICENSE.txt</code>）。</p>
+      <p><strong>Astronomy Engine (v2.1.19)</strong> — Copyright © 2019–2023 Don Cross，MIT License（完整许可证见 <code>vendor/astronomy.LICENSE.txt</code>）。</p>
+      <p><strong>MediaPipe Tasks Vision (v0.10.7) &amp; Hand Landmarker (float16)</strong> — Copyright © Google LLC，Apache License 2.0（完整许可证见 <code>vendor/mediapipe/LICENSE.txt</code>）。摄像头画面仅在本地浏览器内存中做实时关键点检测，不上传服务器。</p>
+    </section>
+  </main>
+</body>
+</html>

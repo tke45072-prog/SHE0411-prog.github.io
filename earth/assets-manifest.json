@@ -1,0 +1,140 @@
+{
+  "version": 1,
+  "generatedAt": "2026-12-06",
+  "chunkMaxBytes": 3600000,
+  "assets": {
+    "earth_day_2k": {
+      "id": "earth_day_2k",
+      "path": "tex/earth_day_2k.webp",
+      "mime": "image/webp",
+      "group": "boot-mobile",
+      "encoding": "base64",
+      "bytes": 150696,
+      "encodedBytes": 200928,
+      "sha256": "c837a11f3d7985d5349ad6169e3fbe724096c5c3161872abb7ee50703dc5cb6c",
+      "chunks": [
+        "b64/earth_day_2k.b64.0.txt"
+      ]
+    },
+    "earth_night_2k": {
+      "id": "earth_night_2k",
+      "path": "tex/earth_night_2k.webp",
+      "mime": "image/webp",
+      "group": "boot-mobile",
+      "encoding": "base64",
+      "bytes": 88088,
+      "encodedBytes": 117452,
+      "sha256": "c8608a7547b0569de178d8e131bc726a2de7d2c96bc0883dce1022aaab21cf11",
+      "chunks": [
+        "b64/earth_night_2k.b64.0.txt"
+      ]
+    },
+    "earth_day_4k": {
+      "id": "earth_day_4k",
+      "path": "tex/earth_day_4k.webp",
+      "mime": "image/webp",
+      "group": "boot-desktop",
+      "encoding": "base64",
+      "bytes": 428176,
+      "encodedBytes": 570904,
+      "sha256": "5bcd3ccc01dd2ce9929158a87cfdf2e5fe264a4409054274db0a9dee36b749d3",
+      "chunks": [
+        "b64/earth_day_4k.b64.0.txt"
+      ]
+    },
+    "earth_night_4k": {
+      "id": "earth_night_4k",
+      "path": "tex/earth_night_4k.webp",
+      "mime": "image/webp",
+      "group": "boot-desktop",
+      "encoding": "base64",
+      "bytes": 302212,
+      "encodedBytes": 402952,
+      "sha256": "b8b77d236578d0344717228d9e84247afbd644ffd60fb5592b7530616e6aac4a",
+      "chunks": [
+        "b64/earth_night_4k.b64.0.txt"
+      ]
+    },
+    "moon_1k": {
+      "id": "moon_1k",
+      "path": "tex/moon_1k.webp",
+      "mime": "image/webp",
+      "group": "boot-common",
+      "encoding": "base64",
+      "bytes": 102280,
+      "encodedBytes": 136376,
+      "sha256": "34a3221762ee60f6574248e3d2dd118096b926a1420c19b158dfd3d16c127f44",
+      "chunks": [
+        "b64/moon_1k.b64.0.txt"
+      ]
+    },
+    "stars": {
+      "id": "stars",
+      "path": "data/stars.bin",
+      "mime": "application/octet-stream",
+      "group": "boot-common",
+      "encoding": "gzip+base64",
+      "bytes": 107048,
+      "encodedBytes": 84460,
+      "sha256": "f4d245fa4b0511238168671f32efb4969fa360bf3c016baf7a37b9f998732cea",
+      "chunks": [
+        "b64/stars.b64.0.txt"
+      ]
+    },
+    "dots_mobile": {
+      "id": "dots_mobile",
+      "path": "data/dots_mobile.bin",
+      "mime": "application/octet-stream",
+      "group": "boot-mobile",
+      "encoding": "gzip+base64",
+      "bytes": 149480,
+      "encodedBytes": 118752,
+      "sha256": "0f5684a79e473ed5df6d7612b7b5b5061477dca530c14e31e66aec5a3aa5b3b1",
+      "chunks": [
+        "b64/dots_mobile.b64.0.txt"
+      ]
+    },
+    "dots_desktop": {
+      "id": "dots_desktop",
+      "path": "data/dots_desktop.bin",
+      "mime": "application/octet-stream",
+      "group": "boot-desktop",
+      "encoding": "gzip+base64",
+      "bytes": 299000,
+      "encodedBytes": 225348,
+      "sha256": "3dc83a5faab51f82442301bf80b3c497486c277c9d90cccf40d43262000b8a95",
+      "chunks": [
+        "b64/dots_desktop.b64.0.txt"
+      ]
+    },
+    "mediapipe_wasm": {
+      "id": "mediapipe_wasm",
+      "path": "vendor/mediapipe/wasm/vision_wasm_internal.wasm",
+      "mime": "application/wasm",
+      "group": "hand-lazy",
+      "encoding": "gzip+base64",
+      "bytes": 8913979,
+      "encodedBytes": 3638364,
+      "sha256": "357a65e76313ceb65ffec453c47275abfc387b7b6e77823b6c4c016ab7a40cf5",
+      "chunks": [
+        "b64/mediapipe_wasm.b64.0.txt",
+        "b64/mediapipe_wasm.b64.1.txt"
+      ]
+    },
+    "hand_landmarker_model": {
+      "id": "hand_landmarker_model",
+      "path": "vendor/mediapipe/hand_landmarker.task",
+      "mime": "application/octet-stream",
+      "group": "hand-lazy",
+      "encoding": "gzip+base64",
+      "bytes": 7819105,
+      "encodedBytes": 7728196,
+      "sha256": "fbc2a30080c3c557093b5ddfc334698132eb341044ccee322ccf8bcf3607cde1",
+      "chunks": [
+        "b64/hand_landmarker_model.b64.0.txt",
+        "b64/hand_landmarker_model.b64.1.txt",
+        "b64/hand_landmarker_model.b64.2.txt"
+      ]
+    }
+  }
+}

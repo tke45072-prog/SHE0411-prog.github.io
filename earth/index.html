@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' blob: 'wasm-unsafe-eval'; worker-src 'self' blob:; connect-src 'self' blob: data:; img-src 'self' blob: data:; style-src 'self' 'unsafe-inline'; media-src 'self' blob: mediastream:; font-src 'self' data:; object-src 'none'; base-uri 'self';" />
+  <meta name="theme-color" content="#000000" />
+  <title>此时此刻</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='7' fill='%2318345e'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="./css/earth.css" />
+</head>
+<body>
+  <div id="earth-stage">
+    <canvas id="earth-canvas" aria-label="此时此刻实时三维地球"></canvas>
+    <div id="city-labels-layer" aria-hidden="true"></div>
+  </div>
+
+  <!-- 左上角真实数据 HUD -->
+  <aside id="hud-panel" aria-label="此时此刻状态信息">
+    <div class="hud-title-row">
+      <h1 class="hud-title">此时此刻</h1>
+      <span class="hud-time" data-hud="time">--:--:--</span>
+    </div>
+    <div class="hud-grid">
+      <span class="hud-label">视角中心</span>
+      <span class="hud-val" data-hud="view-coord">28.0°N  110.0°E</span>
+      <span class="hud-label">缩放倍数</span>
+      <span class="hud-val" data-hud="zoom">1.00×</span>
+      <span class="hud-label">控制方式</span>
+      <span class="hud-val" data-hud="mode">触控 / 鼠标</span>
+      <span class="hud-label">太阳直射</span>
+      <span class="hud-val" data-hud="sun">--</span>
+      <span class="hud-label">当前月相</span>
+      <span class="hud-val" data-hud="moon">--</span>
+    </div>
+  </aside>
+
+  <!-- 28px 掌心圆环光标 -->
+  <div id="hand-cursor" aria-hidden="true">
+    <div class="hand-cursor__ring"></div>
+    <div class="hand-cursor__hint"></div>
+  </div>
+
+  <!-- 右下角 72px 21点手部骨架小圆（无摄像头画面） -->
+  <div id="hand-skeleton" aria-hidden="true">
+    <canvas width="144" height="144"></canvas>
+  </div>
+
+  <!-- 首次开启手势引导卡（只出现一次，识别到手自动消失） -->
+  <div id="onboarding-card" role="dialog" aria-label="手势操作引导">
+    <div class="onboard-header">
+      <span class="onboard-title">隔空手势控制</span>
+      <button type="button" class="onboard-close" data-action="close-onboard" aria-label="关闭引导">×</button>
+    </div>
+    <ul class="onboard-steps">
+      <li>1. <strong>张开手掌</strong> 抓住地球，移动手掌旋转</li>
+      <li>2. <strong>往前推 / 往回收</strong> 连续拉近或拉远</li>
+      <li>3. <strong>握拳</strong> 松开手，挪回舒服位置再张开</li>
+    </ul>
+    <p class="onboard-foot">将手放入镜头即可自动开始 · 随时可触屏接管</p>
+  </div>
+
+  <!-- 单行温和状态提示 -->
+  <div id="status-toast" role="status" aria-live="polite"></div>
+
+  <!-- 底部操作与署名栏（安全区内） -->
+  <footer id="bottom-bar">
+    <div class="controls-row">
+      <button type="button" id="btn-hand" class="ctrl-btn ctrl-btn--primary">用手控制</button>
+      <button type="button" id="btn-reset" class="ctrl-btn">复位</button>
+    </div>
+    <p class="privacy-note">画面只在你的设备上处理，不上传</p>
+    <div class="footer-credits">
+      <span id="route-date-label">航线样本 · 数据日期 2026-11-27</span>
+      <span>·</span>
+      <a href="./CREDITS.html" target="_blank" rel="noopener">NASA · Natural Earth · WhatFliesWhere / OpenFlights · HYG · MediaPipe</a>
+    </div>
+  </footer>
+
+  <!-- ?debug=1 V0 验证面板 -->
+  <section id="debug-panel" hidden aria-label="V0 调试面板">
+    <div class="debug-bar">
+      <span class="debug-title">V0 诊断面板</span>
+      <div class="debug-actions">
+        <button type="button" class="debug-btn" data-debug="copy">复制报告</button>
+        <button type="button" class="debug-btn" data-debug="toggle">收起</button>
+      </div>
+    </div>
+    <div data-debug="body">
+      <pre class="debug-pre" data-debug="metrics">正在采集指标…</pre>
+      <div class="debug-subtitle">资源加载与 SHA-256 校验</div>
+      <pre class="debug-pre" data-debug="assets"></pre>
+    </div>
+  </section>
+
+  <!-- 首屏加载遮罩 -->
+  <div id="boot-loader">
+    <span id="boot-loader-text">此时此刻</span>
+  </div>
+
+  <!-- WebGL2 不可用优雅降级 -->
+  <div id="webgl-fallback" hidden>
+    <img id="webgl-fallback-img" alt="地球卫星影像" />
+    <p><strong>此时此刻</strong></p>
+    <p>当前浏览器环境暂不支持 WebGL2，已为你展示静态卫星地球影像。</p>
+  </div>
+
+  <script src="./vendor/astronomy.browser.min.js"></script>
+  <script type="module" src="./js/main.js"></script>
+</body>
+</html>
