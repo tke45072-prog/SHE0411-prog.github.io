@@ -7,7 +7,7 @@
  * - 抓住状态改边框金光 (.is-grabbed)，不再全手染金
  * - 指尖旁深色底单字标注「拇/食/中/无/小」，展开窗底部五字状态条「直/半/弯/缺」
  * - 状态编码：伸直亮实线+空心圆、半弯常亮+半填圆、弯曲稍暗+实心圆、失信/出画灰虚线+边缘箭头
- * - 左上显示「左手 / 右手 / 待确认」与开局锚定距离条指示，只画骨架不画摄像头画面
+ * - 左上显示左右手标签与操作提示与开局锚定距离条指示，只画骨架不画摄像头画面
  * - Canvas 2D 30Hz 节流重绘，DPR 封顶 <= 2
  */
 import { CONFIG } from '../config.js';
@@ -146,17 +146,18 @@ export class HandSkeletonView {
     ctx.strokeRect(Math.round(viewX) + 0.5, Math.round(viewY) + 0.5, Math.round(viewW) - 1, Math.round(viewH) - 1);
 
     const fSnap = gesture.fingerSnapshot;
-    const handLabel = fSnap?.handednessLabel || '待确认';
+    const handLabel = fSnap?.handednessLabel || '';
 
     // 左上角：左右手标签 (+ pinch 提示)
     ctx.font = `${this.expanded ? 11 : 9.5}px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif`;
     ctx.textBaseline = 'top';
-    ctx.fillStyle = handLabel === '待确认' ? 'rgba(186, 196, 210, 0.72)' : 'rgba(240, 244, 250, 0.92)';
-    const topLeftText = fSnap?.isPinching ? `${handLabel} · 捏合` : handLabel;
+    ctx.fillStyle = 'rgba(240, 244, 250, 0.92)';
+    const topLeftText = gesture.handednessHint ||
+      (handLabel && fSnap?.isPinching ? `${handLabel} · 捏合` : handLabel);
     ctx.fillText(topLeftText, 6, 4);
 
     // 右上角：距离引导条（未抓握有手时提示理想锚定区 0.16-0.19）
-    if (gesture.landmarks && gesture.palmScale > 0) {
+    if (gesture.landmarks && !gesture.handednessHint && gesture.palmScale > 0) {
       this._drawDistanceBar(ctx, W, gesture.palmScale, gesture.state === 'GRABBED');
     }
 

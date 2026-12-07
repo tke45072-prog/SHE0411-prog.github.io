@@ -27,15 +27,17 @@ function extractHandResult(res) {
   const lmRaw = res?.landmarks?.[0] || null;
   const wlmRaw = res?.worldLandmarks?.[0] || null;
   const hArr = res?.handednesses?.[0] || res?.handedness?.[0] || null;
-  const h0 = hArr?.[0] || null;
+  const h0 = Array.isArray(hArr) ? hArr[0] : hArr;
+  const idxFallback = h0?.index === 1 ? 'Left' : h0?.index === 0 ? 'Right' : '';
 
   return {
     landmarks: lmRaw ? lmRaw.map((p) => ({ x: p.x, y: p.y, z: p.z })) : null,
     worldLandmarks: wlmRaw ? wlmRaw.map((p) => ({ x: p.x, y: p.y, z: p.z })) : null,
     handedness: h0
       ? {
-          label: h0.categoryName || h0.displayName || '',
-          score: typeof h0.score === 'number' ? h0.score : 0,
+          label: h0.categoryName?.trim() || h0.displayName?.trim() || idxFallback,
+          score: typeof h0.score === 'number' && Number.isFinite(h0.score) ? h0.score : 0,
+          index: typeof h0.index === 'number' ? h0.index : -1,
         }
       : null,
   };

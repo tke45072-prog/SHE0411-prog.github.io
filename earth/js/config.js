@@ -4,7 +4,7 @@
  */
 export const CONFIG = {
   appTitle: '此时此刻',
-  presetName: 'v1.1',
+  presetName: 'v1.2',
 
   // 场景与镜头（保持 V1 画面参数不变）
   camera: {
@@ -88,28 +88,29 @@ export const CONFIG = {
     skeletonPointTauMs: 36,          // 骨架显示逐点轻平滑 EMA
   },
 
-  // 第一批：五指身份识别与单指状态机参数
+  // 第一批 & V1.2：五指身份识别、单指状态机与真机右手快速锁定参数
   fingers: {
     metricTauMs: 48,                 // E/A/P 状态量轻平滑 EMA (40~60ms)
-    extendEnter: 0.89,               // 进伸直 E >= 0.89
-    extendExit: 0.83,                // 出伸直 E < 0.83
+    extendEnter: 0.84,               // V1.2: 0.89 -> 0.84（兼容自然放松微弯张掌与前摄透视缩短）
+    extendExit: 0.80,                // V1.2: 0.83 -> 0.80（保留 0.04 滞回带，同时确保半弯 ~0.78 干脆退出）
     curlEnter: 0.65,                 // 进弯曲 E <= 0.65
     curlExit: 0.74,                  // 出弯曲 E > 0.74
-    mcpFoldBlockCos: 0.25,           // MCP 折入掌心严重弯曲时阻止进伸直
+    mcpFoldBlockCos: 0.25,           // 指根折入掌心时禁止判为伸直
     confirmMinFrames: 2,             // >= 2 张可信帧
     confirmMs: 60,                   // 证据 >= 60ms (毫秒制)
     pinchEnter: 0.28,                // P = |4-8|/掌宽 < 0.28 进 pinch
     pinchExit: 0.42,                 // P > 0.42 出 pinch
     edgeMargin: 0.02,                // < 0.02 或 > 0.98 判贴边
-    boneRatioMin: 0.60,              // 骨段长偏离基线 < 0.60 强异常
-    boneRatioMax: 1.55,              // 骨段长偏离基线 > 1.55 强异常
+    minPalmTrustedForAnchor: 4,      // V1.2: 掌部 5 点中 >= 4 点可信即可新抓锚定（手腕贴底边不锁死整手）
+    boneRatioMin: 0.60,              // 图像空间骨长比下限
+    boneRatioMax: 1.55,              // 图像空间骨长比上限
     impossibleJointCos: 0.68,        // 关节反折不可能角阈值
-    tipJumpPalmRatio: 0.35,          // 指尖单帧跳 > 0.35 掌宽判异常
+    tipJumpPalmRatio: 0.35,          // 单指指尖跳变阈值（掌宽比）
     freezeHoldMs: 150,               // 单指失信冻结虚线保持 <= 150ms
     recoverFrames: 2,                // 恢复需连续 2 张可信帧
-    handednessMinScore: 0.75,        // 左右手采信分数 >= 0.75
-    handednessWindow: 5,             // 5 帧窗口
-    handednessLockCount: 4,          // 5 帧中 4 帧同标签锁定
+    handednessMinScore: 0.505,       // 二分类略高于 0.50 的弱倾向需多帧佐证
+    handednessWindow: 5,
+    handednessLockCount: 3,
     handednessResetLostMs: 600,      // 整手丢失 >= 600ms 重投票
     colors: {
       thumb: '#F4C76B',              // 拇 琥珀
@@ -121,7 +122,7 @@ export const CONFIG = {
     },
   },
 
-  // 第二批 & 第三批：隔空手势核心参数
+  // 第二批 & 第三批 & V1.2：隔空手势核心参数
   gesture: {
     useV1LegacyMode: false,          // ?preset=v1 回滚旧数根数+硬松手逻辑
     // 时间制姿态确认（均需 >= 2 独立有效帧）
@@ -154,10 +155,11 @@ export const CONFIG = {
 
     // 距离分区与锚定引导（宽高比校正同口径）
     minPalmScale: 0.058,             // 极远保护
-    anchorAllowMin: 0.14,            // 允许锚定下限
-    anchorReadyMin: 0.16,            // 就绪理想区下限 (~45cm)
-    anchorReadyMax: 0.19,            // 就绪理想区上限 (~38cm)
-    anchorAllowMax: 0.20,            // 允许锚定上限 (>0.20 提示往后一点再张掌)
+    anchorAllowMin: 0.12,            // V1.2: 0.14 -> 0.12
+    anchorReadyMin: 0.15,            // V1.2: 0.16 -> 0.15 就绪理想区下限 (~48cm)
+    anchorReadyMax: 0.22,            // V1.2: 0.19 -> 0.22 就绪理想区上限 (~33cm，覆盖正常单手持机距离)
+    anchorAllowMax: 0.24,            // V1.2: 0.20 -> 0.24 (>0.24 提示略近，但 <0.285 均允许顺畅张掌锚定)
+    anchorHardMax: 0.285,            // V1.2: 允许新抓锚定硬上限（与 zoneWarnMax=0.29 衔接，彻底消除写着能抓实际拒抓的盲区）
     distEstK: 7.2,                   // 距离估算 k/scale (cm)
     zoneNormalMax: 0.25,             // <= 0.25 正常驱动
     zoneWarnMax: 0.29,               // 0.25–0.29 接近轻提示「往后一点」；>= 0.29 近距保护
@@ -213,7 +215,7 @@ export const CONFIG = {
 
   // MediaPipe Hand Landmarker 识别与调度参数
   hand: {
-    // 模型吃未镜像全帧：前置摄像头未镜像原图中物理右手在画面左侧，MediaPipe 默认按自拍镜像假设输出标签，
+    // 模型吃未镜像全帧，MediaPipe 手模型按镜像自拍语义输出标签，
     // 因此 flipHandednessLabel=true 将未镜像帧标签校正为用户真实左右手（支持 ?fliphand=0|1 现场校准）
     flipHandednessLabel: true,
     minHandDetectionConfidence: 0.55, // 改前 0.60
@@ -344,8 +346,8 @@ export const CONFIG = {
  * 按 URL 查询参数应用一键回滚 (?preset=v1) 与默认关闭的实验开关
  */
 export function applyUrlFlagsToConfig(params) {
-  // 先恢复 V1.1 标准默认值，避免多次调用或 A/B 切换残留状态
-  CONFIG.presetName = 'v1.1';
+  // 先恢复 V1.2 标准默认值，避免多次调用或 A/B 切换残留状态
+  CONFIG.presetName = 'v1.2';
   CONFIG.gesture.useV1LegacyMode = false;
   CONFIG.filters.useLegacyDerivativeBug = false;
   CONFIG.filters.palmMinCutoff = 1.3;
@@ -413,8 +415,9 @@ export function applyUrlFlagsToConfig(params) {
   if (params.get('predict') === '1') {
     CONFIG.gesture.flags.predictRot = true;
   }
-  if (params.has('fliphand')) {
-    CONFIG.hand.flipHandednessLabel = params.get('fliphand') !== '0';
+  if (params.has('fliphand') || params.has('flipHand')) {
+    const v = params.has('flipHand') ? params.get('flipHand') : params.get('fliphand');
+    CONFIG.hand.flipHandednessLabel = v !== '0' && v !== 'false';
   }
   return CONFIG;
 }

@@ -180,6 +180,7 @@ export class GestureProcessor {
 
     // UI 提示与大字强提示横幅状态
     this.hintText = '';
+    this.handednessHint = '';
     this.anchorGuideInfo = { ready: false, distCm: 0, scale: 0, label: '' };
     this.banner = {
       active: false,
@@ -282,12 +283,6 @@ export class GestureProcessor {
     this.inputWidth = pkt.inputWidth;
     this.inputHeight = pkt.inputHeight;
 
-    if (CONFIG.gesture.useV1LegacyMode) {
-      this._onLegacyV1Result(pkt.landmarks, pkt.timestampMs);
-      this._recordLandmarkFrame(pkt);
-      return;
-    }
-
     const nowMs = pkt.timestampMs;
 
     // 计算真实采样时间轴 tFilterSec（优先摄像头 mediaTime 差分）
@@ -317,7 +312,12 @@ export class GestureProcessor {
         landmarks: null,
         timestampMs: nowMs,
       });
-      this._handleMissingOrInvalidFrame(nowMs, true);
+      this.handednessHint = '';
+      if (CONFIG.gesture.useV1LegacyMode) {
+        this._onLegacyV1Result(null, nowMs);
+      } else {
+        this._handleMissingOrInvalidFrame(nowMs, true);
+      }
       this._recordLandmarkFrame(pkt);
       return;
     }
@@ -336,6 +336,22 @@ export class GestureProcessor {
     });
     this.fingerSnapshot = snap;
     this.extendedCount = snap.longExtendedCount;
+
+    // 每个进入抓、恢复或驱动的帧都必须与已确认的右手一致。
+    if (snap.handednessLabel !== '右手' || snap.frameHandedness !== '右手') {
+      if (CONFIG.gesture.useV1LegacyMode) this.lastSeenMs = nowMs;
+      this._handleUnconfirmedRightHand(nowMs, snap);
+      this._recordLandmarkFrame(pkt);
+      return;
+    }
+    if (this.handednessHint) this.hintText = '';
+    this.handednessHint = '';
+
+    if (CONFIG.gesture.useV1LegacyMode) {
+      this._onLegacyV1Result(pkt.landmarks, nowMs);
+      this._recordLandmarkFrame(pkt);
+      return;
+    }
 
     // 检查掌部可信度：若掌部关键点 < 4 可信，进入冻结保持而不胡乱驱动
     if (snap.palmTrustedCount < 4) {
@@ -479,6 +495,17 @@ export class GestureProcessor {
       this._resetPoseTimerIfNot('NONE');
     }
 
+    // 四点锚定后第一次补齐掌点，原地切回完整掌心与五距离基准。
+    if (snap.allScalePairsValid && this.anchor.scaleDistances.includes(null)) {
+      this.palmFilter2D.reset();
+      this.absScaleFilter.reset();
+      this.palmPos = this.palmFilter2D.filter(snap.palmMirrorX, snap.palmMirrorY, tSec);
+      this.palmScale = this.absScaleFilter.filter(rawScale, tSec);
+      this._anchorAtCurrentViewV11(this.palmPos, this.palmScale, snap.scaleDistances, nowMs, tSec);
+      this._recordLandmarkFrame(pkt);
+      return;
+    }
+
     // 执行抓握驱动（旋转 + 推拉缩放）
     this._driveGrabbedV11({
       nowMs,
@@ -486,11 +513,42 @@ export class GestureProcessor {
       tSec,
       snap,
       filtPalm,
-      filtAbsScale,
       inNearProtect,
     });
     this._updateBannerHysteresis(nowMs, filtAbsScale, inNearProtect);
     this._recordLandmarkFrame(pkt);
+  }
+
+  _handleUnconfirmedRightHand(nowMs, snap) {
+    const confirmedLeft = snap.handednessLabel === '左手' && snap.frameHandedness === '左手';
+    const holding = this.state === 'GRABBED' || this.state === 'FROZEN_HOLD';
+    if (holding && !confirmedLeft && !CONFIG.gesture.useV1LegacyMode) {
+      this._enterOrStepFreezeHold(nowMs);
+      if (this.freezeHold) this.freezeHold.recoverFrames = 0;
+    } else {
+      if (holding) this.controller.endGestureHold({ withInertia: false });
+      this.freezeHold = null;
+      this.anchor = null;
+      this.state = 'IDLE_HAND';
+      this.rangeZone = 'NONE';
+      this.rawPrev = null;
+      this.lastTrustedPalm = null;
+      this.palmFilter2D.reset();
+      this.absScaleFilter.reset();
+      this.scaleHistory.length = 0;
+      this.nearEvidenceUntilMs = -Infinity;
+      this.openStreak = 0;
+    }
+
+    this._resetPoseTimerIfNot('NONE');
+    this.banner.active = false;
+    this.palmScale = 0;
+    if (snap.palmTrustedCount >= CONFIG.fingers.minPalmTrustedForAnchor) {
+      this.palmPos = { x: snap.palmMirrorX, y: snap.palmMirrorY };
+    }
+    this.handednessHint = confirmedLeft ? '请用右手' : '把右手掌心对准摄像头';
+    this.hintText = this.handednessHint;
+    this.anchorGuideInfo = { ready: false, distCm: 0, scale: 0, label: this.handednessHint };
   }
 
   _handleUngrabbedState(nowMs, snap, filtPalm, filtAbsScale, tSec) {
@@ -547,7 +605,9 @@ export class GestureProcessor {
     }
 
     // 允许锚定范围：0.058 .. 0.25（>0.20 给引导提示但 <=0.25 仍允许抓握以防卡手；>=0.29 禁止新锚定）
-    const canNewAnchor = filtAbsScale <= cfg.zoneNormalMax && snap.palmAllTrusted;
+    const canNewAnchor =
+      filtAbsScale <= cfg.zoneNormalMax &&
+      snap.palmTrustedCount >= CONFIG.fingers.minPalmTrustedForAnchor;
 
     if (snap.namedPose === 'OPEN_PALM' && canNewAnchor && this.controller.activeSource !== 'pointer') {
       if (this._confirmPose('OPEN_PALM', cfg.enterOpenMs, nowMs)) {
@@ -632,7 +692,7 @@ export class GestureProcessor {
     return true;
   }
 
-  _driveGrabbedV11({ nowMs, dtSec, tSec, snap, filtPalm, filtAbsScale, inNearProtect }) {
+  _driveGrabbedV11({ nowMs, dtSec, tSec, snap, filtPalm, inNearProtect }) {
     if (!this.anchor) return;
     const cfg = CONFIG.gesture;
 
@@ -645,11 +705,7 @@ export class GestureProcessor {
     const prevFiltLS = this.prevFiltLogS ?? 0;
     let rawLogRatio = prevRawLS;
     if (!freezeZoom) {
-      const medianRatio = computeMedianScaleRatio(snap.scaleDistances, this.anchor.scaleDistances);
-      const ratio =
-        medianRatio !== null
-          ? medianRatio
-          : Math.max(0.25, filtAbsScale / Math.max(0.03, this.anchor.scale));
+      const ratio = computeMedianScaleRatio(snap.scaleDistances, this.anchor.scaleDistances) ?? 1;
       // 有效 scale 封顶 min(anchor * 1.45, 0.30)
       const maxEffScale = Math.min(
         this.anchor.scale * cfg.effectiveScaleRatioCap,
@@ -1164,7 +1220,6 @@ export class GestureProcessor {
       this.lastSeenMs > 0 ? Math.max(0.005, Math.min(0.25, (timestampMs - this.lastSeenMs) * 0.001)) : 1 / 30;
     this.lastSeenMs = timestampMs;
     this.landmarks = landmarks;
-    this.fingerSnapshot = this.fingerTracker.update({ landmarks, timestampMs });
 
     const raw = extractPalmMetrics(landmarks);
     const fp = this.palmFilter2D.filter(raw.x, raw.y, tSec);
@@ -1253,6 +1308,7 @@ export class GestureProcessor {
 
   getStatusLabelZh() {
     if (!this.enabled) return '触控 / 鼠标';
+    if (this.handednessHint) return this.handednessHint;
     switch (this.state) {
       case 'GRABBED':
         if (this.rangeZone === 'NEAR_PROTECT') return '近距保护 · 往后一点';

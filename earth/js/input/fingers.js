@@ -3,11 +3,11 @@
  * 落实 BRIEF-V1.1-FINAL 第 1.2 节全部要求：
  * - 五指固定身份：拇(1-4) / 食(5-8) / 中(9-12) / 无(13-16) / 小(17-20)
  * - 长指伸直比 E = |MCP->TIP| / 三段骨长和（优先 worldLandmarks，图像坐标按宽高比校正 (x*W, y*H, z*W)）
- * - 进伸直 E>=0.89 / 出 <0.83；进弯曲 E<=0.65 / 出 >0.74；>=2 可信帧且证据 >=60ms 确认
+ * - 进伸直 E>=0.84 / 出 <0.80；进弯曲 E<=0.65 / 出 >0.74；>=2 可信帧且证据 >=60ms 确认
  * - 拇指不进抓/放投票，单独算外展度 A=|4-17|/掌宽、捏合距 P=|4-8|/掌宽；pinch 进 P<0.28 / 出 P>0.42
  * - 单指可信度门控：贴边(<0.02/>0.98)、出界、骨长比偏离基线(<0.60/>1.55)、不可能关节角、指尖跳变 >0.35 掌宽 -> 单指冻结(<=150ms 虚线)，不掉整手
  * - 具名姿态：张掌(>=3 长指可信伸直且 0 可信弯曲)、握拳(>=3 长指可信真弯曲，废除伸直<=1松手)、半握保持
- * - 左右手：score>=0.75 且 5 帧中 4 帧同标签锁定，丢手 >=600ms 重投票，永不进操控链路
+ * - 左右手：score>=0.505 且 5 帧中 3 帧同标签锁定，丢手 >=600ms 重投票
  */
 import { CONFIG } from '../config.js';
 
@@ -113,6 +113,7 @@ export class FingerStateTracker {
         lastGoodState: 'unknown',
         lastTipImg: null,
         baselineBoneSum: null,
+        badBoneStreak: 0,
         recoverStreak: 0,
         displayResetPending: true,
         candState: null,
@@ -130,21 +131,26 @@ export class FingerStateTracker {
     this.pinchCandStartMs = 0;
     this.pinchCandFrames = 0;
 
-    // 左右手投票锁定
     this.handednessHistory = [];
-    this.lockedHandedness = '待确认'; // '左手' | '右手' | '待确认'
+    this.lockedHandedness = null;
+    this.frameHandedness = null;
     this.rawHandednessScore = 0;
-    this.lastAnyHandMs = -1e9;
+    this.fullPalmOffsets = null;
+    this.lastAnyHandMs = -Infinity;
 
     this.lastUpdateMs = null;
   }
 
   notifyNoHand(timestampMs) {
-    if (this.lastAnyHandMs > 0 && timestampMs - this.lastAnyHandMs >= CONFIG.fingers.handednessResetLostMs) {
-      this.handednessHistory = [];
-      this.lockedHandedness = '待确认';
-      this.rawHandednessScore = 0;
+    const lostDur = timestampMs - this.lastAnyHandMs;
+    this.frameHandedness = null;
+    this.rawHandednessScore = 0;
+    if (lostDur >= CONFIG.fingers.handednessResetLostMs) {
+      this.handednessHistory.length = 0;
+      this.lockedHandedness = null;
+      this.fullPalmOffsets = null;
     }
+    const resetBoneBaseline = lostDur >= 240;
     for (const def of FINGER_DEFS) {
       const f = this.fingers[def.key];
       f.trusted = false;
@@ -153,6 +159,11 @@ export class FingerStateTracker {
       if (timestampMs > f.frozenUntilMs) {
         f.state = 'unknown';
       }
+      if (resetBoneBaseline) {
+        f.baselineBoneSum = null;
+        f.badBoneStreak = 0;
+        f.smoothE = null;
+      }
       f.recoverStreak = 0;
       f.lastTipImg = null;
     }
@@ -160,43 +171,34 @@ export class FingerStateTracker {
   }
 
   _updateHandedness(handednessInfo, timestampMs) {
-    if (
-      this.lastAnyHandMs > 0 &&
-      timestampMs - this.lastAnyHandMs >= CONFIG.fingers.handednessResetLostMs
-    ) {
-      this.handednessHistory = [];
-      this.lockedHandedness = '待确认';
+    const cfg = CONFIG.fingers;
+    if (timestampMs - this.lastAnyHandMs >= cfg.handednessResetLostMs) {
+      this.handednessHistory.length = 0;
+      this.fullPalmOffsets = null;
     }
     this.lastAnyHandMs = timestampMs;
 
-    if (!handednessInfo || !handednessInfo.label) return;
-    const score = Number(handednessInfo.score || 0);
-    this.rawHandednessScore = score;
-    if (score < CONFIG.fingers.handednessMinScore) return;
-
-    let rawLabel = String(handednessInfo.label);
-    let isRight = rawLabel.toLowerCase() === 'right';
-    if (CONFIG.hand.flipHandednessLabel) {
-      isRight = !isRight;
+    const label = handednessInfo?.label;
+    const rawLabel = typeof label === 'string' ? label.trim().toLowerCase() : '';
+    const score = handednessInfo?.score;
+    this.rawHandednessScore = Number.isFinite(score) ? score : 0;
+    this.frameHandedness = null;
+    if ((rawLabel === 'left' || rawLabel === 'right') &&
+        this.rawHandednessScore >= cfg.handednessMinScore && this.rawHandednessScore <= 1) {
+      // 标签在未镜像的推理链路只校正一次，与骨架绘制的镜像坐标相互独立。
+      const isRight = (rawLabel === 'right') !== CONFIG.hand.flipHandednessLabel;
+      this.frameHandedness = isRight ? '右手' : '左手';
     }
-    const zhLabel = isRight ? '右手' : '左手';
 
-    this.handednessHistory.push(zhLabel);
-    if (this.handednessHistory.length > CONFIG.fingers.handednessWindow) {
+    this.handednessHistory.push(this.frameHandedness);
+    if (this.handednessHistory.length > cfg.handednessWindow) {
       this.handednessHistory.shift();
     }
 
-    let leftCnt = 0;
-    let rightCnt = 0;
-    for (const item of this.handednessHistory) {
-      if (item === '左手') leftCnt++;
-      else if (item === '右手') rightCnt++;
-    }
-    if (leftCnt >= CONFIG.fingers.handednessLockCount) {
-      this.lockedHandedness = '左手';
-    } else if (rightCnt >= CONFIG.fingers.handednessLockCount) {
-      this.lockedHandedness = '右手';
-    }
+    const rightVotes = this.handednessHistory.filter((label) => label === '右手').length;
+    const leftVotes = this.handednessHistory.filter((label) => label === '左手').length;
+    this.lockedHandedness = rightVotes >= cfg.handednessLockCount ? '右手'
+      : leftVotes >= cfg.handednessLockCount ? '左手' : null;
   }
 
   /**
@@ -226,50 +228,48 @@ export class FingerStateTracker {
     const hasWorld = Array.isArray(worldLandmarks) && worldLandmarks.length >= 21;
     const geomPts = hasWorld ? worldLandmarks : metricImgPts;
 
-    // 掌部五点可信度检查 (0, 5, 9, 13, 17)
-    let palmTrustedCount = 0;
-    let palmRootNearEdge = false;
-    let edgeLandmarkCount = 0;
-    for (let i = 0; i < 21; i++) {
-      if (isPointNearEdge(landmarks[i], cfg.edgeMargin)) {
-        edgeLandmarkCount++;
-      }
-    }
-    for (const idx of PALM_INDICES) {
-      const p = landmarks[idx];
-      const near = isPointNearEdge(p, cfg.edgeMargin);
-      const oob = isPointOutOfBounds(p);
-      if (idx === 0 && near) palmRootNearEdge = true;
-      if (!near && !oob) palmTrustedCount++;
-    }
+    // 掌部四点也可锚定。掌心和距离引导只使用可信点。
+    const edgeFlags = landmarks.map((p) => isPointNearEdge(p, cfg.edgeMargin));
+    const palmTrusted = PALM_INDICES.filter((idx) => !edgeFlags[idx]);
+    const palmTrustedCount = palmTrusted.length;
+    const palmAllTrusted = palmTrustedCount === PALM_INDICES.length;
+    const palmRootNearEdge = edgeFlags[0];
+    const edgeLandmarkCount = edgeFlags.filter(Boolean).length;
 
-    // 宽高比校正后的图像空间掌宽（用于指尖跳变归一化与五距离尺度计算，口径与 4:3 画幅一致）
-    // 注意：沿用 V1 scale 量级（约 0.16~0.29）：归一化到长边或标准宽度使 42cm 时 scale ≈ 0.17
-    const normDiv = Math.max(metricImgPts[0] ? Math.max(inputWidth, inputHeight) / Math.min(inputWidth, inputHeight) : 1.3333, 1.0);
-    const palmWidthImg = Math.max(0.025, dist2(metricImgPts[5], metricImgPts[17]) / normDiv);
-    const palmLenImg = Math.max(0.025, dist2(metricImgPts[0], metricImgPts[9]) / normDiv);
+    // 沿用长边归一化。缩放基准只记录真正观测到的距离。
+    const normDiv = Math.max(inputWidth, inputHeight) / Math.max(1, Math.min(inputWidth, inputHeight));
+    const palmDistance = (a, b) => {
+      if (edgeFlags[a] || edgeFlags[b]) return null;
+      const distance = dist2(metricImgPts[a], metricImgPts[b]) / normDiv;
+      return distance > 1e-4 ? distance : null;
+    };
+    const scaleDistances = SCALE_PAIRS.map(([a, b]) => palmDistance(a, b));
+    const allScalePairsValid = scaleDistances.every((distance) => distance !== null);
+    const [knuckleWidth, indexToRing, wristToMiddle] = scaleDistances;
+    // 两个指根间隔约占三个间隔的 2/3。手腕失信时用掌宽近似掌长，只供距离引导和新抓入口。
+    const partialWidth = indexToRing ?? palmDistance(9, 17);
+    const palmWidthImg = Math.max(0.025, knuckleWidth ?? (partialWidth ?? 0) * 1.5);
+    const palmLenImg = Math.max(0.025, wristToMiddle ?? palmDistance(0, 13) ?? palmWidthImg);
     const legacyCompatibleScale = Math.sqrt(palmWidthImg * palmLenImg);
 
-    // 五距离向量（宽高比校正后除以 normDiv，保证横竖屏一致且与 0.17~0.30 分区对齐）
-    const scaleDistances = SCALE_PAIRS.map(([a, b]) => {
-      const pa = landmarks[a];
-      const pb = landmarks[b];
-      const valid =
-        !isPointNearEdge(pa, cfg.edgeMargin) &&
-        !isPointNearEdge(pb, cfg.edgeMargin) &&
-        !isPointOutOfBounds(pa) &&
-        !isPointOutOfBounds(pb);
-      return valid ? dist2(metricImgPts[a], metricImgPts[b]) / normDiv : null;
-    });
-    const allScalePairsValid = scaleDistances.every((d) => d !== null && d > 1e-4);
-
-    // 镜像掌心 [0..1]
-    const rawCx =
-      (landmarks[0].x + landmarks[5].x + landmarks[9].x + landmarks[13].x + landmarks[17].x) * 0.2;
-    const rawCy =
-      (landmarks[0].y + landmarks[5].y + landmarks[9].y + landmarks[13].y + landmarks[17].y) * 0.2;
-    const palmMirrorX = 1.0 - rawCx;
-    const palmMirrorY = rawCy;
+    // 局部出画时沿用完整右掌的点位偏移，避免少算一个点使掌心突然偏移。
+    if (this.frameHandedness === '左手') this.fullPalmOffsets = null;
+    let cx = 0;
+    let cy = 0;
+    for (const idx of palmTrusted) {
+      const offset = palmAllTrusted ? null : this.fullPalmOffsets?.[idx];
+      cx += landmarks[idx].x - (offset?.x ?? 0);
+      cy += landmarks[idx].y - (offset?.y ?? 0);
+    }
+    cx /= Math.max(1, palmTrustedCount);
+    cy /= Math.max(1, palmTrustedCount);
+    if (palmAllTrusted && this.frameHandedness === '右手') {
+      this.fullPalmOffsets = Object.fromEntries(PALM_INDICES.map((idx) => [
+        idx, { x: landmarks[idx].x - cx, y: landmarks[idx].y - cy },
+      ]));
+    }
+    const palmMirrorX = 1 - cx;
+    const palmMirrorY = cy;
 
     // 掌宽（3D 几何空间，供拇指 A/P 计算）
     const geomPalmWidth = Math.max(1e-4, dist3(geomPts[5], geomPts[17]));
@@ -306,7 +306,7 @@ export class FingerStateTracker {
       const boneSumNorm = (b1Img + b2Img + b3Img) / Math.max(0.03, palmWidthImg);
 
       let boneAnomaly = false;
-      if (f.baselineBoneSum !== null && !nearEdge && !oob) {
+      if (knuckleWidth !== null && f.baselineBoneSum !== null && !nearEdge && !oob) {
         const ratio = boneSumNorm / Math.max(1e-4, f.baselineBoneSum);
         if (ratio < cfg.boneRatioMin || ratio > cfg.boneRatioMax) {
           boneAnomaly = true;
@@ -369,10 +369,10 @@ export class FingerStateTracker {
       f.lastTrustedMs = timestampMs;
 
       // 更新该指稳定骨长基线
-      if (f.baselineBoneSum === null) {
-        f.baselineBoneSum = boneSumNorm;
-      } else {
-        f.baselineBoneSum = f.baselineBoneSum * 0.96 + boneSumNorm * 0.04;
+      if (knuckleWidth !== null) {
+        f.baselineBoneSum = f.baselineBoneSum === null
+          ? boneSumNorm
+          : f.baselineBoneSum * 0.96 + boneSumNorm * 0.04;
       }
 
       // 计算伸直比 E = |MCP->TIP| / (|MCP->PIP| + |PIP->DIP| + |DIP->TIP|)
@@ -384,7 +384,7 @@ export class FingerStateTracker {
       const E = f.smoothE;
 
       // MCP 折入掌心门槛（cosMcp < mcpFoldBlockCos 说明指根折向手腕/掌心，阻止判为伸直）
-      const mcpFoldedIntoPalm = def.isLong && cosMcp < cfg.mcpFoldBlockCos;
+      const mcpFoldedIntoPalm = def.isLong && !palmRootNearEdge && cosMcp < cfg.mcpFoldBlockCos;
 
       const targetState = this._classifyFingerWithHysteresis(f.state, E, mcpFoldedIntoPalm, def.isLong);
       this._stepFingerStateConfirm(f, targetState, timestampMs);
@@ -393,13 +393,12 @@ export class FingerStateTracker {
     // 拇指单独计算外展度 A = |4-17|/掌宽 与捏合距 P = |4-8|/掌宽
     const thumbF = this.fingers.thumb;
     const indexF = this.fingers.index;
-    const pinkyMcpValid = !isPointNearEdge(landmarks[17], cfg.edgeMargin);
-    if (thumbF.trusted && pinkyMcpValid) {
+    if (thumbF.trusted && knuckleWidth !== null) {
       const rawA = dist3(geomPts[4], geomPts[17]) / geomPalmWidth;
       this.smoothA = this.smoothA === null ? rawA : this.smoothA + alphaMetric * (rawA - this.smoothA);
       this.thumbAbduction = this.smoothA;
     }
-    if (thumbF.trusted && indexF.trusted) {
+    if (thumbF.trusted && indexF.trusted && knuckleWidth !== null) {
       const rawP = dist3(geomPts[4], geomPts[8]) / geomPalmWidth;
       this.smoothP = this.smoothP === null ? rawP : this.smoothP + alphaMetric * (rawP - this.smoothP);
       this.pinchRatio = this.smoothP;
@@ -456,7 +455,6 @@ export class FingerStateTracker {
     }
 
     // 具名姿态组合（1.2 & 2.1 部分出画保活）
-    const palmAllTrusted = palmTrustedCount === 5;
     let namedPose = 'UNKNOWN';
     if (longExtendedCount >= 3 && longCurledCount === 0) {
       namedPose = 'OPEN_PALM';
@@ -493,6 +491,7 @@ export class FingerStateTracker {
       pinchRatio: this.pinchRatio,
       handednessLabel: this.lockedHandedness,
       handednessScore: this.rawHandednessScore,
+      frameHandedness: this.frameHandedness,
       fingers: this.fingers,
     };
   }
@@ -572,6 +571,7 @@ export class FingerStateTracker {
       timestampMs,
       handednessLabel: this.lockedHandedness,
       handednessScore: this.rawHandednessScore,
+      frameHandedness: this.frameHandedness,
       isPinching: this.isPinching,
       thumbAbduction: this.thumbAbduction,
       pinchRatio: this.pinchRatio,
