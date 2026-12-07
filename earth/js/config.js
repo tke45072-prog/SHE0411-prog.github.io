@@ -1,21 +1,22 @@
 /**
  * 「此时此刻」集中可调参数配置 (js/config.js)
- * 所有镜头、过渡、弹簧、One Euro 滤波、手势判定、防串轴与性能档位参数统一在此管理，方便真机微调。
+ * V1.1 手势精确度与跟手度优化版（保留 ?preset=v1 一键回滚对照与实验开关）
  */
 export const CONFIG = {
   appTitle: '此时此刻',
+  presetName: 'v1.1',
 
-  // 场景与镜头
+  // 场景与镜头（保持 V1 画面参数不变）
   camera: {
     earthRadius: 1.0,
     fovDeg: 35,
-    overviewScreenHeightRatio: 0.45, // 总览时地球直径占可用视口高度约 45% (844px 屏高下约 320~350px)
-    mobileCenterYOffsetRatio: -0.02, // 手机端地球视觉中心在可用高度约 48%（略偏上避开底部按钮区）
-    maxZoom: 3.0,                    // 最大拉近倍数（不糊点阵）
-    minZoom: 0.92,                   // 允许轻微拉远余量，松手回弹或停在 >= 0.95
-    defaultLonDeg: 110.0,            // 首屏东经 110°
-    defaultLatDeg: 28.0,             // 首屏北纬 28°（东亚居中）
-    maxLatDeg: 75.0,                 // 纬度锁 ±75°
+    overviewScreenHeightRatio: 0.45,
+    mobileCenterYOffsetRatio: -0.02,
+    maxZoom: 3.0,
+    minZoom: 0.92,
+    defaultLonDeg: 110.0,
+    defaultLatDeg: 28.0,
+    maxLatDeg: 75.0,
     near: 0.1,
     far: 140.0,
   },
@@ -30,90 +31,234 @@ export const CONFIG = {
     resetBaseMs: 900,
     resetMaxMs: 1400,
     resetPullbackThresholdDeg: 90,
-    resetPullbackRatio: 0.10,        // 转角 > 90° 中途先拉远 10%
-    idleDelayMs: 4000,               // 静止 4s 后开始极慢自转
-    idleRotateDegPerSec: 2.4,        // 2.4°/s 自转
-    sunOccludeFadeSec: 0.25,         // 太阳被地球遮挡 0.25s 淡出
+    resetPullbackRatio: 0.10,
+    idleDelayMs: 4000,
+    idleRotateDegPerSec: 2.4,
+    sunOccludeFadeSec: 0.25,
   },
 
-  // 连续拉近视觉过渡区间（按归一化 zoomProgress: 0 = 1x 总览, 1 = 3x 最近）
+  // 连续拉近视觉过渡区间
   transition: {
-    outerHaloFade: [0.04, 0.52],     // 外光环淡出
-    dotsFadeIn: [0.05, 0.50],        // 陆地点阵淡入
-    landTextureDim: [0.08, 0.62],    // 昼面陆地贴图同步压暗让位给点阵
+    outerHaloFade: [0.04, 0.52],
+    dotsFadeIn: [0.05, 0.50],
+    landTextureDim: [0.08, 0.62],
     landMinBrightness: 0.30,
-    dotSizePx: [1.4, 2.6],           // 点径 1.4 -> 2.6 px
-    routesExpand: [0.08, 0.72],      // 航线从 12 条连续增至上限
-    cityLabelsZoomStart: 1.36,       // 缩放超过 ~1.36x 开始浮现中文城市名
+    dotSizePx: [1.4, 2.6],
+    routesExpand: [0.08, 0.72],
+    cityLabelsZoomStart: 1.36,
     cityLabelsZoomFull: 1.78,
   },
 
-  // 弹簧与惯性参数（触控、鼠标、键盘、手势共用）
+  // 弹簧与惯性参数（触摸保持 60/90 不动；手势使用专属分档弹簧）
   spring: {
-    rotHalfLifeMs: 60,               // 旋转临界阻尼弹簧半衰期 ~60ms
-    zoomHalfLifeMs: 90,              // 缩放临界阻尼弹簧半衰期 ~90ms
-    inertiaDecayPerSec: 4.2,         // 松手旋转惯性阻尼衰减率
-    maxInertiaDegPerSec: 135,        // 松手最大角速度上限（防甩飞）
+    rotHalfLifeMs: 60,
+    zoomHalfLifeMs: 90,
+    gestureByHz: {
+      30: { rotHalfLifeMs: 35, zoomHalfLifeMs: 36 },
+      24: { rotHalfLifeMs: 42, zoomHalfLifeMs: 44 },
+      20: { rotHalfLifeMs: 50, zoomHalfLifeMs: 54 },
+      15: { rotHalfLifeMs: 65, zoomHalfLifeMs: 72 },
+    },
+    inertiaDecayPerSec: 4.2,
+    maxInertiaDegPerSec: 135,
     minStopVelDegPerSec: 0.08,
   },
 
   // 触控 / 鼠标 / 键盘灵敏度
   pointer: {
-    dragDegPerScreenWidth: 165,      // 横拖整屏对应的基准经度转角（随缩放自动变细）
+    dragDegPerScreenWidth: 165,
     wheelZoomSpeed: 0.0014,
     keyRotateDeg: 8.0,
     keyZoomStep: 0.16,
   },
 
-  // One Euro 滤波器参数（按检测时间戳运行）
+  // One Euro 滤波器参数（V1.1 修正 prevRaw 导数定义 + 2D 速度模长 + ln(scale) 滤波）
   filters: {
-    palmMinCutoff: 1.0,              // Hz
-    palmBeta: 0.012,
-    palmDCutoff: 1.0,
-    scaleMinCutoff: 0.6,             // Hz
-    scaleBeta: 0.008,
-    scaleDCutoff: 1.0,
+    useLegacyDerivativeBug: false,   // ?preset=v1 时回滚旧行为做同机 A/B
+    palmMinCutoff: 1.3,              // Hz (改前 1.0)
+    palmBeta: 10.0,                  // 无量纲速度增益 (改前 0.012)
+    palmDCutoff: 3.0,                // Hz (改前 1.0)
+    palmMaxCutoff: 12.0,             // 上限 12Hz
+    palmNoiseFloor: 0.025,           // 导数噪声地板 0.025 画幅/s
+    scaleMinCutoff: 1.3,             // Hz, 作用于 ln(scale) (V1: 0.6; brief 起点 1.0 -> 调优 1.3)
+    scaleBeta: 16.0,                 // 作用于 ln(scale)/s (V1: 0.008; brief 起点 7.0 -> 调优 16.0 压滞后至~150ms)
+    scaleDCutoff: 3.0,               // Hz (V1: 1.0; brief 起点 2.5 -> 调优 3.0)
+    scaleMaxCutoff: 12.0,            // 上限 12Hz (brief 起点 10.0 -> 调优 12.0)
+    scaleNoiseFloor: 0.05,           // 噪声地板 0.05 ln/s (brief 起点 0.07 -> 调优 0.05)
+    skeletonPointTauMs: 36,          // 骨架显示逐点轻平滑 EMA
   },
 
-  // 隔空手势核心参数（第 5 节）
-  gesture: {
-    enterOpenCount: 3,               // 张开手掌（>=3 非拇指伸直）连续 3 帧进入抓住
-    exitFistCount: 3,                // 握拳（<=1 伸直）连续 3 帧松手
-    exitGeneralCount: 4,             // 非明确握拳但持续不满足张掌 4 帧退出（滞回）
-    lostHandTimeoutMs: 220,          // 150-300ms 离开画面自动松手 + 惯性滑停
-    activeZoneRatio: 0.70,           // 只取画面中间 70% 区域映射
-    yawSpanDegAt1x: 155,             // 中间 70% 画幅对应的经度满幅转动角（随 zoom 变细）
-    pitchSpanDegAt1x: 95,            // 中间 70% 画幅对应的纬度满幅转动角
-    palmDeadzoneNorm: 0.0055,        // 掌心软死区 ~0.55% 画幅（停手零飘移）
-    scaleLogDeadzone: 0.045,         // 缩放对数比软死区 0.045
-    scaleZoomGain: 2.60,             // 掌尺度增大约 40% (ln(1.4)=0.336, 减死区 0.291 * 2.6 ≈ log(2.13)~2.4x)
-    rampInMs: 250,                   // 张掌确认后前 250ms 增益从 0 线性升到 1
-    outlierPalmJump: 0.20,           // 单帧掌心跳变 > 20% 画幅视为跳点重锚/丢弃
-    outlierScaleJump: 0.25,          // 单帧掌尺度跳变 > 25% 视为跳点
-    minPalmScale: 0.058,             // 太远阈值 -> 提示「靠近一点」
-    maxPalmScale: 0.36,              // 太近贴脸阈值 -> 提示「远一点」
-    // 转与推防串轴互相降权
-    crossAxis: {
-      scaleVelSuppressThresh: 0.55,  // ln(scale)/s 明显推拉速率
-      palmVelQuietThresh: 0.16,      // 掌心基本不动速率
-      palmVelSuppressThresh: 0.38,   // 明显横移速率
-      scaleVelQuietThresh: 0.22,     // 掌尺度稳定速率
-      minGain: 0.25,                 // 被抑制轴临时降权到 25%
-      recoverTauMs: 80,              // ~80ms 连续恢复，不硬切
+  // 第一批：五指身份识别与单指状态机参数
+  fingers: {
+    metricTauMs: 48,                 // E/A/P 状态量轻平滑 EMA (40~60ms)
+    extendEnter: 0.89,               // 进伸直 E >= 0.89
+    extendExit: 0.83,                // 出伸直 E < 0.83
+    curlEnter: 0.65,                 // 进弯曲 E <= 0.65
+    curlExit: 0.74,                  // 出弯曲 E > 0.74
+    mcpFoldBlockCos: 0.25,           // MCP 折入掌心严重弯曲时阻止进伸直
+    confirmMinFrames: 2,             // >= 2 张可信帧
+    confirmMs: 60,                   // 证据 >= 60ms (毫秒制)
+    pinchEnter: 0.28,                // P = |4-8|/掌宽 < 0.28 进 pinch
+    pinchExit: 0.42,                 // P > 0.42 出 pinch
+    edgeMargin: 0.02,                // < 0.02 或 > 0.98 判贴边
+    boneRatioMin: 0.60,              // 骨段长偏离基线 < 0.60 强异常
+    boneRatioMax: 1.55,              // 骨段长偏离基线 > 1.55 强异常
+    impossibleJointCos: 0.68,        // 关节反折不可能角阈值
+    tipJumpPalmRatio: 0.35,          // 指尖单帧跳 > 0.35 掌宽判异常
+    freezeHoldMs: 150,               // 单指失信冻结虚线保持 <= 150ms
+    recoverFrames: 2,                // 恢复需连续 2 张可信帧
+    handednessMinScore: 0.75,        // 左右手采信分数 >= 0.75
+    handednessWindow: 5,             // 5 帧窗口
+    handednessLockCount: 4,          // 5 帧中 4 帧同标签锁定
+    handednessResetLostMs: 600,      // 整手丢失 >= 600ms 重投票
+    colors: {
+      thumb: '#F4C76B',              // 拇 琥珀
+      index: '#56B4E9',              // 食 天蓝
+      middle: '#42C7A5',             // 中 青绿
+      ring: '#D991C5',               // 无 粉紫
+      pinky: '#F28C58',              // 小 珊瑚橙
+      palm: '#8E99A8',               // 掌 中性灰
     },
   },
 
-  // MediaPipe Hand Landmarker 识别参数
-  hand: {
-    minHandDetectionConfidence: 0.60,
-    minHandPresenceConfidence: 0.60,
-    minTrackingConfidence: 0.55,
-    desktopVideo: { width: 640, height: 480, fps: 30, maxLongSide: 480, targetHz: 30 },
-    mobileVideo: { width: 480, height: 360, fps: 30, maxLongSide: 384, targetHz: 20 },
-    fallbackHzSteps: [20, 15, 10],
+  // 第二批 & 第三批：隔空手势核心参数
+  gesture: {
+    useV1LegacyMode: false,          // ?preset=v1 回滚旧数根数+硬松手逻辑
+    // 时间制姿态确认（均需 >= 2 独立有效帧）
+    enterOpenMs: 65,
+    exitFistMs: 50,
+    exitHoldMs: 120,
+    minConfirmFrames: 2,
+    // 旧版帧数参数（仅 ?preset=v1 使用）
+    enterOpenCount: 3,
+    exitFistCount: 3,
+    exitGeneralCount: 4,
+
+    // 映射与死区
+    activeZoneRatio: 0.70,
+    yawSpanDegAt1x: 155,
+    pitchSpanDegAt1x: 95,
+    rotHysteresis: {
+      startRadius: 0.0015,           // 0.0015 画幅二维位移滞回启动半径
+      relockWindowMs: 100,           // 最近 100ms 窗口
+      relockDiameter: 0.0008,        // 位置直径 <= 0.0008
+      relockSpeed: 0.008,            // 且速度 < 0.008 画幅/s 重新锁定
+    },
+    palmDeadzoneNorm: 0.0055,        // V1 兼容保留
+    scaleLogHysteresis: 0.015,       // V1.1 缩放对数位置滞回 ±0.015 (改前软死区 0.045)
+    scaleLogDeadzone: 0.045,         // V1 兼容保留
+    scaleZoomGain: 3.80,             // V1.1 增益 2.60 -> 3.80
+    effectiveScaleRatioCap: 1.45,    // min(anchor * 1.45, 0.30)
+    effectiveScaleAbsCap: 0.30,
+    rampInMs: 0,                     // V1.1 取消 ramp (0ms，改前 250ms)
+
+    // 距离分区与锚定引导（宽高比校正同口径）
+    minPalmScale: 0.058,             // 极远保护
+    anchorAllowMin: 0.14,            // 允许锚定下限
+    anchorReadyMin: 0.16,            // 就绪理想区下限 (~45cm)
+    anchorReadyMax: 0.19,            // 就绪理想区上限 (~38cm)
+    anchorAllowMax: 0.20,            // 允许锚定上限 (>0.20 提示往后一点再张掌)
+    distEstK: 7.2,                   // 距离估算 k/scale (cm)
+    zoneNormalMax: 0.25,             // <= 0.25 正常驱动
+    zoneWarnMax: 0.29,               // 0.25–0.29 接近轻提示「往后一点」；>= 0.29 近距保护
+    maxPalmScale: 0.36,              // V1 兼容保留
+
+    // 跳点、冻结保持与恢复窗口
+    outlierPalmJump: 0.20,
+    outlierScaleJump: 0.25,
+    shortLostJumpMax: 0.08,          // 短失手复归掌心跳变门槛 < 0.08 画幅
+    nearHoldWindowMs: 600,           // 有近距证据保留接管资格 600ms
+    normalHoldWindowMs: 180,         // 普通横向拿开（无近距证据）180ms 释放
+    lostHandTimeoutMs: 220,          // V1 兼容保留
+    recoverNeedFrames: 3,            // 600ms 内连续 3 有效帧
+    recoverMaxDistShortSide: 0.12,   // 离最后可信位置 <= 短边 12%
+    recoverScaleRatioMin: 0.65,
+    recoverScaleRatioMax: 1.35,
+
+    // 近距丢手推断与顶部大字提示滞回
+    nearInferLookbackMs: 250,
+    nearInferScaleHigh: 0.28,
+    nearInferScaleMid: 0.23,
+    nearInferGrowthWindowMs: 200,
+    nearInferGrowthRatio: 0.10,
+    nearEmptyTriggerMs: 95,          // 空帧持续 80–120ms 即显示「试着把手往后一点」
+    nearReasonMemoryMs: 1200,        // 近端原因记忆 1.2s
+    promptMinShowMs: 350,            // 提示最少显示 350ms
+    promptClearScale: 0.23,          // 恢复后 scale < 0.23
+    promptClearHoldMs: 200,          // 持续 200ms 清除
+
+    // 防串轴（V1.1 修 zoomGain 累计被扣偏移不补回）
+    crossAxis: {
+      velTauMs: 60,                  // 速度 EMA τ60ms
+      evidenceMs: 40,                // 证据持续约 40ms
+      downTauMs: 40,                 // 降权 τ40ms
+      recoverTauMs: 100,             // 恢复 τ100ms
+      scaleVelSuppressThresh: 0.30,  // 推拉主导：尺度速 >= 0.30 ln/s
+      palmVelQuietThresh: 0.12,      // 且掌速 <= 0.12 画幅/s
+      rotSuppressedGain: 0.35,       // -> rotGain 压到 0.35
+      palmVelSuppressThresh: 0.28,   // 平移主导：掌速 >= 0.28 画幅/s
+      scaleVelQuietThresh: 0.14,     // 且尺度速 <= 0.14 ln/s
+      zoomSuppressedGain: 0.45,      // -> zoomGain 压到 0.45
+      minGain: 0.25,                 // V1 兼容保留
+    },
+
+    // 默认关闭的实验开关
+    flags: {
+      pinchControl: false,           // ?pinch=1
+      predictRot: false,             // ?predict=1
+      predictHorizonMs: 19,          // 18~20ms
+      predictMaxNorm: 0.005,         // 封顶 0.005 画幅 (~1.1°)
+    },
   },
 
-  // 性能预算与自动升降档（第 7 节）
+  // MediaPipe Hand Landmarker 识别与调度参数
+  hand: {
+    // 模型吃未镜像全帧：前置摄像头未镜像原图中物理右手在画面左侧，MediaPipe 默认按自拍镜像假设输出标签，
+    // 因此 flipHandednessLabel=true 将未镜像帧标签校正为用户真实左右手（支持 ?fliphand=0|1 现场校准）
+    flipHandednessLabel: true,
+    minHandDetectionConfidence: 0.55, // 改前 0.60
+    minHandPresenceConfidence: 0.50,  // 改前 0.60
+    minTrackingConfidence: 0.55,      // 保持 0.55
+    lowConfPreset: {
+      minHandDetectionConfidence: 0.50,
+      minHandPresenceConfidence: 0.45,
+      minTrackingConfidence: 0.45,
+    },
+    videoRequest: {
+      width: 640,
+      height: 480,
+      idealFps: 30,
+      maxFps: 30,
+    },
+    defaultLongSide: 480,            // 送模长边 480 (?res=512 实验开关)
+    padScaleFlag: 1.0,               // ?pad=0.85 时缩进喂图实验，默认 1.0 关
+    // 双向升降档阶梯：480@30 -> 384@30 -> 384@24 -> 384@20 -> 384@15
+    ladder: [
+      { longSide: 480, targetHz: 30, maxE2eP95Ms: 46, minRatioHz: 0.80 },
+      { longSide: 384, targetHz: 30, maxE2eP95Ms: 48, minRatioHz: 0.80 },
+      { longSide: 384, targetHz: 24, maxE2eP95Ms: 56, minRatioHz: 0.80 },
+      { longSide: 384, targetHz: 20, maxE2eP95Ms: 66, minRatioHz: 0.80 },
+      { longSide: 384, targetHz: 15, maxE2eP95Ms: 85, minRatioHz: 0.75 },
+    ],
+    governor: {
+      windowMs: 3000,                // 3s 健康窗
+      downgradeWindows: 2,           // 连续 2 窗超标降档
+      upgradeHoldMs: 15000,          // 稳定 15s 试升档
+      cooldownMs: 30000,             // 失败冷却 30s
+    },
+    workerProbe: {
+      maxTransferP95Ms: 6,
+      maxRenderP95Ms: 20,
+      maxE2eWorsenMs: 10,
+      maxHzDropRatio: 0.05,
+      minRenderImproveMs: 4,
+    },
+    desktopVideo: { width: 640, height: 480, fps: 30, maxLongSide: 480, targetHz: 30 },
+    mobileVideo: { width: 640, height: 480, fps: 30, maxLongSide: 480, targetHz: 30 },
+    fallbackHzSteps: [24, 20, 15],
+  },
+
+  // WebGL 渲染性能档位（保持不变）
   tiers: {
     desktopHigh: {
       name: 'desktop-high',
@@ -183,17 +328,96 @@ export const CONFIG = {
   },
 
   perfGovernor: {
-    frameBudgetMs: 21.5,             // 持续低于 ~46fps 触发降档评估
-    downgradeHoldSec: 2.5,           // 连续 2.5s 超标降档
-    healthyFrameMs: 17.2,            // 稳定接近 60fps
-    upgradeHoldSec: 10.0,            // 连续 10s 健康升档
-    cooldownSec: 5.0,                // 升降档至少间隔 5s
+    frameBudgetMs: 21.5,
+    downgradeHoldSec: 2.5,
+    healthyFrameMs: 17.2,
+    upgradeHoldSec: 10.0,
+    cooldownSec: 5.0,
   },
 
   storageKeys: {
     onboardingDone: 'ssck_onboard_v1',
   },
 };
+
+/**
+ * 按 URL 查询参数应用一键回滚 (?preset=v1) 与默认关闭的实验开关
+ */
+export function applyUrlFlagsToConfig(params) {
+  // 先恢复 V1.1 标准默认值，避免多次调用或 A/B 切换残留状态
+  CONFIG.presetName = 'v1.1';
+  CONFIG.gesture.useV1LegacyMode = false;
+  CONFIG.filters.useLegacyDerivativeBug = false;
+  CONFIG.filters.palmMinCutoff = 1.3;
+  CONFIG.filters.palmBeta = 10.0;
+  CONFIG.filters.palmDCutoff = 3.0;
+  CONFIG.filters.palmMaxCutoff = 12.0;
+  CONFIG.filters.palmNoiseFloor = 0.025;
+  CONFIG.filters.scaleMinCutoff = 1.3;
+  CONFIG.filters.scaleBeta = 16.0;
+  CONFIG.filters.scaleDCutoff = 3.0;
+  CONFIG.filters.scaleMaxCutoff = 12.0;
+  CONFIG.filters.scaleNoiseFloor = 0.05;
+  CONFIG.gesture.scaleZoomGain = 3.80;
+  CONFIG.gesture.rampInMs = 0;
+  CONFIG.gesture.flags.pinchControl = false;
+  CONFIG.gesture.flags.predictRot = false;
+  CONFIG.hand.flipHandednessLabel = true;
+  CONFIG.hand.minHandDetectionConfidence = 0.55;
+  CONFIG.hand.minHandPresenceConfidence = 0.50;
+  CONFIG.hand.minTrackingConfidence = 0.55;
+  CONFIG.hand.defaultLongSide = 480;
+  CONFIG.hand.ladder[0].longSide = 480;
+  CONFIG.hand.videoRequest.idealFps = 30;
+  CONFIG.hand.videoRequest.maxFps = 30;
+  CONFIG.hand.padScaleFlag = 1.0;
+  CONFIG.hand.mobileVideo = { width: 640, height: 480, fps: 30, maxLongSide: 480, targetHz: 30 };
+
+  if (!params) return CONFIG;
+
+  if (params.get('preset') === 'v1') {
+    CONFIG.presetName = 'v1';
+    CONFIG.gesture.useV1LegacyMode = true;
+    CONFIG.filters.useLegacyDerivativeBug = true;
+    CONFIG.filters.palmMinCutoff = 1.0;
+    CONFIG.filters.palmBeta = 0.012;
+    CONFIG.filters.palmDCutoff = 1.0;
+    CONFIG.filters.scaleMinCutoff = 0.6;
+    CONFIG.filters.scaleBeta = 0.008;
+    CONFIG.filters.scaleDCutoff = 1.0;
+    CONFIG.gesture.scaleZoomGain = 2.60;
+    CONFIG.gesture.rampInMs = 250;
+    CONFIG.hand.minHandDetectionConfidence = 0.60;
+    CONFIG.hand.minHandPresenceConfidence = 0.60;
+    CONFIG.hand.minTrackingConfidence = 0.55;
+    CONFIG.hand.mobileVideo = { width: 480, height: 360, fps: 30, maxLongSide: 384, targetHz: 20 };
+  }
+
+  if (params.get('conf') === 'low') {
+    Object.assign(CONFIG.hand, CONFIG.hand.lowConfPreset);
+  }
+  if (params.get('res') === '512') {
+    CONFIG.hand.defaultLongSide = 512;
+    CONFIG.hand.ladder[0].longSide = 512;
+  }
+  if (params.get('fps') === '60') {
+    CONFIG.hand.videoRequest.idealFps = 60;
+    CONFIG.hand.videoRequest.maxFps = 60;
+  }
+  if (params.get('pad') === '0.85') {
+    CONFIG.hand.padScaleFlag = 0.85;
+  }
+  if (params.get('pinch') === '1') {
+    CONFIG.gesture.flags.pinchControl = true;
+  }
+  if (params.get('predict') === '1') {
+    CONFIG.gesture.flags.predictRot = true;
+  }
+  if (params.has('fliphand')) {
+    CONFIG.hand.flipHandednessLabel = params.get('fliphand') !== '0';
+  }
+  return CONFIG;
+}
 
 export function detectIsMobileDevice() {
   const smallScreen = Math.min(window.innerWidth, window.innerHeight) <= 620;

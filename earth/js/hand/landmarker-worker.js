@@ -1,10 +1,8 @@
 /**
  * MediaPipe Hand Landmarker Web Worker 线程实现 (js/hand/landmarker-worker.js)
- * 通过 ?hand=worker 启用：
- * - 采用 Classic Worker，使 Emscripten 生成的非严格模式 vision_wasm_internal.js 可由 MediaPipe 原生 importScripts(blob:) 加载
- * - 动态 import(visionBundleUrl) 引入 HandLandmarker，零外部请求
- * - 接收主线程零拷贝 transfer 过来的缩放后 ImageBitmap 帧执行 detectForVideo
- * - 优先使用 GPU delegate（OffscreenCanvas WebGL2），若受限则自动回退 CPU delegate
+ * V1.1 升级：
+ * - 统一回传 landmarks、worldLandmarks、handedness(label+score)、送模尺寸 inputWidth/inputHeight、mediaTimeSec 与 inferMs
+ * - 支持 Classic Worker + 本地 blob: Wasm 胶水加载，零外部请求
  */
 let HandLandmarker = null;
 let landmarker = null;
@@ -23,6 +21,24 @@ async function createWithDelegate(wasmFileset, modelUint8, minDet, minPres, minT
     minHandPresenceConfidence: minPres,
     minTrackingConfidence: minTrack,
   });
+}
+
+function extractHandResult(res) {
+  const lmRaw = res?.landmarks?.[0] || null;
+  const wlmRaw = res?.worldLandmarks?.[0] || null;
+  const hArr = res?.handednesses?.[0] || res?.handedness?.[0] || null;
+  const h0 = hArr?.[0] || null;
+
+  return {
+    landmarks: lmRaw ? lmRaw.map((p) => ({ x: p.x, y: p.y, z: p.z })) : null,
+    worldLandmarks: wlmRaw ? wlmRaw.map((p) => ({ x: p.x, y: p.y, z: p.z })) : null,
+    handedness: h0
+      ? {
+          label: h0.categoryName || h0.displayName || '',
+          score: typeof h0.score === 'number' ? h0.score : 0,
+        }
+      : null,
+  };
 }
 
 self.onmessage = async (ev) => {
@@ -92,20 +108,32 @@ self.onmessage = async (ev) => {
   }
 
   if (msg.type === 'detect') {
-    const { bitmap, timestampMs } = msg;
+    const { bitmap, timestampMs, mediaTimeSec, dispatchWallMs } = msg;
+    const w = bitmap?.width || 640;
+    const h = bitmap?.height || 480;
     if (!landmarker || !bitmap) {
       bitmap?.close?.();
-      self.postMessage({ type: 'result', landmarks: null, inferMs: 0, timestampMs });
+      self.postMessage({
+        type: 'result',
+        landmarks: null,
+        worldLandmarks: null,
+        handedness: null,
+        inputWidth: w,
+        inputHeight: h,
+        inferMs: 0,
+        timestampMs,
+        mediaTimeSec,
+        dispatchWallMs,
+      });
       return;
     }
 
     const t0 = performance.now();
     try {
       let inputSource = bitmap;
-      // 若 OffscreenCanvas 可用，提供标准画布上下文兼容 GPU/CPU 两种管线
       if (typeof OffscreenCanvas !== 'undefined') {
-        if (!workCanvas || workCanvas.width !== bitmap.width || workCanvas.height !== bitmap.height) {
-          workCanvas = new OffscreenCanvas(bitmap.width, bitmap.height);
+        if (!workCanvas || workCanvas.width !== w || workCanvas.height !== h) {
+          workCanvas = new OffscreenCanvas(w, h);
           workCtx = workCanvas.getContext('2d', { willReadFrequently: false });
         }
         workCtx.drawImage(bitmap, 0, 0);
@@ -114,8 +142,17 @@ self.onmessage = async (ev) => {
 
       const res = landmarker.detectForVideo(inputSource, timestampMs);
       const inferMs = performance.now() - t0;
-      const lm = res?.landmarks?.[0] ? res.landmarks[0].map((p) => ({ x: p.x, y: p.y, z: p.z })) : null;
-      self.postMessage({ type: 'result', landmarks: lm, inferMs, timestampMs });
+      const extracted = extractHandResult(res);
+      self.postMessage({
+        type: 'result',
+        ...extracted,
+        inputWidth: w,
+        inputHeight: h,
+        inferMs,
+        timestampMs,
+        mediaTimeSec,
+        dispatchWallMs,
+      });
     } catch (err) {
       self.postMessage({
         type: 'detect-error',

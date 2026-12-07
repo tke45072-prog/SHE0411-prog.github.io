@@ -1,11 +1,9 @@
 /**
  * 统一视角与镜头弹簧控制器 (js/input/controller.js)
- * 鼠标、触摸、键盘、摄像头隔空手势全部汇聚到此控制器：
- * - 共用同一套临界阻尼弹簧（旋转半衰期 60ms，缩放半衰期 90ms）与松手惯性
- * - 抓住期间零飘移；松手后才有带上限的惯性滑停
- * - 触屏/鼠标一碰立即接管手势
- * - 复位走四元数球面插值 (slerp) + cubic-bezier(0.65,0,0.35,1)，转角 > 90° 中途先拉远 10% 再推回
- * - 静止 4s 后 2.4°/s 极慢自转（prefers-reduced-motion 自动关闭自转与惯性）
+ * V1.1 升级：
+ * - 触控/鼠标/键盘弹簧保持 60ms / 90ms 不动
+ * - 手势控制时使用专属快弹簧（30Hz 档 35/50ms，24Hz 42/60，20Hz 50/70，15Hz 65/90）
+ * - 支持 freezeGestureAtCurrentPose() 首帧立即冻结到当前渲染姿态并清零弹簧与惯性速度（供 600ms/180ms 冻结保持窗使用）
  */
 import * as THREE from '../../vendor/three.module.js';
 import { CONFIG } from '../config.js';
@@ -16,17 +14,19 @@ export class GlobeViewController {
   constructor(camera) {
     this.camera = camera;
     this.reducedMotion =
-      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
-    window.matchMedia?.('(prefers-reduced-motion: reduce)')?.addEventListener?.('change', (e) => {
-      this.reducedMotion = e.matches;
-    });
+      typeof window !== 'undefined'
+        ? (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false)
+        : false;
+    if (typeof window !== 'undefined') {
+      window.matchMedia?.('(prefers-reduced-motion: reduce)')?.addEventListener?.('change', (e) => {
+        this.reducedMotion = e.matches;
+      });
+    }
 
-    // 当前渲染姿态（连续经度以支持无限顺滑跨日界线旋转）
     this.lonUnwrapped = CONFIG.camera.defaultLonDeg;
     this.latDeg = CONFIG.camera.defaultLatDeg;
     this.zoom = 1.0;
 
-    // 弹簧目标值与内部速度
     this.targetLon = this.lonUnwrapped;
     this.targetLat = this.latDeg;
     this.targetZoom = 1.0;
@@ -35,21 +35,18 @@ export class GlobeViewController {
     this.springVelLat = 0;
     this.springVelZoom = 0;
 
-    // 松手惯性角速度（度/秒），仅在非按住状态下积分
     this.inertiaVelLon = 0;
     this.inertiaVelLat = 0;
     this.trackedVelLon = 0;
     this.trackedVelLat = 0;
 
-    // 控制权状态：'none' | 'pointer' | 'gesture'
-    this.activeSource = 'none';
-    this.pointerOverrideCounter = 0; // 每次触控按下自增，通知手势模块重锚
-    this.lastInteractionMs = performance.now();
+    this.activeSource = 'none'; // 'none' | 'pointer' | 'gesture'
+    this.gestureFrozen = false;
+    this.gestureRateHz = 30;
+    this.pointerOverrideCounter = 0;
+    this.lastInteractionMs = typeof performance !== 'undefined' ? performance.now() : 0;
 
-    // 程序化复位动画状态
     this.resetAnim = null;
-
-    // 首屏入场动画地球缩放因子 (0.92 -> 1.0)
     this.introScale = CONFIG.animation.introEarthStartScale;
 
     this.overviewDistance = 5.0;
@@ -61,20 +58,17 @@ export class GlobeViewController {
     this._qCur = new THREE.Quaternion();
     this._uVec = new THREE.Vector3();
 
-    this.recomputeOverviewDistance(window.innerWidth, window.innerHeight, false);
+    const initW = typeof window !== 'undefined' ? window.innerWidth : 1280;
+    const initH = typeof window !== 'undefined' ? window.innerHeight : 800;
+    this.recomputeOverviewDistance(initW, initH, false);
   }
 
-  /**
-   * 按「总览时地球直径占屏高约 45%」反算默认镜头距离
-   */
   recomputeOverviewDistance(viewportW, viewportH, isMobile) {
     this.isMobileLayout = Boolean(isMobile);
     const fovRad = (CONFIG.camera.fovDeg * Math.PI) / 180;
     const tanHalfFov = Math.tan(fovRad * 0.5);
     const R = CONFIG.camera.earthRadius;
 
-    // 精确投射公式：屏幕投影半高比例 hRatio = R / sqrt(d^2 - R^2) / tan(fov/2)
-    // 在 390x844 手机上 320px / 844px ≈ 0.38~0.45，取移动端与窄屏适配保护防止地球溢出左右边缘
     let diamRatio = CONFIG.camera.overviewScreenHeightRatio;
     const aspect = viewportW / Math.max(1, viewportH);
     const maxWidthDiamRatio = aspect * 0.84;
@@ -82,13 +76,33 @@ export class GlobeViewController {
       diamRatio = maxWidthDiamRatio;
     }
 
-    const halfSpan = (diamRatio * 0.5) * tanHalfFov;
+    const halfSpan = diamRatio * 0.5 * tanHalfFov;
     const sinAlpha = halfSpan / Math.sqrt(1 + halfSpan * halfSpan);
     this.overviewDistance = R / Math.max(0.05, sinAlpha);
   }
 
-  markActivity() {
-    this.lastInteractionMs = performance.now();
+  markActivity(nowMs) {
+    const t = typeof performance !== 'undefined' ? performance.now() : 0;
+    this.lastInteractionMs = nowMs !== undefined ? nowMs : Math.max(this.lastInteractionMs, t);
+  }
+
+  setGestureRateHz(hz) {
+    if (hz >= 27) this.gestureRateHz = 30;
+    else if (hz >= 22) this.gestureRateHz = 24;
+    else if (hz >= 17) this.gestureRateHz = 20;
+    else this.gestureRateHz = 15;
+  }
+
+  _getActiveSpringHalfLives() {
+    if (this.activeSource === 'gesture' && !CONFIG.gesture.useV1LegacyMode) {
+      const map = CONFIG.spring.gestureByHz;
+      const tier = map[this.gestureRateHz] || map[30];
+      return tier;
+    }
+    return {
+      rotHalfLifeMs: CONFIG.spring.rotHalfLifeMs,
+      zoomHalfLifeMs: CONFIG.spring.zoomHalfLifeMs,
+    };
   }
 
   cancelResetAnim() {
@@ -97,12 +111,10 @@ export class GlobeViewController {
     }
   }
 
-  /**
-   * 触屏或鼠标按下：立即接管（若当时手势正在控制，强制手势让出控制权）
-   */
   beginPointerHold() {
     this.cancelResetAnim();
     this.activeSource = 'pointer';
+    this.gestureFrozen = false;
     this.pointerOverrideCounter++;
     this.inertiaVelLon = 0;
     this.inertiaVelLat = 0;
@@ -134,7 +146,6 @@ export class GlobeViewController {
     if (this.activeSource !== 'pointer') return;
     this.activeSource = 'none';
     this._commitReleaseInertia(this.trackedVelLon, this.trackedVelLat);
-    // 松手若低于 1.0x 则轻柔回弹到 1.0x
     if (this.targetZoom < 1.0) this.targetZoom = 1.0;
     this.markActivity();
   }
@@ -166,18 +177,18 @@ export class GlobeViewController {
     this.markActivity();
   }
 
-  /**
-   * 手势接管锚定：返回当前精确姿态作为手势锚点，地球零跳动
-   */
   beginGestureHold() {
-    if (this.activeSource === 'pointer') return null; // 触控优先
+    if (this.activeSource === 'pointer') return null;
     this.cancelResetAnim();
     this.activeSource = 'gesture';
+    this.gestureFrozen = false;
     this.inertiaVelLon = 0;
     this.inertiaVelLat = 0;
     this.trackedVelLon = 0;
     this.trackedVelLat = 0;
-    // 以当前实际渲染位置锚定，确保接手瞬间零跳变
+    this.springVelLon = 0;
+    this.springVelLat = 0;
+    this.springVelZoom = 0;
     this.targetLon = this.lonUnwrapped;
     this.targetLat = this.latDeg;
     this.targetZoom = Math.max(1.0, Math.min(CONFIG.camera.maxZoom, this.zoom));
@@ -190,8 +201,33 @@ export class GlobeViewController {
     };
   }
 
+  /**
+   * 首帧冻结保持：立刻对齐当前显示姿态，清零弹簧残余速度与惯性速度，零甩飞
+   */
+  freezeGestureAtCurrentPose() {
+    if (this.activeSource !== 'gesture') return null;
+    this.gestureFrozen = true;
+    this.targetLon = this.lonUnwrapped;
+    this.targetLat = this.latDeg;
+    this.targetZoom = Math.max(1.0, Math.min(CONFIG.camera.maxZoom, this.zoom));
+    this.springVelLon = 0;
+    this.springVelLat = 0;
+    this.springVelZoom = 0;
+    this.trackedVelLon = 0;
+    this.trackedVelLat = 0;
+    this.inertiaVelLon = 0;
+    this.inertiaVelLat = 0;
+    this.markActivity();
+    return {
+      lon: this.lonUnwrapped,
+      lat: this.latDeg,
+      zoom: this.targetZoom,
+    };
+  }
+
   setGestureTarget({ lon, lat, zoom, dtSec }) {
     if (this.activeSource !== 'gesture') return;
+    this.gestureFrozen = false;
     const clampedLat = Math.max(-CONFIG.camera.maxLatDeg, Math.min(CONFIG.camera.maxLatDeg, lat));
     const clampedZoom = Math.max(1.0, Math.min(CONFIG.camera.maxZoom, zoom));
 
@@ -211,9 +247,16 @@ export class GlobeViewController {
   endGestureHold({ withInertia = true } = {}) {
     if (this.activeSource !== 'gesture') return;
     this.activeSource = 'none';
+    this.gestureFrozen = false;
     if (withInertia) {
       this._commitReleaseInertia(this.trackedVelLon, this.trackedVelLat);
     } else {
+      this.targetLon = this.lonUnwrapped;
+      this.targetLat = this.latDeg;
+      this.targetZoom = Math.max(1.0, Math.min(CONFIG.camera.maxZoom, this.zoom));
+      this.springVelLon = 0;
+      this.springVelLat = 0;
+      this.springVelZoom = 0;
       this.inertiaVelLon = 0;
       this.inertiaVelLat = 0;
     }
@@ -240,13 +283,9 @@ export class GlobeViewController {
     this.inertiaVelLat = vLat * scale * 0.75;
   }
 
-  /**
-   * 触发程序化复位动画：
-   * 900ms + 按转角加时（最长 1400ms），cubic-bezier(0.65,0,0.35,1)，四元数插值，
-   * 转角 > 90° 时中途先拉远 10% 再推回。
-   */
   resetToDefault() {
     this.activeSource = 'none';
+    this.gestureFrozen = false;
     this.pointerOverrideCounter++;
     this.inertiaVelLon = 0;
     this.inertiaVelLat = 0;
@@ -275,7 +314,7 @@ export class GlobeViewController {
     this._qEnd.setFromUnitVectors(new THREE.Vector3(1, 0, 0), v1);
 
     this.resetAnim = {
-      startMs: performance.now(),
+      startMs: typeof performance !== 'undefined' ? performance.now() : 0,
       durationMs,
       qStart: this._qStart.clone(),
       qEnd: this._qEnd.clone(),
@@ -305,7 +344,6 @@ export class GlobeViewController {
 
       let z = this.resetAnim.startZoom + (this.resetAnim.endZoom - this.resetAnim.startZoom) * eased;
       if (this.resetAnim.needsPullback) {
-        // 中途拉远 10%（即缩放倍数临时减小约 9.1%）
         const arcDip = Math.sin(Math.PI * eased) * CONFIG.animation.resetPullbackRatio;
         z = z / (1 + arcDip);
       }
@@ -323,7 +361,6 @@ export class GlobeViewController {
         this.lastInteractionMs = nowMs;
       }
     } else {
-      // 1. 仅在松手状态积分惯性或静止 4s 后极慢自转
       if (this.activeSource === 'none') {
         const speed = Math.hypot(this.inertiaVelLon, this.inertiaVelLat);
         if (speed > CONFIG.spring.minStopVelDegPerSec) {
@@ -335,23 +372,25 @@ export class GlobeViewController {
           const decay = Math.exp(-CONFIG.spring.inertiaDecayPerSec * dt);
           this.inertiaVelLon *= decay;
           this.inertiaVelLat *= decay;
-          this.lastInteractionMs = nowMs; // 惯性滑停完再开始计 4s 静止自转
+          this.lastInteractionMs = nowMs;
         } else {
           this.inertiaVelLon = 0;
           this.inertiaVelLat = 0;
           if (!this.reducedMotion && nowMs - this.lastInteractionMs >= CONFIG.animation.idleDelayMs) {
-            // 地球自西向东自转 => 视角中心经度缓慢向西移 (-2.4°/s)
             this.targetLon -= CONFIG.animation.idleRotateDegPerSec * dt;
           }
         }
+      } else {
+        this.lastInteractionMs = nowMs;
       }
 
-      // 2. 临界阻尼弹簧平滑推进到目标姿态
+      const { rotHalfLifeMs, zoomHalfLifeMs } = this._getActiveSpringHalfLives();
+
       const sLon = stepCriticallyDamped(
         this.lonUnwrapped,
         this.springVelLon,
         this.targetLon,
-        CONFIG.spring.rotHalfLifeMs,
+        rotHalfLifeMs,
         dt
       );
       this.lonUnwrapped = sLon.value;
@@ -361,7 +400,7 @@ export class GlobeViewController {
         this.latDeg,
         this.springVelLat,
         this.targetLat,
-        CONFIG.spring.rotHalfLifeMs,
+        rotHalfLifeMs,
         dt
       );
       this.latDeg = Math.max(-CONFIG.camera.maxLatDeg, Math.min(CONFIG.camera.maxLatDeg, sLat.value));
@@ -371,32 +410,32 @@ export class GlobeViewController {
         this.zoom,
         this.springVelZoom,
         this.targetZoom,
-        CONFIG.spring.zoomHalfLifeMs,
+        zoomHalfLifeMs,
         dt
       );
       this.zoom = sZoom.value;
       this.springVelZoom = sZoom.velocity;
     }
 
-    // 3. 应用相机位置与朝向（含首屏入场缩放与手机端 48% 视觉中心微偏置）
-    const effectiveZoom = Math.max(0.75, this.zoom * this.introScale);
-    const camDist = this.overviewDistance / effectiveZoom;
-    const wrappedLon = wrapLonDeg(this.lonUnwrapped);
+    if (this.camera) {
+      const effectiveZoom = Math.max(0.75, this.zoom * this.introScale);
+      const camDist = this.overviewDistance / effectiveZoom;
+      const wrappedLon = wrapLonDeg(this.lonUnwrapped);
 
-    latLonToVec3(this.latDeg, wrappedLon, camDist, this._tmpPos);
-    this.camera.position.copy(this._tmpPos);
-    this.camera.up.set(0, 1, 0);
+      latLonToVec3(this.latDeg, wrappedLon, camDist, this._tmpPos);
+      this.camera.position?.copy?.(this._tmpPos);
+      this.camera.up?.set?.(0, 1, 0);
 
-    if (this.isMobileLayout) {
-      // 手机 390x844 让地球中心落在可用高度约 48%（即向屏幕上方微移 2% 视高）
-      const fovRad = (CONFIG.camera.fovDeg * Math.PI) / 180;
-      const worldHeightAtOrigin = 2 * camDist * Math.tan(fovRad * 0.5);
-      const yShift = worldHeightAtOrigin * CONFIG.camera.mobileCenterYOffsetRatio;
-      this._tmpTarget.set(0, yShift, 0);
-    } else {
-      this._tmpTarget.set(0, 0, 0);
+      if (this.isMobileLayout) {
+        const fovRad = (CONFIG.camera.fovDeg * Math.PI) / 180;
+        const worldHeightAtOrigin = 2 * camDist * Math.tan(fovRad * 0.5);
+        const yShift = worldHeightAtOrigin * CONFIG.camera.mobileCenterYOffsetRatio;
+        this._tmpTarget.set(0, yShift, 0);
+      } else {
+        this._tmpTarget.set(0, 0, 0);
+      }
+      this.camera.lookAt?.(this._tmpTarget);
     }
-    this.camera.lookAt(this._tmpTarget);
 
     const zoomProgress = Math.max(
       0,
@@ -405,10 +444,10 @@ export class GlobeViewController {
 
     return {
       latDeg: this.latDeg,
-      lonDeg: wrappedLon,
+      lonDeg: wrapLonDeg(this.lonUnwrapped),
       zoomFactor: this.zoom,
       zoomProgress,
-      camDist,
+      camDist: this.overviewDistance / Math.max(0.75, this.zoom * this.introScale),
     };
   }
 }

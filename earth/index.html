@@ -41,9 +41,17 @@
     <div class="hand-cursor__hint"></div>
   </div>
 
-  <!-- 右下角 72px 21点手部骨架小圆（无摄像头画面） -->
-  <div id="hand-skeleton" aria-hidden="true">
-    <canvas width="144" height="144"></canvas>
+  <!-- 近距离大字强提示横幅 + 边缘柔和光晕（无 backdrop-filter，仅动 transform/opacity） -->
+  <div id="near-prompt-banner" role="status" aria-live="polite" aria-hidden="true">
+    <div class="near-banner__edge-glow"></div>
+    <div class="near-banner__pill">
+      <span class="near-banner__text">试着把手往后一点</span>
+    </div>
+  </div>
+
+  <!-- 右下角 128×96 / 点按展开 288×216 固定画幅五指骨架取景框（无摄像头画面） -->
+  <div id="hand-skeleton" role="button" tabindex="0" aria-label="五指骨架取景框（点击展开或收起）">
+    <canvas width="256" height="192"></canvas>
   </div>
 
   <!-- 首次开启手势引导卡（只出现一次，识别到手自动消失） -->
@@ -77,11 +85,12 @@
     </div>
   </footer>
 
-  <!-- ?debug=1 V0 验证面板 -->
-  <section id="debug-panel" hidden aria-label="V0 调试面板">
+  <!-- ?debug=1 V0/V1.1 验证面板 -->
+  <section id="debug-panel" hidden aria-label="V1.1 调试面板">
     <div class="debug-bar">
-      <span class="debug-title">V0 诊断面板</span>
+      <span class="debug-title">V1.1 诊断面板</span>
       <div class="debug-actions">
+        <button type="button" class="debug-btn" data-debug="export">导出10s</button>
         <button type="button" class="debug-btn" data-debug="copy">复制报告</button>
         <button type="button" class="debug-btn" data-debug="toggle">收起</button>
       </div>

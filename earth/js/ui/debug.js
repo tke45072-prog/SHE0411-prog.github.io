@@ -1,14 +1,22 @@
 /**
- * V0 内置调试与自检面板 (js/ui/debug.js)
- * 通过 ?debug=1 启用（右上角纯色底、可收起、支持一键「复制报告」）：
- * 完整覆盖第 9 节全部指标：
- * - 渲染 fps、帧时间（ms）、当前性能档位、像素比、画布像素数、draw calls
- * - 识别 Hz、单次推理耗时、跑在 Worker 还是主线程
- * - 资源加载方式（base64 分片 / raw）、每个资源的状态 + 字节数 + 耗时 + SHA-256 校验结果
- * - 摄像头状态、实际分辨率
- * - 手势状态、掌心坐标、掌尺度
- * - CSP securitypolicyviolation 拦截记录
+ * V0 + V1.1 内置调试与自检面板 (js/ui/debug.js)
+ * 通过 ?debug=1 启用（右上角纯色底、可收起、支持一键「复制报告」与「导出10s JSON」）：
+ * V1.1 新增指标：
+ * - 每指状态 + E (伸直比) + 可信度，拇指 A (外展度) / P (捏合距) / pinch 状态，左右手锁定结果
+ * - 实际消费 Hz、推理 p50 / p95、全链 e2e p95、当前升降档阶梯 (480@30..384@15)
+ * - 掌尺度 scale、分区 rangeZone、贴边关键点数 edgeLandmarkCount、防串轴增益 rotGain/zoomGain
+ * - 一键导出最近 10 秒 landmarks JSON
  */
+import { CONFIG } from '../config.js';
+import { FINGER_DEFS } from '../input/fingers.js';
+
+const STATE_SHORT = {
+  extended: '直',
+  half: '半',
+  curled: '弯',
+  unknown: '缺',
+};
+
 export class DebugPanel {
   constructor({ enabled = false, cspViolations = [], loader }) {
     this.enabled = Boolean(enabled);
@@ -32,6 +40,7 @@ export class DebugPanel {
     this.assetsEl = this.el.querySelector('[data-debug="assets"]');
     this.toggleBtn = this.el.querySelector('[data-debug="toggle"]');
     this.copyBtn = this.el.querySelector('[data-debug="copy"]');
+    this.exportBtn = this.el.querySelector('[data-debug="export"]');
 
     this.toggleBtn?.addEventListener('click', () => {
       this.collapsed = !this.collapsed;
@@ -45,7 +54,6 @@ export class DebugPanel {
         await navigator.clipboard.writeText(text);
         this.copyBtn.textContent = '已复制';
       } catch {
-        // Fallback textarea copy
         const ta = document.createElement('textarea');
         ta.value = text;
         ta.style.position = 'fixed';
@@ -59,6 +67,27 @@ export class DebugPanel {
       setTimeout(() => {
         if (this.copyBtn) this.copyBtn.textContent = '复制报告';
       }, 1500);
+    });
+
+    this.exportBtn?.addEventListener('click', () => {
+      const g = this._lastState?.gesture;
+      if (!g?.exportRecentLandmarksJson) return;
+      const jsonStr = g.exportRecentLandmarksJson();
+      const blob = new Blob([jsonStr], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `earth-landmarks-10s-${Date.now()}.json`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 4000);
+      if (this.exportBtn) {
+        this.exportBtn.textContent = '已导出';
+        setTimeout(() => {
+          if (this.exportBtn) this.exportBtn.textContent = '导出10s';
+        }, 1400);
+      }
     });
 
     this._lastState = {};
@@ -90,12 +119,38 @@ export class DebugPanel {
     switch (g.state) {
       case 'NO_HAND': return '无手';
       case 'IDLE_HAND': return '有手待抓握';
-      case 'GRABBED': return '张掌抓住';
-      case 'FIST': return '握拳';
+      case 'GRABBED': return `张掌抓住 (${g.rangeZone || 'NORMAL'})`;
+      case 'FROZEN_HOLD': return '冻结保持 (600/180ms)';
+      case 'FIST': return '握拳释放';
       case 'TOO_FAR': return '太远';
-      case 'TOO_CLOSE': return '太近';
+      case 'TOO_CLOSE': return '太近保护';
       default: return g.state;
     }
+  }
+
+  _formatFingersLine(g) {
+    const fs = g?.fingerSnapshot;
+    if (!fs?.fingers) return '-';
+    const parts = [];
+    for (const def of FINGER_DEFS) {
+      const f = fs.fingers[def.key];
+      if (!f) continue;
+      const st = f.trusted ? (STATE_SHORT[f.state] || '缺') : '缺';
+      const eVal = f.smoothE !== null ? f.smoothE.toFixed(2) : '--';
+      parts.push(`${def.zh}${st}(E:${eVal}/c:${f.confidence.toFixed(1)})`);
+    }
+    return parts.join(' ');
+  }
+
+  _formatThumbLine(g) {
+    const fs = g?.fingerSnapshot;
+    if (!fs) return '-';
+    const A = Number(fs.thumbAbduction || 0).toFixed(2);
+    const P = Number(fs.pinchRatio || 0).toFixed(2);
+    const hand = fs.handednessLabel || '待确认';
+    const score = Number(fs.handednessScore || 0).toFixed(2);
+    const edgeCnt = fs.edgeLandmarkCount ?? 0;
+    return `${hand}(${score}) | A:${A} P:${P}${fs.isPinching ? ' [PINCH]' : ''} | 贴边点:${edgeCnt}`;
   }
 
   _buildReportText() {
@@ -108,13 +163,16 @@ export class DebugPanel {
     const mpStr = (canvasPx / 1_000_000).toFixed(2);
 
     const lines = [
-      `=== 「此时此刻」V0+V1 运行报告 (${new Date().toISOString()}) ===`,
-      `UA: ${navigator.userAgent}`,
+      `=== 「此时此刻」V1.1 运行诊断报告 (${new Date().toISOString()}) ===`,
+      `Preset: ${CONFIG.presetName} | UA: ${navigator.userAgent}`,
       `视口: ${window.innerWidth}×${window.innerHeight} | DPR: ${(s.pixelRatio || 1).toFixed(2)} | 画布: ${s.canvasWidth || 0}×${s.canvasHeight || 0} (${mpStr} MP)`,
       `渲染: ${s.fps || 0} fps | 帧时间: ${(s.frameMs || 0).toFixed(2)} ms | 档位: ${s.tierName || '-'} | DrawCalls: ${s.drawCalls ?? '-'}`,
-      `手部推理: ${h.running ? `${h.measuredHz || 0} Hz (目标 ${h.targetHz || '-'} Hz)` : '未运行'} | 单次耗时: ${(h.inferMs || 0).toFixed(1)} ms | 线程: ${h.threadMode || '-'} (${h.delegate || '-'})`,
-      `摄像头: ${this._formatCameraStatus(h.cameraStatus)} | 分辨率: ${h.cameraResolution || '-'}${h.errorReason ? ` | 备注: ${h.errorReason}` : ''}`,
-      `手势: ${this._formatGestureState(g)} | 掌心: ${g?.landmarks ? `(${g.palmPos.x.toFixed(3)}, ${g.palmPos.y.toFixed(3)})` : '-'} | 掌尺度: ${g?.landmarks ? g.palmScale.toFixed(4) : '-'}`,
+      `手部推理: ${h.running ? `${h.measuredHz || 0} Hz (阶梯 ${h.ladderStep || '-'})` : '未运行'} | p50/p95: ${h.inferP50Ms ?? 0}/${h.inferP95Ms ?? 0} ms (e2e p95: ${h.e2eP95Ms ?? 0} ms) | 线程: ${h.threadMode || '-'} (${h.delegate || '-'})`,
+      `摄像头: ${this._formatCameraStatus(h.cameraStatus)} | 采集: ${h.cameraResolution || '-'} | 送模: ${h.inputSize || '-'}${h.errorReason ? ` | 备注: ${h.errorReason}` : ''}`,
+      `手势: ${this._formatGestureState(g)} | 掌心: ${g?.landmarks ? `(${g.palmPos.x.toFixed(3)}, ${g.palmPos.y.toFixed(3)})` : '-'} | scale: ${g ? g.palmScale.toFixed(4) : '-'} | gain(R/Z): ${g ? `${g.rotGain.toFixed(2)}/${g.zoomGain.toFixed(2)}` : '-'}`,
+      `左右/拇指: ${this._formatThumbLine(g)}`,
+      `五指明细: ${this._formatFingersLine(g)}`,
+      `录制缓冲: ${g?.recordBuffer?.length || 0} 帧 (最近10s)`,
       `加载模式: ${snap.modeLabel}`,
       `--- 资源明细 ---`,
     ];
@@ -149,17 +207,18 @@ export class DebugPanel {
     const cspSummary =
       this.cspViolations.length === 0
         ? '0 (零拦截)'
-        : `${this.cspViolations.length} 条: ${this.cspViolations.map((v) => v.blockedURI || v.directive).join(', ')}`;
+        : `${this.cspViolations.length} 条`;
 
     this.metricsEl.textContent = [
-      `FPS / 帧时 : ${s.fps || 0} fps / ${(s.frameMs || 0).toFixed(1)} ms (DrawCalls: ${s.drawCalls ?? '-'})`,
+      `FPS / 帧时 : ${s.fps || 0} fps / ${(s.frameMs || 0).toFixed(1)} ms (DrawCalls: ${s.drawCalls ?? '-'} | ${CONFIG.presetName})`,
       `档位 / 画布: ${s.tierName || '-'} | DPR ${(s.pixelRatio || 1).toFixed(2)} | ${s.canvasWidth || 0}×${s.canvasHeight || 0} (${(canvasPx / 1e6).toFixed(2)}MP)`,
-      `识别推理   : ${h.running ? `${h.measuredHz || 0} Hz` : '待机'} | ${(h.inferMs || 0).toFixed(1)} ms | ${h.threadMode === 'worker' ? 'Worker线程' : '主线程'} (${h.delegate || '-'})`,
-      `摄像头     : ${this._formatCameraStatus(h.cameraStatus)} | 分辨率 ${h.cameraResolution || '-'}`,
-      `手势状态   : ${this._formatGestureState(g)}`,
-      `掌心 / 尺度: ${g?.landmarks ? `${g.palmPos.x.toFixed(3)}, ${g.palmPos.y.toFixed(3)} | scale ${g.palmScale.toFixed(3)}` : '-'}`,
-      `加载模式   : ${snap.modeLabel}`,
-      `CSP 拦截   : ${cspSummary}`,
+      `消费Hz/阶梯: ${h.running ? `${h.measuredHz || 0} Hz (${h.ladderStep || '-'})` : '待机'} | ${h.threadMode === 'worker' ? 'Worker' : '主线程'} (${h.delegate || '-'})`,
+      `推理p50/p95: ${h.inferP50Ms ?? 0} / ${h.inferP95Ms ?? 0} ms (全链p95: ${h.e2eP95Ms ?? 0} ms)`,
+      `摄像头/送模: ${this._formatCameraStatus(h.cameraStatus)} | ${h.cameraResolution || '-'} -> ${h.inputSize || '-'}`,
+      `手势 / 尺度: ${this._formatGestureState(g)} | scale ${g ? g.palmScale.toFixed(3) : '-'}`,
+      `左右 / 贴边: ${this._formatThumbLine(g)}`,
+      `五指 E / 信: ${this._formatFingersLine(g)}`,
+      `加载 / CSP : ${snap.modeLabel} | CSP: ${cspSummary} | 缓冲:${g?.recordBuffer?.length || 0}帧`,
     ].join('\n');
 
     const statusMap = {

@@ -304,6 +304,14 @@ body {
   background-color: rgba(250, 208, 132, 0.22);
 }
 
+.hand-cursor__ring[data-state="frozen_hold"] {
+  transform: scale(0.88);
+  border-width: 1.5px;
+  border-style: dashed;
+  border-color: rgba(250, 208, 132, 0.78);
+  background-color: rgba(250, 208, 132, 0.08);
+}
+
 .hand-cursor__ring[data-state="fist"] {
   transform: scale(0.34);
   border-color: rgba(240, 244, 250, 0.95);
@@ -325,33 +333,100 @@ body {
   transition: opacity 0.18s ease;
 }
 
-/* 右下角 72px 21 点手骨架圆窗（纯骨骼，无摄像头画面） */
+/* 画面上中部近距大字强提示 (20–24px 高对比) + 边缘柔和光晕（无 backdrop-filter） */
+#near-prompt-banner {
+  position: fixed;
+  inset: 0;
+  z-index: 22;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.18s ease;
+}
+
+#near-prompt-banner.is-visible {
+  opacity: 1;
+}
+
+.near-banner__edge-glow {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    ellipse 82% 76% at 50% 52%,
+    rgba(244, 176, 88, 0) 64%,
+    rgba(244, 152, 72, 0.20) 100%
+  );
+}
+
+.near-banner__pill {
+  position: absolute;
+  top: calc(env(safe-area-inset-top, 0px) + 18vh);
+  left: 50%;
+  transform: translate3d(-50%, -6px, 0);
+  max-width: calc(100vw - 32px);
+  padding: 10px 20px;
+  border-radius: 22px;
+  background-color: rgba(12, 14, 19, 0.94);
+  border: 1.5px solid rgba(244, 199, 107, 0.58);
+  text-align: center;
+  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+#near-prompt-banner.is-visible .near-banner__pill {
+  transform: translate3d(-50%, 0, 0);
+}
+
+.near-banner__text {
+  display: inline-block;
+  font-size: clamp(20px, 5.2vw, 23px);
+  font-weight: 600;
+  line-height: 1.32;
+  letter-spacing: 0.03em;
+  color: #fff5df;
+}
+
+/* 右下角 128×96 / 点按展开 288×216 固定画幅五指骨架取景框（纯骨骼，无摄像头画面） */
 #hand-skeleton {
   position: fixed;
   right: calc(env(safe-area-inset-right, 0px) + 14px);
   bottom: calc(env(safe-area-inset-bottom, 0px) + 92px);
-  z-index: 14;
-  width: 72px;
-  height: 72px;
-  border-radius: 50%;
-  background-color: rgba(12, 15, 20, 0.84);
-  border: 1px solid rgba(255, 255, 255, 0.12);
+  z-index: 15;
+  width: 128px;
+  height: 96px;
+  border-radius: 12px;
+  background-color: rgba(10, 13, 18, 0.88);
+  border: 1.5px solid rgba(255, 255, 255, 0.14);
   overflow: hidden;
   pointer-events: none;
+  cursor: pointer;
   opacity: 0;
-  transform: scale(0.92);
-  transition: opacity 0.24s ease, transform 0.24s ease;
+  transform: translate3d(0, 6px, 0);
+  transition: opacity 0.22s ease,
+              transform 0.22s ease,
+              border-color 0.18s ease;
 }
 
 #hand-skeleton.is-active {
   opacity: 1;
-  transform: scale(1);
+  pointer-events: auto;
+  transform: translate3d(0, 0, 0);
+}
+
+#hand-skeleton.is-expanded {
+  width: 288px;
+  height: 216px;
+  border-radius: 14px;
+}
+
+/* 抓住状态边框金光（不再把整只手染成金色，保持五指固定身份色） */
+#hand-skeleton.is-grabbed {
+  border-color: rgba(244, 199, 107, 0.92);
+  box-shadow: 0 0 0 1px rgba(244, 199, 107, 0.32);
 }
 
 #hand-skeleton canvas {
   display: block;
-  width: 72px;
-  height: 72px;
+  width: 100%;
+  height: 100%;
 }
 
 /* 首次手势三步引导卡 */
@@ -584,6 +659,6 @@ body {
 
   #hand-skeleton {
     right: calc(env(safe-area-inset-right, 0px) + 12px);
-    bottom: calc(env(safe-area-inset-bottom, 0px) + 96px);
+    bottom: calc(env(safe-area-inset-bottom, 0px) + 132px);
   }
 }

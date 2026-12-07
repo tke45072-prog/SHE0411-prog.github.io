@@ -4,7 +4,7 @@
  * 首屏单次入场编排、手势懒加载切换、帧率监控自动升降档与渲染主循环。
  */
 import * as THREE from '../vendor/three.module.js';
-import { CONFIG, detectIsMobileDevice } from './config.js';
+import { CONFIG, applyUrlFlagsToConfig, detectIsMobileDevice } from './config.js';
 import { AssetLoader } from './loader.js';
 import { computeAstronomyState } from './astro.js';
 import { createGlobe } from './scene/globe.js';
@@ -35,10 +35,12 @@ window.addEventListener('securitypolicyviolation', (e) => {
 });
 
 const params = new URLSearchParams(window.location.search);
+applyUrlFlagsToConfig(params);
 const useRaw = params.get('raw') === '1';
 const debugEnabled = params.get('debug') === '1';
-const handParam = params.get('hand'); // 'main' | 'worker' | null
-const preferWorker = handParam === 'worker';
+const handParam = params.get('hand'); // 'main' | 'worker' | 'auto' | null
+const handMode = handParam === 'worker' || handParam === 'auto' ? handParam : 'main';
+const preferWorker = handMode === 'worker';
 const fixedUtcStr = params.get('utc'); // 可选固定时刻核验参数，默认取实时 UTC
 
 function easeOutCubic(t) {
@@ -214,7 +216,10 @@ async function boot() {
 
   // 4. 初始化 UI 与输入绑定
   const hud = new HudView(document.getElementById('hud-panel'));
-  const cursorView = new HandCursorView(document.getElementById('hand-cursor'));
+  const cursorView = new HandCursorView(
+    document.getElementById('hand-cursor'),
+    document.getElementById('near-prompt-banner')
+  );
   const skeletonView = new HandSkeletonView(document.getElementById('hand-skeleton'));
   const onboarding = new OnboardingCard(document.getElementById('onboarding-card'));
   const bottomBar = document.getElementById('bottom-bar');
@@ -229,17 +234,24 @@ async function boot() {
 
   // 5. 手势追踪管理器（懒创建，未点击绝不请求网络）
   let handTracker = null;
+  let lastThreadMode = handMode === 'worker' ? 'worker' : 'main';
   let handStatusSnapshot = {
     running: false,
     initializing: false,
-    threadMode: preferWorker ? 'worker' : 'main',
+    threadMode: lastThreadMode,
+    requestedMode: handMode,
     delegate: '-',
     cameraStatus: 'unrequested',
     cameraResolution: '-',
+    inputSize: '-',
+    ladderStep: '480@30',
     errorReason: '',
     measuredHz: 0,
     inferMs: 0,
-    targetHz: isMobile ? 20 : 30,
+    inferP50Ms: 0,
+    inferP95Ms: 0,
+    e2eP95Ms: 0,
+    targetHz: 30,
   };
 
   function syncHandButtonUi() {
@@ -271,16 +283,30 @@ async function boot() {
     if (!handTracker) {
       handTracker = new HandTrackerManager({
         loader,
+        handMode,
         preferWorker,
         isMobile,
-        onLandmarks: (lm, tsMs) => {
+        isGrabbedGetter: () => gesture.state === 'GRABBED' || gesture.state === 'FROZEN_HOLD',
+        renderFrameMsGetter: () => smoothFrameMs,
+        onLandmarks: (packet, tsMs) => {
+          const lm = Array.isArray(packet) ? packet : packet?.landmarks;
           if (lm && lm.length >= 21) {
             onboarding.notifyHandDetected();
           }
-          gesture.onDetectionResult(lm, tsMs);
+          gesture.onDetectionResult(packet, tsMs);
         },
         onStatusChange: (st) => {
+          if (st.threadMode && st.threadMode !== lastThreadMode) {
+            lastThreadMode = st.threadMode;
+            // auto 模式后台切换线程时清空状态重新锚定
+            if (gesture.enabled) {
+              gesture.resetAll();
+            }
+          }
           handStatusSnapshot = st;
+          if (st.targetHz) {
+            controller.setGestureRateHz(st.targetHz);
+          }
           if (!st.running && !st.initializing) {
             gesture.setEnabled(false);
           }
@@ -485,7 +511,7 @@ async function boot() {
       controlLabel: gesture.getStatusLabelZh(),
     });
     cursorView.update(gesture, vw, vh);
-    skeletonView.update(gesture);
+    skeletonView.update(gesture, nowMs);
 
     if (introElapsed > 2200) {
       stepPerfGovernor(nowMs, dtSec, Math.min(80, rawDtMs));
@@ -510,6 +536,7 @@ async function boot() {
   window.__EARTH_APP__ = {
     controller,
     gesture,
+    skeletonView,
     loader,
     getStats: () => ({
       fps: fpsDisplay,
