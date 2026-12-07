@@ -7,7 +7,7 @@
   <meta name="theme-color" content="#000000" />
   <title>此时此刻</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='7' fill='%2318345e'/%3E%3C/svg%3E" />
-  <link rel="stylesheet" href="./css/earth.css" />
+  <link rel="stylesheet" href="./css/earth.css?v=1.7" />
 </head>
 <body>
   <div id="earth-stage">
@@ -75,6 +75,8 @@
     <div class="footer-credits">
       <span id="route-date-label">航线样本 · 数据日期 2026-11-27</span>
       <span>·</span>
+      <span id="build-label">v1.7</span>
+      <span>·</span>
       <a href="./CREDITS.html" target="_blank" rel="noopener">NASA · Natural Earth · WhatFliesWhere / OpenFlights · HYG · MediaPipe</a>
     </div>
   </footer>
@@ -82,7 +84,7 @@
   <!-- ?debug=1 V0/V1.1 验证面板 -->
   <section id="debug-panel" hidden aria-label="V1.1 调试面板">
     <div class="debug-bar">
-      <span class="debug-title">V1.1 诊断面板</span>
+      <span class="debug-title">诊断面板 · v1.7</span>
       <div class="debug-actions">
         <button type="button" class="debug-btn" data-debug="export">导出10s</button>
         <button type="button" class="debug-btn" data-debug="copy">复制报告</button>
@@ -109,6 +111,6 @@
   </div>
 
   <script src="./vendor/astronomy.browser.min.js"></script>
-  <script type="module" src="./js/main.js"></script>
+  <script type="module" src="./js/main.js?v=1.7"></script>
 </body>
 </html>

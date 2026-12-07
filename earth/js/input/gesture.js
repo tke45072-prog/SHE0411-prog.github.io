@@ -213,6 +213,24 @@ export class GestureProcessor {
     this.palmPos = { x: 0.5, y: 0.5 };
     this.palmScale = 0;
     this.extendedCount = 0;
+    // V1.7 真机诊断读数（DeepSeek 审查建议）：没抓取时明确记录卡在哪，
+    // 区分「没抓取」与「抓了但驱动没输出」；帧异常计数跨 reset 保留。
+    const prevErrors = this.debug?.frameErrors || 0;
+    const prevLastError = this.debug?.lastFrameError || '';
+    this.debug = {
+      build: 'v1.7',
+      ext: 0,
+      isOpen: false,
+      isFist: false,
+      longExtended: 0,
+      distCm: 0,
+      activeSource: 'none',
+      noGrabReason: 'no-hand',
+      anchorFailReason: '',
+      frameErrors: prevErrors,
+      lastFrameError: prevLastError,
+      lastPacketAgeMs: -1,
+    };
     this.landmarks = null;
     this.worldLandmarks = null;
     this.fingerSnapshot = this.fingerTracker.getSnapshot(0);
@@ -356,6 +374,11 @@ export class GestureProcessor {
     const pose = classifyPalmPose(pkt.landmarks, snap);
     this.poseClass = pose;
     this.extendedCount = pose.ext;
+    this.debug.ext = pose.ext;
+    this.debug.isOpen = pose.isOpen;
+    this.debug.isFist = pose.isFist;
+    this.debug.longExtended = snap.longExtendedCount ?? 0;
+    this.debug.activeSource = this.controller.activeSource || 'none';
 
     if (CONFIG.gesture.useV1LegacyMode) {
       this._onLegacyV1Result(pkt.landmarks, nowMs);
@@ -548,6 +571,18 @@ export class GestureProcessor {
       };
     }
 
+    this.debug.distCm = distCm;
+    this.debug.activeSource = this.controller.activeSource || 'none';
+    if (!pose.isOpen) {
+      this.debug.noGrabReason = `not-open ext=${pose.ext} longExt=${snap.longExtendedCount ?? 0}`;
+    } else if (this.openStreak < (cfg.enterOpenFrames ?? 2)) {
+      this.debug.noGrabReason = `openStreak=${this.openStreak}/${cfg.enterOpenFrames ?? 2}`;
+    } else if (this.controller.activeSource === 'pointer') {
+      this.debug.noGrabReason = 'pointer-active';
+    } else {
+      this.debug.noGrabReason = '';
+    }
+
     // V1 抓取：张掌连续 enterOpenFrames 帧就抓（半握只扣一格不重置，防临界抖动卡死）
     if (
       pose.isOpen &&
@@ -556,10 +591,12 @@ export class GestureProcessor {
     ) {
       const ok = this._anchorAtCurrentViewV11(filtPalm, filtAbsScale, snap.scaleDistances, nowMs, tSec);
       if (ok) {
+        this.debug.noGrabReason = '';
         this.state = 'GRABBED';
         if (!tooClose) this.hintText = '';
         return;
       }
+      this.debug.noGrabReason = this.debug.anchorFailReason || 'anchor-false';
     }
     this.state = pose.isFist && this.fistStreak >= 2 ? 'FIST' : 'IDLE_HAND';
   }
@@ -580,7 +617,11 @@ export class GestureProcessor {
 
   _anchorAtCurrentViewV11(filtPalm, filtAbsScale, scaleDistances, nowMs, tSec) {
     const snapPose = this.controller.beginGestureHold();
-    if (!snapPose) return false;
+    if (!snapPose) {
+      this.debug.anchorFailReason = 'beginGestureHold=false';
+      return false;
+    }
+    this.debug.anchorFailReason = '';
 
     const zX = mapActiveZone(filtPalm.x);
     const zY = mapActiveZone(filtPalm.y);

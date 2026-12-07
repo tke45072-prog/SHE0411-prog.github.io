@@ -216,6 +216,8 @@ export class DebugPanel {
       `推理p50/p95: ${h.inferP50Ms ?? 0} / ${h.inferP95Ms ?? 0} ms (全链p95: ${h.e2eP95Ms ?? 0} ms)`,
       `摄像头/送模: ${this._formatCameraStatus(h.cameraStatus)} | ${h.cameraResolution || '-'} -> ${h.inputSize || '-'}`,
       `手势 / 尺度: ${this._formatGestureState(g)} | scale ${g ? g.palmScale.toFixed(3) : '-'}`,
+      `构建 / 抓取: ${g?.debug?.build || '-'} | state=${g?.state || '-'} ext=${g?.debug?.ext ?? '-'} open=${g?.debug?.isOpen ? 1 : 0} streak=${g?.openStreak ?? '-'} fist=${g?.fistStreak ?? '-'}`,
+      `没抓原因   : ${g?.debug?.noGrabReason || '-'} | active=${g?.debug?.activeSource || '-'} | 帧异常=${g?.debug?.frameErrors ?? 0}${g?.debug?.lastFrameError ? ` (${g.debug.lastFrameError})` : ''}`,
       `左右 / 贴边: ${this._formatThumbLine(g)}`,
       `五指 E / 信: ${this._formatFingersLine(g)}`,
       `加载 / CSP : ${snap.modeLabel} | CSP: ${cspSummary} | 缓冲:${g?.recordBuffer?.length || 0}帧`,

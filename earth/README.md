@@ -367,3 +367,9 @@ node tools/test-gesture-v11.mjs
 3. **前置摄像头真实物理对焦极限、光学 FOV、最近识别距离与 `距离 ≈ k / scale` 系数标定未测**：30cm 必过线 / 25cm 探索值卷尺实测、真实手掌大小差异对 `scale` 分区阈值（`0.16–0.19` 锚定区、`0.25` 接近区、`0.29` 保护区）的影响，以及估算公式 `距离 ≈ 7.2 / scale (cm)` 的真机系数 `k` 标定**未测**。
 4. **`flipHandednessLabel` 真机举物理右手首次现场核对未测**：当前按未镜像前置原图语义默认设为 `true`（并提供 `?fliphand=0|1` 参数），物理 iPhone Safari 前摄举右手是否 100% 对应显示「右手」在真机上**未测**。
 
+
+## V1.7（2026-12-07 深夜，DeepSeek 审查后）
+- 大肥鱼批评：前几版没真机读数就猜门、缓存没排除、混淆「没抓取」与「抓了但驱动没输出」。
+- 落地：版本号 v1.7 常驻页脚、入口脚本/CSS 带 ?v=1.7 破缓存；gesture.debug 记录 ext/isOpen/openStreak/activeSource/noGrabReason/anchorFailReason/帧异常计数，?debug=1 面板显示「构建/抓取」「没抓原因」两行。
+- 核对后不成立的批评：extractMainHandResult 不按 handedness 过滤；未抓取态本来就不会进 FROZEN_HOLD。
+- 真机仍未测：jayce 刷新后先看页脚是不是 v1.7，再试张掌；不行就开 ?debug=1&v=1.7 截图诊断面板。

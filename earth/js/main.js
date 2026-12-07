@@ -295,7 +295,12 @@ async function boot() {
           try {
             gesture.onDetectionResult(packet, tsMs);
           } catch (err) {
-            // 防御：单帧手势处理异常绝不能静默冻住整条链路，下一帧继续
+            // 防御：单帧手势处理异常绝不能静默冻住整条链路，下一帧继续；
+            // V1.7 计数并留痕，?debug=1 面板可见，不再静默吞掉真机异常。
+            if (gesture.debug) {
+              gesture.debug.frameErrors++;
+              gesture.debug.lastFrameError = String(err?.message || err).slice(0, 120);
+            }
             console.warn('[Gesture] 单帧处理异常（已跳过该帧）:', err);
           }
         },
