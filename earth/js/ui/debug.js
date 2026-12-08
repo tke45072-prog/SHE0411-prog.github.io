@@ -163,7 +163,7 @@ export class DebugPanel {
     const mpStr = (canvasPx / 1_000_000).toFixed(2);
 
     const lines = [
-      `=== 「此时此刻」V1.1 运行诊断报告 (${new Date().toISOString()}) ===`,
+      `=== 「此时此刻」V2.0 运行诊断报告 (${new Date().toISOString()}) ===`,
       `Preset: ${CONFIG.presetName} | UA: ${navigator.userAgent}`,
       `视口: ${window.innerWidth}×${window.innerHeight} | DPR: ${(s.pixelRatio || 1).toFixed(2)} | 画布: ${s.canvasWidth || 0}×${s.canvasHeight || 0} (${mpStr} MP)`,
       `渲染: ${s.fps || 0} fps | 帧时间: ${(s.frameMs || 0).toFixed(2)} ms | 档位: ${s.tierName || '-'} | DrawCalls: ${s.drawCalls ?? '-'}`,
@@ -218,6 +218,8 @@ export class DebugPanel {
       `手势 / 尺度: ${this._formatGestureState(g)} | scale ${g ? g.palmScale.toFixed(3) : '-'}`,
       `构建 / 抓取: ${g?.debug?.build || '-'} | state=${g?.state || '-'} ext=${g?.debug?.ext ?? '-'} open=${g?.debug?.isOpen ? 1 : 0} streak=${g?.openStreak ?? '-'} fist=${g?.fistStreak ?? '-'}`,
       `没抓原因   : ${g?.debug?.noGrabReason || '-'} | active=${g?.debug?.activeSource || '-'} | 帧异常=${g?.debug?.frameErrors ?? 0}${g?.debug?.lastFrameError ? ` (${g.debug.lastFrameError})` : ''}`,
+      `✌️ 航线    : peace=${g?.debug?.peacePose ? 1 : 0} 摆幅=${g?.debug?.peaceRange ?? '-'} 原因=${g?.debug?.peaceReason || '-'} 航线=${g?.routesVisible ? '显' : '隐'}`,
+      `🤏 昼夜    : pinch=${g?.debug?.pinchPose ? 1 : 0} 指尖距=${g?.debug?.pinchRatio ?? '-'} 原因=${g?.debug?.pinchReason || '-'} 昼夜=${g?.dayNightOn ? '开' : '关'}`,
       `左右 / 贴边: ${this._formatThumbLine(g)}`,
       `五指 E / 信: ${this._formatFingersLine(g)}`,
       `加载 / CSP : ${snap.modeLabel} | CSP: ${cspSummary} | 缓冲:${g?.recordBuffer?.length || 0}帧`,

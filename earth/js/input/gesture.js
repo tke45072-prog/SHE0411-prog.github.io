@@ -73,16 +73,27 @@ export function classifyPalmPose(landmarks, snap) {
 }
 
 /**
- * V1.8 ✌️ 姿态：食指+中指伸直、无名指+小指弯曲（拇指不限）。
- * 基于五指状态机每指 extended/curled 状态，不新加模型。
- * 食/中必须可信伸直；无/小须判弯曲（半弯不算，避免张掌收指过渡误触）。
+ * V2.0 ✌️ 姿态（真机放宽）：食指+中指竖起、无名指+小指收起（拇指不限）。
+ * V1.8 要求食/中 trusted+extended 且无/小必须 curled，真机上无/小常判 half、
+ * 食/中微弯判 half、单指贴边失信，整段过不了（抓取走原始几何所以能用，
+ * ✌️/捏合走状态机所以双双没反应）。改用 E 值容忍带：
+ * 竖起 = extended 或 half 且 E>=0.74；收起 = curled 或 half 且 E<=0.82。
+ * 张掌时无/小 E≈0.9+ 仍被排除，不误触；不要求 trusted（state 已知即可）。
  */
 export function classifyPeacePose(snap) {
   const f = snap?.fingers;
   if (!f) return false;
-  const ext = (k) => f[k]?.trusted && f[k]?.state === 'extended';
-  const curled = (k) => f[k]?.state === 'curled' && (f[k]?.trusted || f[k]?.confidence > 0);
-  return ext('index') && ext('middle') && curled('ring') && curled('pinky');
+  const up = (k) => {
+    const x = f[k]; if (!x || x.state === 'unknown') return false;
+    if (x.state === 'extended') return true;
+    return x.state === 'half' && (x.smoothE ?? 0) >= 0.74;
+  };
+  const down = (k) => {
+    const x = f[k]; if (!x || x.state === 'unknown') return false;
+    if (x.state === 'curled') return true;
+    return x.state === 'half' && (x.smoothE ?? 1) <= 0.82;
+  };
+  return up('index') && up('middle') && down('ring') && down('pinky');
 }
 
 export function extractPalmMetrics(landmarks) {
@@ -247,12 +258,15 @@ export class GestureProcessor {
     const prevErrors = this.debug?.frameErrors || 0;
     const prevLastError = this.debug?.lastFrameError || '';
     this.debug = {
-      build: 'v1.9',
+      build: 'v2.0',
       routesVisible: this.routesVisible,
       dayNightOn: this.dayNightOn,
       pinchPose: false,
       pinchRatio: 1,
+      pinchReason: 'no-hand',
       peacePose: false,
+      peaceRange: 0,
+      peaceReason: 'no-hand',
       ext: 0,
       isOpen: false,
       isFist: false,
@@ -380,13 +394,18 @@ export class GestureProcessor {
       // 丢手视为 ✌️ 解除：重新武装航线开关
       this.peacePose = false;
       this.peaceStreak = 0;
-      this.peaceMissStreak = 2;
+      this.peaceMissStreak = 3;
+      this.debug.peacePose = false;
+      this.debug.peaceReason = 'no-hand';
+      this.debug.peaceRange = 0;
       this.peaceArmed = true;
       this.peaceTrack = null;
       // 丢手视为捏合松开：重新武装昼夜开关
       this.pinchPose = false;
       this.pinchStreak = 0;
       this.pinchReleaseStreak = 2;
+      this.debug.pinchPose = false;
+      this.debug.pinchReason = 'no-hand';
       this.pinchArmed = true;
       this.landmarks = null;
       this.worldLandmarks = null;
@@ -427,7 +446,7 @@ export class GestureProcessor {
     // V1.8 ✌️ 晃动开关航线（只在未抓取时生效，见 _updatePeaceToggle）
     this._updatePeaceToggle(nowMs, snap, pose);
     // V1.9 捏合开关昼夜（只在未抓取时生效，见 _updatePinchToggle）
-    this._updatePinchToggle(nowMs, snap, pose);
+    this._updatePinchToggle(nowMs, snap, pose, pkt.landmarks);
 
     if (CONFIG.gesture.useV1LegacyMode) {
       this._onLegacyV1Result(pkt.landmarks, nowMs);
@@ -586,13 +605,14 @@ export class GestureProcessor {
   }
 
   /**
-   * V1.8 ✌️ 晃一次开关航线。只在未抓取时生效（抓握中比 ✌️ 不误触，
-   * 地球照常跟手转）；保持 ✌️ 不动不触发；触发后须解除 ✌️ 才能再触发。
-   * 晃动判定：✌️ 稳定 >=2 帧后追踪掌心轨迹（900ms 窗），任一轴摆幅
-   * >=0.06 画幅且出现方向折返（或累计路径 >=0.11 的单次大幅摆动）即切换。
+   * V2.0 ✌️ 晃一次开关航线。只在未抓取时生效；保持不动不触发；
+   * 触发后须解除才能再触发。真机放宽：摆幅 0.06->0.035 画幅、
+   * 累计路径 0.11->0.07、轨迹窗 900->1400ms（适配低帧率采样漏折返）、
+   * 左右/上下晃都算（任一轴）、单帧识别闪断（<=2 帧）不清轨迹。
+   * debug.peaceRange/peaceReason 记录最近摆幅与没触发原因供诊断面板。
    */
   _updatePeaceToggle(nowMs, snap, pose) {
-    const isPeace = classifyPeacePose(snap) && !pose.isOpen;
+    const isPeace = classifyPeacePose(snap);
     this.peacePose = isPeace;
     this.debug.peacePose = isPeace;
 
@@ -603,29 +623,27 @@ export class GestureProcessor {
 
     if (!isPeace) {
       this.peaceMissStreak++;
-      this.peaceStreak = 0;
-      if (this.peaceMissStreak >= 2) {
-        // ✌️ 已解除：重新武装并清轨迹，下一次比 ✌️ 晃动可再切换
+      this.debug.peaceReason = 'not-peace';
+      if (this.peaceMissStreak >= 3) {
         this.peaceArmed = true;
         this.peaceTrack = null;
+        this.peaceStreak = 0;
+        this.debug.peaceRange = 0;
       }
       return;
     }
     this.peaceMissStreak = 0;
     this.peaceStreak++;
-    if (!eligible || !this.peaceArmed || this.peaceStreak < 2) return;
+    if (!eligible) { this.debug.peaceReason = 'grabbed'; return; }
+    if (!this.peaceArmed) { if (this.debug.peaceReason !== 'toggled') this.debug.peaceReason = 'not-released'; return; }
+    if (this.peaceStreak < 2) { this.debug.peaceReason = 'confirming'; return; }
 
     const x = snap.palmMirrorX;
     const y = snap.palmMirrorY;
     if (!this.peaceTrack) {
-      this.peaceTrack = {
-        startMs: nowMs,
-        pts: [{ ms: nowMs, x, y }],
-        path: 0,
-        dirX: 0,
-        dirY: 0,
-        reversed: false,
-      };
+      this.peaceTrack = { startMs: nowMs, pts: [{ ms: nowMs, x, y }], path: 0, dirX: 0, dirY: 0, reversed: false };
+      this.debug.peaceReason = 'wave-more';
+      this.debug.peaceRange = 0;
       return;
     }
     const tr = this.peaceTrack;
@@ -633,26 +651,19 @@ export class GestureProcessor {
     const dx = x - prev.x;
     const dy = y - prev.y;
     tr.path += Math.hypot(dx, dy);
-    // 方向折返检测（单轴位移超过噪声门槛才记方向）
-    const stepDir = (d) => (d > 0.008 ? 1 : d < -0.008 ? -1 : 0);
+    const stepDir = (d) => (d > 0.004 ? 1 : d < -0.004 ? -1 : 0);
     const ndx = stepDir(dx);
     const ndy = stepDir(dy);
-    if (ndx !== 0) {
-      if (tr.dirX !== 0 && ndx !== tr.dirX) tr.reversed = true;
-      tr.dirX = ndx;
-    }
-    if (ndy !== 0) {
-      if (tr.dirY !== 0 && ndy !== tr.dirY) tr.reversed = true;
-      tr.dirY = ndy;
-    }
+    if (ndx !== 0) { if (tr.dirX !== 0 && ndx !== tr.dirX) tr.reversed = true; tr.dirX = ndx; }
+    if (ndy !== 0) { if (tr.dirY !== 0 && ndy !== tr.dirY) tr.reversed = true; tr.dirY = ndy; }
     tr.pts.push({ ms: nowMs, x, y });
-    while (tr.pts.length > 1 && nowMs - tr.pts[0].ms > 900) tr.pts.shift();
-    if (nowMs - tr.startMs > 1600) {
-      // 比了很久才开始晃：以当前位置为新起点重新计摆幅，避免旧轨迹凑数
+    while (tr.pts.length > 1 && nowMs - tr.pts[0].ms > 1400) tr.pts.shift();
+    if (nowMs - tr.startMs > 2600) {
       this.peaceTrack = { startMs: nowMs, pts: [{ ms: nowMs, x, y }], path: 0, dirX: 0, dirY: 0, reversed: false };
+      this.debug.peaceReason = 'wave-more';
+      this.debug.peaceRange = 0;
       return;
     }
-
     let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
     for (const p of tr.pts) {
       if (p.x < minX) minX = p.x;
@@ -661,36 +672,48 @@ export class GestureProcessor {
       if (p.y > maxY) maxY = p.y;
     }
     const range = Math.max(maxX - minX, maxY - minY);
-    if (range >= 0.06 && (tr.reversed || tr.path >= 0.11)) {
+    this.debug.peaceRange = +range.toFixed(3);
+    if (range >= 0.035 && (tr.reversed || tr.path >= 0.07)) {
       this.routesVisible = !this.routesVisible;
       this.routesToggleCount++;
       this.debug.routesVisible = this.routesVisible;
+      this.debug.peaceReason = 'toggled';
       this.peaceArmed = false;
       this.peaceTrack = null;
+    } else {
+      this.debug.peaceReason = range < 0.035 ? 'wave-more' : 'wave-back';
     }
   }
 
   /**
-   * V1.9 捏合开关昼夜：拇指尖与食指尖碰在一起（pinchRatio=指尖距/掌宽
-   * <= pinchToggleEnter 0.34，比 fingers 的 pinchEnter 0.28 宽松）连续 2 帧
-   * 切换一次；保持捏合不重复，松开（> pinchToggleExit 0.46 连续 2 帧）或
-   * 丢手后才重新武装。只在未抓取时生效；张掌/✌️ 不是捏合，不冲突。
-   * 食指完全弯曲（握拳）不算捏合，防握拳松手时误触。
+   * V2.0 捏合开关昼夜（真机放宽）：指尖距改用原始 landmarks 直接算
+   * （拇指尖4-食指尖8 / 掌宽5-17，宽高比校正），不再依赖拇/食 trusted
+   * 与 fingers 的 smoothP（真机捏合时两指贴一起常失信/比值不更新，
+   * 是捏合没反应的共同嫌疑）。阈值进 <=0.45（原 0.34）、松开 >0.58
+   * 重新武装；食指弯曲不再一票否决（照片式捏合食指本就弯着），
+   * 改用食指 E>=0.42 防握拳（握拳食指 E≈0.48 以下且指尖贴掌，
+   * 再叠加张掌/✌️ 排除）。只在未抓取时生效；保持不重复。
+   * debug.pinchRatio/pinchReason 供诊断面板。
    */
-  _updatePinchToggle(nowMs, snap, pose) {
+  _updatePinchToggle(nowMs, snap, pose, landmarks) {
     const cfg = CONFIG.gesture;
-    const thumbOk = snap?.fingers?.thumb?.trusted;
-    const indexOk = snap?.fingers?.index?.trusted;
-    const ratio = snap?.pinchRatio;
-    const ratioValid = thumbOk && indexOk && Number.isFinite(ratio);
-    const indexCurled = snap?.fingers?.index?.state === 'curled';
+    let ratio = NaN;
+    if (landmarks && landmarks.length >= 21) {
+      const aspect = (this.inputWidth || 640) / Math.max(1, this.inputHeight || 480);
+      const d = (a, b) => Math.hypot((landmarks[a].x - landmarks[b].x) * aspect, landmarks[a].y - landmarks[b].y);
+      const palmW = d(5, 17);
+      if (palmW > 1e-4) ratio = d(4, 8) / palmW;
+    }
+    if (!Number.isFinite(ratio)) ratio = snap?.pinchRatio;
+    const ratioValid = Number.isFinite(ratio);
+    const indexE = snap?.fingers?.index?.smoothE;
+    const indexTucked = Number.isFinite(indexE) && indexE < 0.42;
     const isPinch =
-      ratioValid && ratio <= cfg.pinchToggleEnter && !pose.isOpen && !this.peacePose && !indexCurled;
+      ratioValid && ratio <= cfg.pinchToggleEnter && !pose.isOpen && !this.peacePose && !indexTucked;
     this.pinchPose = isPinch;
     this.debug.pinchPose = isPinch;
     this.debug.pinchRatio = ratioValid ? +ratio.toFixed(3) : -1;
 
-    // 松开判定：指尖距拉开到 exit 之外连续 2 帧才重新武装
     if (ratioValid && ratio > cfg.pinchToggleExit) {
       this.pinchReleaseStreak++;
       if (this.pinchReleaseStreak >= 2) this.pinchArmed = true;
@@ -700,6 +723,11 @@ export class GestureProcessor {
 
     if (!isPinch) {
       this.pinchStreak = 0;
+      this.debug.pinchReason = !ratioValid ? 'no-ratio'
+        : pose.isOpen ? 'open-palm'
+        : this.peacePose ? 'peace'
+        : indexTucked ? 'index-tucked'
+        : 'tips-apart';
       return;
     }
     this.pinchStreak++;
@@ -708,15 +736,16 @@ export class GestureProcessor {
       this.state !== 'FROZEN_HOLD' &&
       this.controller.activeSource !== 'pointer';
     if (!eligible) {
-      // 抓握中开始的捏合直接消费：捏合会让张掌解除、抓取松开，
-      // 松开后同一捏合不能顺势触发切换，须先松开手指重新武装
       if (this.state === 'GRABBED' || this.state === 'FROZEN_HOLD') this.pinchArmed = false;
+      this.debug.pinchReason = 'grabbed';
       return;
     }
-    if (!this.pinchArmed || this.pinchStreak < 2) return;
+    if (!this.pinchArmed) { if (this.debug.pinchReason !== 'toggled') this.debug.pinchReason = 'not-released'; return; }
+    if (this.pinchStreak < 2) { this.debug.pinchReason = 'confirming'; return; }
     this.dayNightOn = !this.dayNightOn;
     this.dayNightToggleCount++;
     this.debug.dayNightOn = this.dayNightOn;
+    this.debug.pinchReason = 'toggled';
     this.pinchArmed = false;
   }
 
@@ -1500,12 +1529,16 @@ export class GestureProcessor {
     if (!this.enabled) return '触控 / 鼠标';
     switch (this.state) {
       case 'GRABBED':
+        if (this.peacePose) return '✌️ 先握拳松开，再晃开关航线';
+        if (this.pinchPose) return '🤏 先握拳松开，再捏开关昼夜';
         if (this.rangeZone === 'NEAR_PROTECT') return '近距保护 · 往后一点';
         if (this.rangeZone === 'APPROACHING') return '张掌抓住 · 略偏近';
         return '张掌抓住';
       case 'FROZEN_HOLD':
         return '保持姿态 · 等待手恢复';
       case 'FIST':
+        if (this.peacePose) return '✌️ 晃一下开关航线';
+        if (this.pinchPose) return '🤏 捏合开关昼夜';
         return '握拳松开';
       case 'TOO_FAR':
         return '手偏远 · 请靠近一点';

@@ -206,10 +206,10 @@ export const CONFIG = {
       minGain: 0.25,                 // V1 兼容保留
     },
 
-    // V1.9 捏合开关昼夜：拇指尖-食指尖距/掌宽，进 <=0.34（比 pinchEnter 0.28 宽松，真机指尖碰一起也留余量），
-    // 松开 >0.46 才重新武装，防保持捏合连跳
-    pinchToggleEnter: 0.34,
-    pinchToggleExit: 0.46,
+    // V2.0 捏合开关昼夜（真机放宽）：原始指尖距/掌宽，进 <=0.45（V1.9 为 0.34，
+    // 真机指尖碰一起比值仍常在 0.35~0.45），松开 >0.58 才重新武装，防保持连跳
+    pinchToggleEnter: 0.45,
+    pinchToggleExit: 0.58,
 
     // 默认关闭的实验开关
     flags: {
