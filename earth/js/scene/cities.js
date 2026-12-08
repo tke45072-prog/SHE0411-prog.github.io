@@ -164,6 +164,7 @@ export function createCities(citiesJson, labelContainer, { maxLabels = 14 } = {}
       viewportHeight,
       dtSec,
       introOpacity = 1.0,
+      labelOpacity = 1.0, // V1.8 城市名跟随航线开关（金色光点保留）
     }) {
       uniforms.uSunDir.value.copy(sunDir);
       uniforms.uPixelRatio.value = pixelRatio;
@@ -177,7 +178,9 @@ export function createCities(citiesJson, labelContainer, { maxLabels = 14 } = {}
       const globalLabelFade =
         zoomFactor <= zStart
           ? 0
-          : Math.min(1, (zoomFactor - zStart) / Math.max(0.05, zFull - zStart)) * introOpacity;
+          : Math.min(1, (zoomFactor - zStart) / Math.max(0.05, zFull - zStart)) *
+            introOpacity *
+            labelOpacity;
 
       if (globalLabelFade <= 0.005 || activeMaxLabels === 0) {
         for (let i = 0; i < slots.length; i++) {

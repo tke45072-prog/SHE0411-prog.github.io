@@ -72,6 +72,19 @@ export function classifyPalmPose(landmarks, snap) {
   return { ext, isOpen, isFist };
 }
 
+/**
+ * V1.8 ✌️ 姿态：食指+中指伸直、无名指+小指弯曲（拇指不限）。
+ * 基于五指状态机每指 extended/curled 状态，不新加模型。
+ * 食/中必须可信伸直；无/小须判弯曲（半弯不算，避免张掌收指过渡误触）。
+ */
+export function classifyPeacePose(snap) {
+  const f = snap?.fingers;
+  if (!f) return false;
+  const ext = (k) => f[k]?.trusted && f[k]?.state === 'extended';
+  const curled = (k) => f[k]?.state === 'curled' && (f[k]?.trusted || f[k]?.confidence > 0);
+  return ext('index') && ext('middle') && curled('ring') && curled('pinky');
+}
+
 export function extractPalmMetrics(landmarks) {
   const p0 = landmarks[0], p5 = landmarks[5], p9 = landmarks[9], p13 = landmarks[13], p17 = landmarks[17];
   const rawX = (p0.x + p5.x + p9.x + p13.x + p17.x) * 0.2;
@@ -213,12 +226,23 @@ export class GestureProcessor {
     this.palmPos = { x: 0.5, y: 0.5 };
     this.palmScale = 0;
     this.extendedCount = 0;
+    // V1.8 ✌️ 晃动开关航线：routesVisible/toggleCount 跨 reset 保留
+    // （停用手势再启用不应把用户关掉的航线又打开）。
+    this.routesVisible = this.routesVisible ?? true;
+    this.routesToggleCount = this.routesToggleCount ?? 0;
+    this.peacePose = false;
+    this.peaceStreak = 0;
+    this.peaceMissStreak = 0;
+    this.peaceArmed = true; // 触发后须先解除 ✌️（>=2 帧非 ✌️ 或丢手）才重新武装，防连跳
+    this.peaceTrack = null; // { startMs, pts:[{ms,x,y}], path, reversed }
     // V1.7 真机诊断读数（DeepSeek 审查建议）：没抓取时明确记录卡在哪，
     // 区分「没抓取」与「抓了但驱动没输出」；帧异常计数跨 reset 保留。
     const prevErrors = this.debug?.frameErrors || 0;
     const prevLastError = this.debug?.lastFrameError || '';
     this.debug = {
-      build: 'v1.7',
+      build: 'v1.8',
+      routesVisible: this.routesVisible,
+      peacePose: false,
       ext: 0,
       isOpen: false,
       isFist: false,
@@ -343,6 +367,12 @@ export class GestureProcessor {
 
     // 空帧分支
     if (!pkt.landmarks || pkt.landmarks.length < 21) {
+      // 丢手视为 ✌️ 解除：重新武装航线开关
+      this.peacePose = false;
+      this.peaceStreak = 0;
+      this.peaceMissStreak = 2;
+      this.peaceArmed = true;
+      this.peaceTrack = null;
       this.landmarks = null;
       this.worldLandmarks = null;
       this.fingerSnapshot = this.fingerTracker.update({
@@ -379,6 +409,8 @@ export class GestureProcessor {
     this.debug.isFist = pose.isFist;
     this.debug.longExtended = snap.longExtendedCount ?? 0;
     this.debug.activeSource = this.controller.activeSource || 'none';
+    // V1.8 ✌️ 晃动开关航线（只在未抓取时生效，见 _updatePeaceToggle）
+    this._updatePeaceToggle(nowMs, snap, pose);
 
     if (CONFIG.gesture.useV1LegacyMode) {
       this._onLegacyV1Result(pkt.landmarks, nowMs);
@@ -534,6 +566,91 @@ export class GestureProcessor {
     });
     this._updateBannerHysteresis(nowMs, filtAbsScale, inNearProtect);
     this._recordLandmarkFrame(pkt);
+  }
+
+  /**
+   * V1.8 ✌️ 晃一次开关航线。只在未抓取时生效（抓握中比 ✌️ 不误触，
+   * 地球照常跟手转）；保持 ✌️ 不动不触发；触发后须解除 ✌️ 才能再触发。
+   * 晃动判定：✌️ 稳定 >=2 帧后追踪掌心轨迹（900ms 窗），任一轴摆幅
+   * >=0.06 画幅且出现方向折返（或累计路径 >=0.11 的单次大幅摆动）即切换。
+   */
+  _updatePeaceToggle(nowMs, snap, pose) {
+    const isPeace = classifyPeacePose(snap) && !pose.isOpen;
+    this.peacePose = isPeace;
+    this.debug.peacePose = isPeace;
+
+    const eligible =
+      this.state !== 'GRABBED' &&
+      this.state !== 'FROZEN_HOLD' &&
+      this.controller.activeSource !== 'pointer';
+
+    if (!isPeace) {
+      this.peaceMissStreak++;
+      this.peaceStreak = 0;
+      if (this.peaceMissStreak >= 2) {
+        // ✌️ 已解除：重新武装并清轨迹，下一次比 ✌️ 晃动可再切换
+        this.peaceArmed = true;
+        this.peaceTrack = null;
+      }
+      return;
+    }
+    this.peaceMissStreak = 0;
+    this.peaceStreak++;
+    if (!eligible || !this.peaceArmed || this.peaceStreak < 2) return;
+
+    const x = snap.palmMirrorX;
+    const y = snap.palmMirrorY;
+    if (!this.peaceTrack) {
+      this.peaceTrack = {
+        startMs: nowMs,
+        pts: [{ ms: nowMs, x, y }],
+        path: 0,
+        dirX: 0,
+        dirY: 0,
+        reversed: false,
+      };
+      return;
+    }
+    const tr = this.peaceTrack;
+    const prev = tr.pts[tr.pts.length - 1];
+    const dx = x - prev.x;
+    const dy = y - prev.y;
+    tr.path += Math.hypot(dx, dy);
+    // 方向折返检测（单轴位移超过噪声门槛才记方向）
+    const stepDir = (d) => (d > 0.008 ? 1 : d < -0.008 ? -1 : 0);
+    const ndx = stepDir(dx);
+    const ndy = stepDir(dy);
+    if (ndx !== 0) {
+      if (tr.dirX !== 0 && ndx !== tr.dirX) tr.reversed = true;
+      tr.dirX = ndx;
+    }
+    if (ndy !== 0) {
+      if (tr.dirY !== 0 && ndy !== tr.dirY) tr.reversed = true;
+      tr.dirY = ndy;
+    }
+    tr.pts.push({ ms: nowMs, x, y });
+    while (tr.pts.length > 1 && nowMs - tr.pts[0].ms > 900) tr.pts.shift();
+    if (nowMs - tr.startMs > 1600) {
+      // 比了很久才开始晃：以当前位置为新起点重新计摆幅，避免旧轨迹凑数
+      this.peaceTrack = { startMs: nowMs, pts: [{ ms: nowMs, x, y }], path: 0, dirX: 0, dirY: 0, reversed: false };
+      return;
+    }
+
+    let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+    for (const p of tr.pts) {
+      if (p.x < minX) minX = p.x;
+      if (p.x > maxX) maxX = p.x;
+      if (p.y < minY) minY = p.y;
+      if (p.y > maxY) maxY = p.y;
+    }
+    const range = Math.max(maxX - minX, maxY - minY);
+    if (range >= 0.06 && (tr.reversed || tr.path >= 0.11)) {
+      this.routesVisible = !this.routesVisible;
+      this.routesToggleCount++;
+      this.debug.routesVisible = this.routesVisible;
+      this.peaceArmed = false;
+      this.peaceTrack = null;
+    }
   }
 
   _handleUngrabbedState(nowMs, snap, filtPalm, filtAbsScale, tSec, pose) {
@@ -1328,6 +1445,7 @@ export class GestureProcessor {
       case 'TOO_CLOSE':
         return '手太近 · 请往后一点';
       case 'IDLE_HAND':
+        if (this.peacePose) return '✌️ 晃一下开关航线';
         if (this.fingerSnapshot?.isPinching) return '已识别捏合 · 张掌抓住地球';
         return this.anchorGuideInfo?.label || '已识别手 · 张掌抓住地球';
       default:

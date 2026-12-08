@@ -367,6 +367,10 @@ async function boot() {
   }
   refreshAstronomy(introStartMs);
 
+  // V1.8 航线开关（✌️ 晃动切换）：平滑淡入淡出，切换时轻提示浮字
+  let routesFade = 1.0;
+  let lastRoutesToggleCount = gesture.routesToggleCount;
+
   // 性能治理器状态
   let lastFrameMs = introStartMs;
   let smoothFrameMs = 16.67;
@@ -493,9 +497,19 @@ async function boot() {
       introOpacity: earthOpacity,
     });
 
+    // ✌️ 晃动切换航线：检测切换计数变化 -> 浮字提示；淡入淡出平滑过渡
+    if (gesture.routesToggleCount !== lastRoutesToggleCount) {
+      lastRoutesToggleCount = gesture.routesToggleCount;
+      showToast(gesture.routesVisible ? '航线已显示' : '航线已隐藏', 1800);
+    }
+    const routesTarget = gesture.routesVisible ? 1.0 : 0.0;
+    routesFade += (routesTarget - routesFade) * Math.min(1, dtSec * 7);
+    if (Math.abs(routesTarget - routesFade) < 0.01) routesFade = routesTarget;
+
     routesLayer.update({
       zoomProgress: viewState.zoomProgress,
       introOpacity: earthOpacity,
+      layerOpacity: routesFade,
     });
 
     citiesLayer.update({
@@ -508,6 +522,7 @@ async function boot() {
       viewportHeight: vh,
       dtSec,
       introOpacity: earthOpacity,
+      labelOpacity: routesFade,
     });
 
     renderer.render(scene, camera);
@@ -559,6 +574,8 @@ async function boot() {
         zoom: +controller.zoom.toFixed(3),
       },
       astro: astroState,
+      routesVisible: gesture.routesVisible,
+      routesFade: +routesFade.toFixed(3),
       cspViolations: [...cspViolations],
       loader: loader.getSnapshot(),
       hand: handStatusSnapshot,

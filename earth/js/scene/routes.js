@@ -157,7 +157,11 @@ export function createFlightRoutes(routesData, { maxRoutes = 120 } = {}) {
     setMaxRoutes(n) {
       currentMaxRoutes = Math.min(n, list.length);
     },
-    update({ zoomProgress, introOpacity = 1.0 }) {
+    // V1.8 航线开关：layerOpacity 0..1 由主循环平滑驱动（✌️ 晃动切换），
+    // 完全隐藏时 lines.visible=false 省一个 draw call。
+    update({ zoomProgress, introOpacity = 1.0, layerOpacity = 1.0 }) {
+      lines.visible = layerOpacity > 0.01;
+      if (!lines.visible) return;
       const expandT = smoothStepJs(
         CONFIG.transition.routesExpand[0],
         CONFIG.transition.routesExpand[1],
@@ -166,7 +170,7 @@ export function createFlightRoutes(routesData, { maxRoutes = 120 } = {}) {
       uniforms.uVisibleCount.value =
         overviewCount + (currentMaxRoutes - overviewCount) * expandT;
       uniforms.uZoomProgress.value = zoomProgress;
-      uniforms.uOpacity.value = introOpacity;
+      uniforms.uOpacity.value = introOpacity * layerOpacity;
     },
     dispose() {
       geometry.dispose();
