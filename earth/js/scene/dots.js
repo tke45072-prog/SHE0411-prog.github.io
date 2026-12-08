@@ -22,6 +22,7 @@ const VERTEX_SHADER = /* glsl */ `
   uniform float uRowArcRad;
   uniform float uActiveRatio;
   uniform float uOpacity;
+  uniform float uDayNightMix;
 
   varying float vAlpha;
   varying vec3 vColor;
@@ -55,7 +56,7 @@ const VERTEX_SHADER = /* glsl */ `
 
     // 昼夜与城市暖度着色
     float ndotl = dot(N, normalize(uSunDir));
-    float dayFactor = smoothstep(-0.10, 0.14, ndotl);
+    float dayFactor = mix(1.0, smoothstep(-0.10, 0.14, ndotl), uDayNightMix); // V1.9 无昼夜点阵整球昼面色
 
     vec3 dayNeutral = vec3(0.84, 0.88, 0.91);
     vec3 nightDim = vec3(0.20, 0.25, 0.32);
@@ -138,6 +139,7 @@ export function createLandDots(uint8, { isMobile = false } = {}) {
     uRowArcRad: { value: rowArcRad },
     uActiveRatio: { value: 1.0 },
     uOpacity: { value: 0.0 },
+    uDayNightMix: { value: 0.0 },
   };
 
   const material = new THREE.ShaderMaterial({
@@ -156,7 +158,8 @@ export function createLandDots(uint8, { isMobile = false } = {}) {
   return {
     points,
     count,
-    update({ sunDir, zoomProgress, pixelRatio, viewportHeight, activeRatio = 1.0, introOpacity = 1.0 }) {
+    update({ sunDir, zoomProgress, pixelRatio, viewportHeight, activeRatio = 1.0, introOpacity = 1.0, dayNightMix = 0.0 }) {
+      uniforms.uDayNightMix.value = dayNightMix;
       uniforms.uSunDir.value.copy(sunDir);
       uniforms.uZoomProgress.value = zoomProgress;
       uniforms.uPixelRatio.value = pixelRatio;

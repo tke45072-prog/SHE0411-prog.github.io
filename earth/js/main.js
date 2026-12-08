@@ -370,6 +370,9 @@ async function boot() {
   // V1.8 航线开关（✌️ 晃动切换）：平滑淡入淡出，切换时轻提示浮字
   let routesFade = 1.0;
   let lastRoutesToggleCount = gesture.routesToggleCount;
+  // V1.9 昼夜开关（捏合切换）：默认无昼夜 dayNightMix=0，约 0.6s 平滑过渡到真实昼夜
+  let dayNightMix = 0.0;
+  let lastDayNightToggleCount = gesture.dayNightToggleCount;
 
   // 性能治理器状态
   let lastFrameMs = introStartMs;
@@ -455,6 +458,15 @@ async function boot() {
     // 刷新天文、手势超时、统一弹簧控制器
     refreshAstronomy(nowMs);
     gesture.tickTimeoutCheck(nowMs);
+    // V1.9 捏合切换昼夜：检测切换计数 -> 浮字；mix 约 0.6s 线性趋近目标，传入时做 smoothstep 缓动
+    if (gesture.dayNightToggleCount !== lastDayNightToggleCount) {
+      lastDayNightToggleCount = gesture.dayNightToggleCount;
+      showToast(gesture.dayNightOn ? '昼夜已开启' : '昼夜已关闭', 1800);
+    }
+    const dayNightTarget = gesture.dayNightOn ? 1.0 : 0.0;
+    const dnStep = Math.min(0.25, rawDtMs * 0.001) / 0.6; // 按真实时间约 0.6s，低帧率不拖长
+    dayNightMix += Math.max(-dnStep, Math.min(dnStep, dayNightTarget - dayNightMix));
+    const dayNightEased = dayNightMix * dayNightMix * (3 - 2 * dayNightMix);
     const viewState = controller.update(nowMs, dtSec);
 
     const vw = window.innerWidth;
@@ -480,12 +492,14 @@ async function boot() {
       sunDir: sunDirVec,
       zoomProgress: viewState.zoomProgress,
       introOpacity: earthOpacity,
+      dayNightMix: dayNightEased,
     });
 
     atmoLayer.update({
       sunDir: sunDirVec,
       zoomProgress: viewState.zoomProgress,
       introOpacity: earthOpacity,
+      dayNightMix: dayNightEased,
     });
 
     dotsLayer.update({
@@ -495,6 +509,7 @@ async function boot() {
       viewportHeight: vh,
       activeRatio: currentTier.dotsRatio,
       introOpacity: earthOpacity,
+      dayNightMix: dayNightEased,
     });
 
     // ✌️ 晃动切换航线：检测切换计数变化 -> 浮字提示；淡入淡出平滑过渡
@@ -523,6 +538,7 @@ async function boot() {
       dtSec,
       introOpacity: earthOpacity,
       labelOpacity: routesFade,
+      dayNightMix: dayNightEased,
     });
 
     renderer.render(scene, camera);
@@ -576,6 +592,8 @@ async function boot() {
       astro: astroState,
       routesVisible: gesture.routesVisible,
       routesFade: +routesFade.toFixed(3),
+      dayNightOn: gesture.dayNightOn,
+      dayNightMix: +dayNightMix.toFixed(3),
       cspViolations: [...cspViolations],
       loader: loader.getSnapshot(),
       hand: handStatusSnapshot,

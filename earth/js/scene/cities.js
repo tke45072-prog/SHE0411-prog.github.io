@@ -16,6 +16,7 @@ const VERTEX_SHADER = /* glsl */ `
   uniform float uPixelRatio;
   uniform float uZoomProgress;
   uniform float uOpacity;
+  uniform float uDayNightMix;
 
   varying float vAlpha;
   varying float vNight;
@@ -30,7 +31,7 @@ const VERTEX_SHADER = /* glsl */ `
 
     float ndotl = dot(N, normalize(uSunDir));
     // 夜面 = 1，昼面 = 0（严格使用 1.0 - smoothstep(low, high, x)）
-    float nightMask = 1.0 - smoothstep(-0.08, 0.10, ndotl);
+    float nightMask = (1.0 - smoothstep(-0.08, 0.10, ndotl)) * uDayNightMix; // V1.9 无昼夜金色夜灯淡出，只留极淡中性锚点
     vNight = nightMask;
 
     // 夜面明亮金色，昼面仅在拉近时保留极淡锚点 (~0.14)
@@ -103,6 +104,7 @@ export function createCities(citiesJson, labelContainer, { maxLabels = 14 } = {}
     uPixelRatio: { value: 1.0 },
     uZoomProgress: { value: 0.0 },
     uOpacity: { value: 0.0 },
+    uDayNightMix: { value: 0.0 },
   };
 
   const material = new THREE.ShaderMaterial({
@@ -165,7 +167,9 @@ export function createCities(citiesJson, labelContainer, { maxLabels = 14 } = {}
       dtSec,
       introOpacity = 1.0,
       labelOpacity = 1.0, // V1.8 城市名跟随航线开关（金色光点保留）
+      dayNightMix = 0.0,
     }) {
+      uniforms.uDayNightMix.value = dayNightMix;
       uniforms.uSunDir.value.copy(sunDir);
       uniforms.uPixelRatio.value = pixelRatio;
       uniforms.uZoomProgress.value = zoomProgress;

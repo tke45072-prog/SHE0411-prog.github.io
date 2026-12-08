@@ -21,6 +21,7 @@ const INNER_VERT = /* glsl */ `
 const INNER_FRAG = /* glsl */ `
   uniform vec3 uSunDir;
   uniform float uOpacity;
+  uniform float uDayNightMix;
   varying vec3 vWorldNormal;
   varying vec3 vWorldPos;
 
@@ -33,7 +34,7 @@ const INNER_FRAG = /* glsl */ `
     float fresnel = pow(1.0 - viewDot, 3.8);
 
     // 向阳侧 1.0，背阳侧保留 25%
-    float sunFacing = smoothstep(-0.35, 0.45, dot(N, L));
+    float sunFacing = mix(1.0, smoothstep(-0.35, 0.45, dot(N, L)), uDayNightMix); // V1.9 无昼夜大气整圈均匀
     float dayNightScale = mix(0.25, 1.0, sunFacing);
 
     // 真实高层大气散射淡蓝白，拒绝荧光青/霓虹蓝
@@ -61,6 +62,7 @@ const OUTER_FRAG = /* glsl */ `
   uniform vec3 uSunDir;
   uniform float uZoomProgress;
   uniform float uOpacity;
+  uniform float uDayNightMix;
   varying vec3 vWorldNormal;
   varying vec3 vWorldPos;
 
@@ -73,7 +75,7 @@ const OUTER_FRAG = /* glsl */ `
     float rim = clamp(dot(-N, V), 0.0, 1.0);
     float halo = smoothstep(0.02, 0.46, rim) * (1.0 - smoothstep(0.46, 0.68, rim));
 
-    float sunWeight = mix(0.25, 1.0, smoothstep(-0.30, 0.50, dot(N, L)));
+    float sunWeight = mix(1.0, mix(0.25, 1.0, smoothstep(-0.30, 0.50, dot(N, L))), uDayNightMix);
     // 拉近时外光环平滑淡出（严格使用 1.0 - smoothstep(low, high, x)）
     float zoomFade = 1.0 - smoothstep(${CONFIG.transition.outerHaloFade[0].toFixed(2)}, ${CONFIG.transition.outerHaloFade[1].toFixed(2)}, uZoomProgress);
 
@@ -92,6 +94,7 @@ export function createAtmosphere({ segments = [96, 72] } = {}) {
   const innerUniforms = {
     uSunDir: { value: new THREE.Vector3(1, 0, 0) },
     uOpacity: { value: 0.0 },
+    uDayNightMix: { value: 0.0 },
   };
   const innerMat = new THREE.ShaderMaterial({
     vertexShader: INNER_VERT,
@@ -112,6 +115,7 @@ export function createAtmosphere({ segments = [96, 72] } = {}) {
     uSunDir: { value: new THREE.Vector3(1, 0, 0) },
     uZoomProgress: { value: 0.0 },
     uOpacity: { value: 0.0 },
+    uDayNightMix: { value: 0.0 },
   };
   const outerMat = new THREE.ShaderMaterial({
     vertexShader: OUTER_VERT,
@@ -133,7 +137,9 @@ export function createAtmosphere({ segments = [96, 72] } = {}) {
 
   return {
     group,
-    update({ sunDir, zoomProgress, introOpacity = 1.0 }) {
+    update({ sunDir, zoomProgress, introOpacity = 1.0, dayNightMix = 0.0 }) {
+      innerUniforms.uDayNightMix.value = dayNightMix;
+      outerUniforms.uDayNightMix.value = dayNightMix;
       innerUniforms.uSunDir.value.copy(sunDir);
       innerUniforms.uOpacity.value = introOpacity;
       outerUniforms.uSunDir.value.copy(sunDir);

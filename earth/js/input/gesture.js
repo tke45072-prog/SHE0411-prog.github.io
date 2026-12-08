@@ -235,13 +235,23 @@ export class GestureProcessor {
     this.peaceMissStreak = 0;
     this.peaceArmed = true; // 触发后须先解除 ✌️（>=2 帧非 ✌️ 或丢手）才重新武装，防连跳
     this.peaceTrack = null; // { startMs, pts:[{ms,x,y}], path, reversed }
+    // V1.9 捏合开关昼夜：默认无昼夜（均匀光照），拇指+食指捏合切换；跨 reset 保留
+    this.dayNightOn = this.dayNightOn ?? false;
+    this.dayNightToggleCount = this.dayNightToggleCount ?? 0;
+    this.pinchPose = false;
+    this.pinchStreak = 0;
+    this.pinchReleaseStreak = 0;
+    this.pinchArmed = true; // 触发后须松开（指尖距 > exit，>=2 帧）或丢手才重新武装，防保持捏合连跳
     // V1.7 真机诊断读数（DeepSeek 审查建议）：没抓取时明确记录卡在哪，
     // 区分「没抓取」与「抓了但驱动没输出」；帧异常计数跨 reset 保留。
     const prevErrors = this.debug?.frameErrors || 0;
     const prevLastError = this.debug?.lastFrameError || '';
     this.debug = {
-      build: 'v1.8',
+      build: 'v1.9',
       routesVisible: this.routesVisible,
+      dayNightOn: this.dayNightOn,
+      pinchPose: false,
+      pinchRatio: 1,
       peacePose: false,
       ext: 0,
       isOpen: false,
@@ -373,6 +383,11 @@ export class GestureProcessor {
       this.peaceMissStreak = 2;
       this.peaceArmed = true;
       this.peaceTrack = null;
+      // 丢手视为捏合松开：重新武装昼夜开关
+      this.pinchPose = false;
+      this.pinchStreak = 0;
+      this.pinchReleaseStreak = 2;
+      this.pinchArmed = true;
       this.landmarks = null;
       this.worldLandmarks = null;
       this.fingerSnapshot = this.fingerTracker.update({
@@ -411,6 +426,8 @@ export class GestureProcessor {
     this.debug.activeSource = this.controller.activeSource || 'none';
     // V1.8 ✌️ 晃动开关航线（只在未抓取时生效，见 _updatePeaceToggle）
     this._updatePeaceToggle(nowMs, snap, pose);
+    // V1.9 捏合开关昼夜（只在未抓取时生效，见 _updatePinchToggle）
+    this._updatePinchToggle(nowMs, snap, pose);
 
     if (CONFIG.gesture.useV1LegacyMode) {
       this._onLegacyV1Result(pkt.landmarks, nowMs);
@@ -651,6 +668,56 @@ export class GestureProcessor {
       this.peaceArmed = false;
       this.peaceTrack = null;
     }
+  }
+
+  /**
+   * V1.9 捏合开关昼夜：拇指尖与食指尖碰在一起（pinchRatio=指尖距/掌宽
+   * <= pinchToggleEnter 0.34，比 fingers 的 pinchEnter 0.28 宽松）连续 2 帧
+   * 切换一次；保持捏合不重复，松开（> pinchToggleExit 0.46 连续 2 帧）或
+   * 丢手后才重新武装。只在未抓取时生效；张掌/✌️ 不是捏合，不冲突。
+   * 食指完全弯曲（握拳）不算捏合，防握拳松手时误触。
+   */
+  _updatePinchToggle(nowMs, snap, pose) {
+    const cfg = CONFIG.gesture;
+    const thumbOk = snap?.fingers?.thumb?.trusted;
+    const indexOk = snap?.fingers?.index?.trusted;
+    const ratio = snap?.pinchRatio;
+    const ratioValid = thumbOk && indexOk && Number.isFinite(ratio);
+    const indexCurled = snap?.fingers?.index?.state === 'curled';
+    const isPinch =
+      ratioValid && ratio <= cfg.pinchToggleEnter && !pose.isOpen && !this.peacePose && !indexCurled;
+    this.pinchPose = isPinch;
+    this.debug.pinchPose = isPinch;
+    this.debug.pinchRatio = ratioValid ? +ratio.toFixed(3) : -1;
+
+    // 松开判定：指尖距拉开到 exit 之外连续 2 帧才重新武装
+    if (ratioValid && ratio > cfg.pinchToggleExit) {
+      this.pinchReleaseStreak++;
+      if (this.pinchReleaseStreak >= 2) this.pinchArmed = true;
+    } else if (isPinch) {
+      this.pinchReleaseStreak = 0;
+    }
+
+    if (!isPinch) {
+      this.pinchStreak = 0;
+      return;
+    }
+    this.pinchStreak++;
+    const eligible =
+      this.state !== 'GRABBED' &&
+      this.state !== 'FROZEN_HOLD' &&
+      this.controller.activeSource !== 'pointer';
+    if (!eligible) {
+      // 抓握中开始的捏合直接消费：捏合会让张掌解除、抓取松开，
+      // 松开后同一捏合不能顺势触发切换，须先松开手指重新武装
+      if (this.state === 'GRABBED' || this.state === 'FROZEN_HOLD') this.pinchArmed = false;
+      return;
+    }
+    if (!this.pinchArmed || this.pinchStreak < 2) return;
+    this.dayNightOn = !this.dayNightOn;
+    this.dayNightToggleCount++;
+    this.debug.dayNightOn = this.dayNightOn;
+    this.pinchArmed = false;
   }
 
   _handleUngrabbedState(nowMs, snap, filtPalm, filtAbsScale, tSec, pose) {
@@ -1446,6 +1513,7 @@ export class GestureProcessor {
         return '手太近 · 请往后一点';
       case 'IDLE_HAND':
         if (this.peacePose) return '✌️ 晃一下开关航线';
+        if (this.pinchPose) return this.dayNightOn ? '🤏 捏合 · 昼夜已开启' : '🤏 捏合 · 昼夜已关闭';
         if (this.fingerSnapshot?.isPinching) return '已识别捏合 · 张掌抓住地球';
         return this.anchorGuideInfo?.label || '已识别手 · 张掌抓住地球';
       default:

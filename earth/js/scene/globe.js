@@ -28,6 +28,7 @@ const FRAGMENT_SHADER = /* glsl */ `
   uniform vec3 uSunDir;
   uniform float uZoomProgress;
   uniform float uIntroOpacity;
+  uniform float uDayNightMix; // V1.9: 0=无昼夜均匀光照(默认) 1=真实昼夜
 
   varying vec2 vUv;
   varying vec3 vWorldNormal;
@@ -46,10 +47,10 @@ const FRAGMENT_SHADER = /* glsl */ `
 
     float ndotl = dot(N, L);
 
-    // 昼夜过渡：严格满足 smoothstep(-0.10, 0.14, N·L)
-    float dayFactor = smoothstep(-0.10, 0.14, ndotl);
-    // 夜灯遮罩：严格递减写法 1.0 - smoothstep(low, high, x)，昼面为 0
-    float nightMask = 1.0 - smoothstep(-0.09, 0.08, ndotl);
+    // 昼夜过渡：严格满足 smoothstep(-0.10, 0.14, N·L)；V1.9 无昼夜模式整球按昼面
+    float dayFactor = mix(1.0, smoothstep(-0.10, 0.14, ndotl), uDayNightMix);
+    // 夜灯遮罩：严格递减写法 1.0 - smoothstep(low, high, x)，昼面为 0；无昼夜时夜灯全灭
+    float nightMask = (1.0 - smoothstep(-0.09, 0.08, ndotl)) * uDayNightMix;
 
     // 从 Blue Marble RGB 自然判别海洋 vs 陆地（海洋蓝色通道明显高于红绿且整体偏深蓝）
     float blueExcess = dayTex.b - max(dayTex.r, dayTex.g * 0.94);
@@ -62,18 +63,20 @@ const FRAGMENT_SHADER = /* glsl */ `
     vec3 modulatedDay = dayTex * mix(1.0, landScale, landMask);
 
     // 漫反射柔和漫射曲线（避免正午过曝、边缘自然压暗）
-    float diffuse = mix(0.03, 1.0, pow(dayFactor, 0.88)) * (0.38 + 0.62 * max(ndotl, 0.0));
+    float diffuseReal = mix(0.03, 1.0, pow(dayFactor, 0.88)) * (0.38 + 0.62 * max(ndotl, 0.0));
+    // 无昼夜：均匀光照，整颗卫星色全亮（略低于正午峰值防过曝）
+    float diffuse = mix(0.92, diffuseReal, uDayNightMix);
     vec3 dayLit = modulatedDay * diffuse * 1.12;
 
     // 海面微弱写实太阳反光（克制，不刺眼）
     vec3 H = normalize(L + V);
-    float spec = pow(max(dot(N, H), 0.0), 46.0) * smoothstep(0.0, 0.25, ndotl);
+    float spec = pow(max(dot(N, H), 0.0), 46.0) * smoothstep(0.0, 0.25, ndotl) * uDayNightMix;
     vec3 oceanGlint = vec3(1.0, 0.96, 0.90) * spec * oceanMask * 0.18;
 
     // 晨昏带仅加一丝极克制的大气瑞利/米氏暖边（绝不做整条浓橙带）
     float twilightBell = smoothstep(-0.11, -0.01, ndotl) * (1.0 - smoothstep(0.01, 0.15, ndotl));
     float rimView = 1.0 - max(dot(N, V), 0.0);
-    vec3 twilightTint = vec3(0.88, 0.46, 0.24) * twilightBell * (0.045 + 0.055 * rimView);
+    vec3 twilightTint = vec3(0.88, 0.46, 0.24) * twilightBell * (0.045 + 0.055 * rimView) * uDayNightMix;
 
     // 夜面底色（极微弱星空地球反照轮廓，避免死黑剪影）+ 真实卫星金色城市灯火
     float nightBaseScale = mix(1.0, 0.55, landDimT * landMask);
@@ -85,7 +88,7 @@ const FRAGMENT_SHADER = /* glsl */ `
     vec3 warmLights = mix(nightTex, vec3(1.0, 0.77, 0.44) * lum * 1.35, 0.58) * (0.35 + 1.15 * cityGlow);
     // 拉近时底图夜灯略收一点，与独立金色城市点及偏暖陆地点阵层次分明
     float nightTexZoomKeep = mix(1.0, 0.62, landDimT);
-    vec3 nightColor = nightBase + warmLights * nightMask * nightTexZoomKeep;
+    vec3 nightColor = (nightBase + warmLights * nightMask * nightTexZoomKeep) * uDayNightMix;
 
     vec3 finalRgb = dayLit + oceanGlint + twilightTint + nightColor;
     gl_FragColor = vec4(finalRgb, uIntroOpacity);
@@ -105,6 +108,7 @@ export function createGlobe({ dayTex, nightTex, segments = [160, 120] }) {
     uSunDir: { value: new THREE.Vector3(1, 0, 0) },
     uZoomProgress: { value: 0.0 },
     uIntroOpacity: { value: 0.0 },
+    uDayNightMix: { value: 0.0 }, // V1.9 默认无昼夜
   };
 
   const material = new THREE.ShaderMaterial({
@@ -123,7 +127,8 @@ export function createGlobe({ dayTex, nightTex, segments = [160, 120] }) {
   return {
     mesh,
     uniforms,
-    update({ sunDir, zoomProgress, introOpacity = 1.0 }) {
+    update({ sunDir, zoomProgress, introOpacity = 1.0, dayNightMix = 0.0 }) {
+      uniforms.uDayNightMix.value = dayNightMix;
       uniforms.uSunDir.value.copy(sunDir);
       uniforms.uZoomProgress.value = zoomProgress;
       uniforms.uIntroOpacity.value = introOpacity;

@@ -401,14 +401,12 @@ export class FingerStateTracker {
       this.smoothP = this.smoothP === null ? rawP : this.smoothP + alphaMetric * (rawP - this.smoothP);
       this.pinchRatio = this.smoothP;
 
-      // 其余三长指中至少有 1 根伸直/半弯且非握拳，防握拳误触发 pinch
-      const otherExtended =
-        this.fingers.middle.state === 'extended' ||
-        this.fingers.ring.state === 'extended' ||
-        this.fingers.pinky.state === 'extended';
+      // V1.9：jayce 照片式捏合其余三指是弯的，不能再要求至少一根伸直；
+      // 改用食指未完全弯曲防握拳误触发（握拳时食指 curled，捏合时食指伸直/半弯凑向拇指）
+      const indexNotCurled = this.fingers.index.state !== 'curled';
       const wantPinch = this.isPinching
         ? this.pinchRatio <= cfg.pinchExit
-        : this.pinchRatio < cfg.pinchEnter && otherExtended;
+        : this.pinchRatio < cfg.pinchEnter && indexNotCurled;
 
       if (wantPinch !== this.isPinching) {
         if (this.pinchCand !== wantPinch) {
