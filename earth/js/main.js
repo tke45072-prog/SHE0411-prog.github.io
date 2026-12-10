@@ -18,7 +18,7 @@ import { GlobeViewController } from './input/controller.js';
 import { attachPointerAndKeyboardInput } from './input/touch.js';
 import { GestureProcessor } from './input/gesture.js';
 import { HandTrackerManager } from './hand/landmarker.js';
-import { HudView } from './ui/hud.js';
+import { HudView, GestureStatusView } from './ui/hud.js';
 import { NearPromptBannerView } from './ui/cursor.js';
 import { HandSkeletonView } from './ui/skeleton.js';
 import { OnboardingCard } from './ui/onboarding.js';
@@ -51,17 +51,6 @@ function easeOutCubic(t) {
 function easeOutQuart(t) {
   const u = Math.max(0, Math.min(1, t));
   return 1 - Math.pow(1 - u, 4);
-}
-
-function showToast(msg, durationMs = 4500) {
-  const el = document.getElementById('status-toast');
-  if (!el || !msg) return;
-  el.textContent = msg;
-  el.classList.add('is-visible');
-  clearTimeout(showToast._timer);
-  showToast._timer = setTimeout(() => {
-    el.classList.remove('is-visible');
-  }, durationMs);
 }
 
 async function renderWebGL2Fallback(loader) {
@@ -220,10 +209,11 @@ async function boot() {
     document.getElementById('near-prompt-banner')
   );
   const skeletonView = new HandSkeletonView(document.getElementById('hand-skeleton'));
-  const onboarding = new OnboardingCard(document.getElementById('onboarding-card'));
+  const gestureStatusView = new GestureStatusView(document.getElementById('gesture-status'));
   const bottomBar = document.getElementById('bottom-bar');
   const btnHand = document.getElementById('btn-hand');
   const btnReset = document.getElementById('btn-reset');
+  const onboarding = new OnboardingCard(document.getElementById('onboarding-card'), btnHand);
 
   attachPointerAndKeyboardInput(canvas, controller);
 
@@ -254,28 +244,22 @@ async function boot() {
   };
 
   function syncHandButtonUi() {
-    if (!btnHand) return;
-    if (handStatusSnapshot.initializing) {
-      btnHand.disabled = true;
-      btnHand.textContent = '正在准备手势…';
-      btnHand.classList.remove('is-active');
-    } else if (handStatusSnapshot.running) {
-      btnHand.disabled = false;
-      btnHand.textContent = '停用手势';
-      btnHand.classList.add('is-active');
-    } else {
-      btnHand.disabled = false;
-      btnHand.textContent = '用手控制';
-      btnHand.classList.remove('is-active');
+    const { initializing, running, errorReason } = handStatusSnapshot;
+    if (btnHand) {
+      const label = initializing ? '正在打开摄像头…'
+        : running ? '停用手势'
+        : errorReason ? '重试手势' : '用手控制';
+      if (btnHand.textContent !== label) btnHand.textContent = label;
+      if (btnHand.disabled !== initializing) btnHand.disabled = initializing;
+      btnHand.classList.toggle('is-active', running);
     }
+    gestureStatusView.update(performance.now(), gesture, handStatusSnapshot);
   }
 
-  btnHand?.addEventListener('click', async () => {
+  btnHand?.addEventListener('click', () => {
+    if (handStatusSnapshot.initializing) return;
     if (handTracker?.running) {
       handTracker.stop();
-      gesture.setEnabled(false);
-      onboarding.dismiss();
-      syncHandButtonUi();
       return;
     }
 
@@ -309,33 +293,28 @@ async function boot() {
             lastThreadMode = st.threadMode;
             // auto 模式后台切换线程时清空状态重新锚定
             if (gesture.enabled) {
-              gesture.resetAll();
+              gesture.setEnabled(false);
+              gesture.setEnabled(true);
             }
           }
+          const started = st.running && !handStatusSnapshot.running;
           handStatusSnapshot = st;
           if (st.targetHz) {
             controller.setGestureRateHz(st.targetHz);
           }
-          if (!st.running && !st.initializing) {
+          if (started) {
+            gesture.setEnabled(true);
+            onboarding.maybeShow();
+          } else if (!st.running && !st.initializing) {
             gesture.setEnabled(false);
-          }
-          if (st.errorReason && !st.running && !st.initializing) {
-            showToast(st.errorReason);
+            onboarding.dismiss();
           }
           syncHandButtonUi();
         },
       });
     }
 
-    syncHandButtonUi();
-    const ok = await handTracker.start();
-    if (ok) {
-      gesture.setEnabled(true);
-      onboarding.maybeShow();
-    } else {
-      gesture.setEnabled(false);
-    }
-    syncHandButtonUi();
+    void handTracker.start();
   });
 
   // 隐藏首屏淡出遮罩并启动单次入场动画
@@ -367,12 +346,10 @@ async function boot() {
   }
   refreshAstronomy(introStartMs);
 
-  // V1.8 航线开关（✌️ 晃动切换）：平滑淡入淡出，切换时轻提示浮字
+  // V1.8 航线开关（V 字晃动切换）：平滑淡入淡出
   let routesFade = 1.0;
-  let lastRoutesToggleCount = gesture.routesToggleCount;
   // V1.9 昼夜开关（捏合切换）：默认无昼夜 dayNightMix=0，约 0.6s 平滑过渡到真实昼夜
   let dayNightMix = 0.0;
-  let lastDayNightToggleCount = gesture.dayNightToggleCount;
 
   // 性能治理器状态
   let lastFrameMs = introStartMs;
@@ -459,10 +436,6 @@ async function boot() {
     refreshAstronomy(nowMs);
     gesture.tickTimeoutCheck(nowMs);
     // V1.9 捏合切换昼夜：检测切换计数 -> 浮字；mix 约 0.6s 线性趋近目标，传入时做 smoothstep 缓动
-    if (gesture.dayNightToggleCount !== lastDayNightToggleCount) {
-      lastDayNightToggleCount = gesture.dayNightToggleCount;
-      showToast(gesture.dayNightOn ? '昼夜已开启' : '昼夜已关闭', 1800);
-    }
     const dayNightTarget = gesture.dayNightOn ? 1.0 : 0.0;
     const dnStep = Math.min(0.25, rawDtMs * 0.001) / 0.6; // 按真实时间约 0.6s，低帧率不拖长
     dayNightMix += Math.max(-dnStep, Math.min(dnStep, dayNightTarget - dayNightMix));
@@ -512,11 +485,6 @@ async function boot() {
       dayNightMix: dayNightEased,
     });
 
-    // ✌️ 晃动切换航线：检测切换计数变化 -> 浮字提示；淡入淡出平滑过渡
-    if (gesture.routesToggleCount !== lastRoutesToggleCount) {
-      lastRoutesToggleCount = gesture.routesToggleCount;
-      showToast(gesture.routesVisible ? '航线已显示' : '航线已隐藏', 1800);
-    }
     const routesTarget = gesture.routesVisible ? 1.0 : 0.0;
     routesFade += (routesTarget - routesFade) * Math.min(1, dtSec * 7);
     if (Math.abs(routesTarget - routesFade) < 0.01) routesFade = routesTarget;
@@ -550,6 +518,7 @@ async function boot() {
       astroState,
       controlLabel: gesture.getStatusLabelZh(),
     });
+    gestureStatusView.update(nowMs, gesture, handStatusSnapshot);
     try { bannerView.update(gesture); } catch (err) { console.warn('[UI] 横幅更新异常:', err); }
     try { skeletonView.update(gesture, nowMs); } catch (err) { console.warn('[UI] 骨架更新异常:', err); }
 

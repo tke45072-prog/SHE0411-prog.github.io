@@ -6,14 +6,21 @@
 import { CONFIG } from '../config.js';
 
 export class OnboardingCard {
-  constructor(el) {
+  constructor(el, triggerEl) {
     this.el = el;
+    this.triggerEl = triggerEl;
     this.visible = false;
-    const closeBtn = el?.querySelector('[data-action="close-onboard"]');
-    closeBtn?.addEventListener('click', () => this.dismiss());
+    this.completed = false;
+    for (const button of el?.querySelectorAll('button') ?? []) {
+      button.addEventListener('click', () => this.dismiss());
+    }
+    el?.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape') this.dismiss();
+    });
   }
 
   hasCompleted() {
+    if (this.completed) return true;
     try {
       return localStorage.getItem(CONFIG.storageKeys.onboardingDone) === '1';
     } catch {
@@ -22,6 +29,7 @@ export class OnboardingCard {
   }
 
   markCompleted() {
+    this.completed = true;
     try {
       localStorage.setItem(CONFIG.storageKeys.onboardingDone, '1');
     } catch {
@@ -32,6 +40,7 @@ export class OnboardingCard {
   maybeShow() {
     if (!this.el || this.hasCompleted()) return;
     this.visible = true;
+    this.el.inert = false;
     this.el.classList.add('is-visible');
   }
 
@@ -42,8 +51,10 @@ export class OnboardingCard {
   }
 
   dismiss() {
-    if (!this.el) return;
+    if (!this.visible) return;
+    if (this.el.contains(document.activeElement)) this.triggerEl?.focus();
     this.visible = false;
+    this.el.inert = true;
     this.el.classList.remove('is-visible');
     this.markCompleted();
   }

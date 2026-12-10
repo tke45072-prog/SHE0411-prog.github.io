@@ -5,10 +5,10 @@
  *   五指身份/E 值状态只作备选张掌证据与骨架显示，绝不单独拦截抓取；
  *   palmTrusted、锚定距离窗、namedPose、时间制确认均不再挡抓取（太近只提示）
  * - 近距离分区状态机（<=0.25 正常 / 0.25-0.29 轻提示 / >=0.29 近距保护封顶保旋转）
- * - 丢手/跳点首帧立即冻结保持（近距证据 600ms / 普通移出 180ms / 真握拳快放），3 帧原地重锚零跳变
+ * - 丢手/跳点首帧立即冻结保持（默认 600ms / 真握拳快放），3 帧原地重锚零跳变
  * - 近距丢手推断（250ms 内 >=0.28 或 >=0.23 增 >=10% 伴贴边 -> 空帧 ~95ms 弹大字提示，350ms 最短显示，200ms 滞回清除）
  * - 修复版二维共速 One Euro 掌心滤波 + 五距离中位数比值 ln(scale) One Euro 滤波（真实 mediaTime dt）
- * - 二维位移滞回旋转死区（0.0015 启动，100ms 窗直径 <=0.0008 且速度 <0.008 重锁）
+ * - 二维位移滞回旋转死区（0.0026 启动，100ms 窗直径 <=0.0018 且速度 <0.018 重锁）
  * - 缩放位置滞回 ±0.015 + 3.8 倍增益 + min(anchor*1.45, 0.30) 封顶 + 防串轴累计被扣偏移不补回
  * - 支持 10 秒 landmarks 环形缓冲供 ?debug=1 一键导出 JSON，支持 ?preset=v1 一键回滚对照
  */
@@ -127,6 +127,8 @@ export class GestureProcessor {
     this._syncFilterConfigs();
 
     this.recordBuffer = [];
+    this.peaceCooldownUntilMs = 0;
+    this.pinchCooldownUntilMs = 0;
     this.resetAll();
   }
 
@@ -182,13 +184,14 @@ export class GestureProcessor {
     this.nearEvidenceUntilMs = -1e9;
 
     // 冻结保持与恢复窗口
-    this.freezeHold = null; // { startMs, windowMs, hasNearEvidence, recoverFrames }
+    this.freezeHold = null; // { startMs, windowMs, releaseWithInertia, recoverFrames }
 
     // 锚点与驱动状态
     this.anchor = null;
     this.accumLon = 0;
     this.accumLat = 0;
     this.accumLogZoom = 0;
+    this.zoomStatusUntilMs = 0;
 
     // 二维旋转位移滞回
     this.rotLock = {
@@ -258,7 +261,7 @@ export class GestureProcessor {
     const prevErrors = this.debug?.frameErrors || 0;
     const prevLastError = this.debug?.lastFrameError || '';
     this.debug = {
-      build: 'v2.0',
+      build: 'v2.1',
       routesVisible: this.routesVisible,
       dayNightOn: this.dayNightOn,
       pinchPose: false,
@@ -416,7 +419,7 @@ export class GestureProcessor {
       if (CONFIG.gesture.useV1LegacyMode) {
         this._onLegacyV1Result(null, nowMs);
       } else {
-        this._handleMissingOrInvalidFrame(nowMs, true);
+        this._handleMissingOrInvalidFrame(nowMs);
       }
       this._recordLandmarkFrame(pkt);
       return;
@@ -483,10 +486,10 @@ export class GestureProcessor {
       return;
     }
 
-    // 若当前处于 FROZEN_HOLD，检验是否满足 600ms/180ms 内的平滑恢复条件（或真握拳直接释放）
+    // 若当前处于 FROZEN_HOLD，检验是否满足恢复窗内的平滑恢复条件（或真握拳直接释放）
     if (this.state === 'FROZEN_HOLD') {
       if (pose.isFist && this.fistStreak >= CONFIG.gesture.exitFistCount) {
-        this.controller.endGestureHold({ withInertia: false });
+        this.controller.endGestureHold({ nowMs });
         this.freezeHold = null;
         this.state = 'FIST';
         this.anchor = null;
@@ -529,7 +532,8 @@ export class GestureProcessor {
     if (
       this.state === 'GRABBED' &&
       this.anchor &&
-      this.controller.pointerOverrideCounter !== this.anchor.overrideToken
+      (this.controller.activeSource !== 'gesture' ||
+        this.controller.pointerOverrideCounter !== this.anchor.overrideToken)
     ) {
       this.state = 'IDLE_HAND';
       this.anchor = null;
@@ -570,11 +574,17 @@ export class GestureProcessor {
       this.notOpenStreak >= CONFIG.gesture.exitGeneralCount
     ) {
       this.nearEvidenceUntilMs = -1e9;
-      this.controller.endGestureHold({ withInertia: true });
+      this.controller.endGestureHold({ nowMs });
       this.state = 'FIST';
       this.anchor = null;
       this.hintText = '';
       this._updateBannerHysteresis(nowMs, filtAbsScale, false);
+      this._recordLandmarkFrame(pkt);
+      return;
+    }
+
+    // 握拳确认期间保留最后一次张掌驱动，避免用变形的掌点驱动视角。
+    if (pose.isFist) {
       this._recordLandmarkFrame(pkt);
       return;
     }
@@ -638,6 +648,12 @@ export class GestureProcessor {
     if (!this.peaceArmed) { if (this.debug.peaceReason !== 'toggled') this.debug.peaceReason = 'not-released'; return; }
     if (this.peaceStreak < 2) { this.debug.peaceReason = 'confirming'; return; }
 
+    if (nowMs < this.peaceCooldownUntilMs) {
+      this.peaceTrack = null;
+      this.debug.peaceReason = 'cooldown';
+      return;
+    }
+
     const x = snap.palmMirrorX;
     const y = snap.palmMirrorY;
     if (!this.peaceTrack) {
@@ -676,6 +692,7 @@ export class GestureProcessor {
     if (range >= 0.035 && (tr.reversed || tr.path >= 0.07)) {
       this.routesVisible = !this.routesVisible;
       this.routesToggleCount++;
+      this.peaceCooldownUntilMs = nowMs + CONFIG.gesture.toggleCooldownMs;
       this.debug.routesVisible = this.routesVisible;
       this.debug.peaceReason = 'toggled';
       this.peaceArmed = false;
@@ -742,8 +759,14 @@ export class GestureProcessor {
     }
     if (!this.pinchArmed) { if (this.debug.pinchReason !== 'toggled') this.debug.pinchReason = 'not-released'; return; }
     if (this.pinchStreak < 2) { this.debug.pinchReason = 'confirming'; return; }
+    if (nowMs < this.pinchCooldownUntilMs) {
+      this.pinchArmed = false;
+      this.debug.pinchReason = 'cooldown';
+      return;
+    }
     this.dayNightOn = !this.dayNightOn;
     this.dayNightToggleCount++;
+    this.pinchCooldownUntilMs = nowMs + cfg.toggleCooldownMs;
     this.debug.dayNightOn = this.dayNightOn;
     this.debug.pinchReason = 'toggled';
     this.pinchArmed = false;
@@ -857,6 +880,7 @@ export class GestureProcessor {
     this.accumLon = snapPose.lon;
     this.accumLat = snapPose.lat;
     this.accumLogZoom = Math.log(snapPose.zoom);
+    this.zoomStatusUntilMs = 0;
 
     // 初始化二维位移滞回锁在当前锚定掌心
     this.rotLock = {
@@ -995,7 +1019,7 @@ export class GestureProcessor {
       this.wasSuppressedByPan = false;
     }
 
-    // 3. 旋转二维位移滞回死区（启动半径 0.0015 画幅；100ms 位置直径 <=0.0008 且速度 <0.008 重锁）
+    // 3. 旋转二维位移滞回死区（启动半径和重锁阈值见 config）
     const rh = cfg.rotHysteresis;
     // 画幅单位转 activeZone 单位 (zone = u / activeZoneRatio)
     const startRadZone = rh.startRadius / cfg.activeZoneRatio;
@@ -1138,7 +1162,9 @@ export class GestureProcessor {
       const effectiveDeltaLogZoom = deltaHystLog * cfg.scaleZoomGain * ramp;
       const unclampedNext = this.accumLogZoom + effectiveDeltaLogZoom;
       const maxLogZ = Math.log(CONFIG.camera.maxZoom);
-      const clampedNext = Math.max(0, Math.min(maxLogZ, unclampedNext));
+      const minLogZ = Math.log(CONFIG.camera.gestureMinZoom);
+      const clampedNext = Math.max(minLogZ, Math.min(maxLogZ, unclampedNext));
+      this._noteZoomMotion(clampedNext, nowMs);
       // 增量夹紧天然在触顶/触底反向时立即响应，不积攒死行程；同步记录边界夹紧偏移量
       if (clampedNext !== unclampedNext) {
         this.boundaryClampOffset += (unclampedNext - clampedNext) / Math.max(1e-3, cfg.scaleZoomGain);
@@ -1151,29 +1177,22 @@ export class GestureProcessor {
       lat: this.accumLat + predLatOffset,
       zoom: Math.exp(this.accumLogZoom),
       dtSec,
+      nowMs,
     });
   }
 
-  _handleMissingOrInvalidFrame(nowMs, isEmptyFrame, forceFreeze = false) {
+  _handleMissingOrInvalidFrame(nowMs) {
     const cfg = CONFIG.gesture;
-    if (isEmptyFrame) {
-      if (this.emptyFrameSinceMs === null) {
-        this.emptyFrameSinceMs = nowMs;
-      }
-      const emptyDur = nowMs - this.emptyFrameSinceMs;
-      const hasNearMemory = nowMs <= this.nearEvidenceUntilMs || this._inferNearLoss(nowMs);
-      if (hasNearMemory && emptyDur >= cfg.nearEmptyTriggerMs) {
-        this.nearEvidenceUntilMs = Math.max(this.nearEvidenceUntilMs, nowMs + cfg.nearReasonMemoryMs);
-        this._triggerBanner(nowMs, 'strong', '试着把手往后一点');
-      }
+    if (this.emptyFrameSinceMs === null) this.emptyFrameSinceMs = nowMs;
+    const emptyDur = nowMs - this.emptyFrameSinceMs;
+    const hasNearMemory = nowMs <= this.nearEvidenceUntilMs || this._inferNearLoss(nowMs);
+    if (hasNearMemory && emptyDur >= cfg.nearEmptyTriggerMs) {
+      this.nearEvidenceUntilMs = Math.max(this.nearEvidenceUntilMs, nowMs + cfg.nearReasonMemoryMs);
+      this._triggerBanner(nowMs, 'strong', '试着把手往后一点');
     }
 
     if (this.state === 'GRABBED' || this.state === 'FROZEN_HOLD') {
-      // 空帧在流 = 检测在跑且手确实不在，立即冻结防跳（V1 行为）；
-      // 真机卡死元凶是 tickTimeoutCheck 的 95ms 无帧冻结（慢帧间隔被误判丢手），
-      // 那条已放宽到 400ms。forceFreeze 为 tick 路径标记，保留参数兼容。
-      void forceFreeze;
-      this._enterOrStepFreezeHold(nowMs);
+      this._enterOrStepFreezeHold(nowMs, { lost: true });
       return;
     }
 
@@ -1188,17 +1207,17 @@ export class GestureProcessor {
     this._updateBannerHysteresis(nowMs, 0, false);
   }
 
-  _enterOrStepFreezeHold(nowMs) {
+  _enterOrStepFreezeHold(nowMs, { lost = false } = {}) {
     const cfg = CONFIG.gesture;
     if (this.state !== 'FROZEN_HOLD' || !this.freezeHold) {
-      // 首帧立即冻结到当前渲染姿态，清零弹簧与惯性速度！
-      this.controller.freezeGestureAtCurrentPose();
       const hasNear = nowMs <= this.nearEvidenceUntilMs || this._inferNearLoss(nowMs);
+      const releaseWithInertia = lost && !hasNear;
+      this.controller.freezeGestureAtCurrentPose({ preserveReleaseVelocity: releaseWithInertia });
       this.state = 'FROZEN_HOLD';
       this.freezeHold = {
         startMs: nowMs,
         windowMs: hasNear ? cfg.nearHoldWindowMs : cfg.normalHoldWindowMs,
-        hasNearEvidence: hasNear,
+        releaseWithInertia,
         recoverFrames: 0,
       };
       return;
@@ -1206,8 +1225,11 @@ export class GestureProcessor {
 
     const effWindow = this.freezeHold.windowMs + (this.freezeHold.recoverFrames > 0 ? 90 : 0);
     if (nowMs - this.freezeHold.startMs >= effWindow) {
-      // 超时无惯性释放（绝不甩地球）
-      this.controller.endGestureHold({ withInertia: false });
+      this.controller.endGestureHold({
+        withInertia: lost && this.freezeHold.releaseWithInertia,
+        nowMs,
+        lostAtMs: this.freezeHold.startMs,
+      });
       this.freezeHold = null;
       this.anchor = null;
       this.state = 'NO_HAND';
@@ -1399,7 +1421,7 @@ export class GestureProcessor {
     if (CONFIG.gesture.useV1LegacyMode) {
       if (this.state !== 'NO_HAND' && nowMs - this.lastSeenMs >= CONFIG.gesture.lostHandTimeoutMs + 40) {
         if (this.state === 'GRABBED') {
-          this.controller.endGestureHold({ withInertia: true });
+          this.controller.endGestureHold({ nowMs });
         }
         this.resetAll();
       }
@@ -1409,13 +1431,13 @@ export class GestureProcessor {
     // V1.6：真机推理帧间隔可达 100ms+，旧版 95ms 无帧即冻结会让抓取在
     // 两帧之间被打回冻结、恢复又要求 180ms 内 3 帧，永久卡死（骨架动、地球不动）。
     // 无帧冻结门槛放宽到 400ms（V1 丢手超时 220ms 量级，且只在真没帧时触发）。
-    if (this.state === 'GRABBED' && nowMs - this.lastSeenMs >= 400) {
-      this._handleMissingOrInvalidFrame(nowMs, true, true);
+    if (this.landmarks && nowMs - this.lastSeenMs >= 400) {
+      this.onDetectionResult(null, nowMs);
     } else if (this.state === 'FROZEN_HOLD') {
-      this._enterOrStepFreezeHold(nowMs);
-      this._handleMissingOrInvalidFrame(nowMs, true, true);
+      if (this.emptyFrameSinceMs !== null) this._handleMissingOrInvalidFrame(nowMs);
+      else this._enterOrStepFreezeHold(nowMs);
     } else if (this.banner.active) {
-      this._updateBannerHysteresis(nowMs, this.palmScale, false);
+      this._updateBannerHysteresis(nowMs, this.landmarks ? this.palmScale : 0, false);
     }
   }
 
@@ -1427,7 +1449,7 @@ export class GestureProcessor {
       this.landmarks = null;
       if (this.state !== 'NO_HAND' && timestampMs - this.lastSeenMs >= CONFIG.gesture.lostHandTimeoutMs) {
         if (this.state === 'GRABBED') {
-          this.controller.endGestureHold({ withInertia: true });
+          this.controller.endGestureHold({ nowMs: timestampMs });
         }
         this.resetAll();
       }
@@ -1499,7 +1521,7 @@ export class GestureProcessor {
     }
 
     if (this.fistStreak >= CONFIG.gesture.exitFistCount || this.notOpenStreak >= CONFIG.gesture.exitGeneralCount) {
-      this.controller.endGestureHold({ withInertia: true });
+      this.controller.endGestureHold({ nowMs: timestampMs });
       this.state = ext <= 1 ? 'FIST' : 'IDLE_HAND';
       this.anchor = null;
       return;
@@ -1521,32 +1543,57 @@ export class GestureProcessor {
     this.accumLon += -effDx * CONFIG.gesture.yawSpanDegAt1x * zSens * ramp;
     this.accumLat = Math.max(-CONFIG.camera.maxLatDeg, Math.min(CONFIG.camera.maxLatDeg, this.accumLat + effDy * CONFIG.gesture.pitchSpanDegAt1x * zSens * ramp));
     const dzLog = applySoftDeadzone(relLogScale, CONFIG.gesture.scaleLogDeadzone);
-    this.accumLogZoom = Math.max(0, Math.min(Math.log(CONFIG.camera.maxZoom), Math.log(this.anchor.zoom) + dzLog * 2.6 * ramp));
-    this.controller.setGestureTarget({ lon: this.accumLon, lat: this.accumLat, zoom: Math.exp(this.accumLogZoom), dtSec: dtDetSec });
+    const nextLogZoom = Math.max(
+      Math.log(CONFIG.camera.gestureMinZoom),
+      Math.min(Math.log(CONFIG.camera.maxZoom), Math.log(this.anchor.zoom) + dzLog * 2.6 * ramp)
+    );
+    this._noteZoomMotion(nextLogZoom, timestampMs);
+    this.accumLogZoom = nextLogZoom;
+    this.controller.setGestureTarget({ lon: this.accumLon, lat: this.accumLat, zoom: Math.exp(this.accumLogZoom), dtSec: dtDetSec, nowMs: timestampMs });
+  }
+
+  _noteZoomMotion(nextLogZoom, nowMs) {
+    if (Math.abs(nextLogZoom - this.accumLogZoom) >= CONFIG.gesture.scaleLogHysteresis * 0.1) {
+      this.zoomStatusUntilMs = nowMs + CONFIG.gesture.zoomStatusHoldMs;
+    }
+  }
+
+  getStatusKey(nowMs) {
+    if (!this.enabled) return 'touch';
+    if (this.controller.activeSource === 'pointer') return 'pointer';
+    if (this.banner.active || (this.landmarks && (this.rangeZone === 'NEAR_PROTECT' || this.state === 'TOO_CLOSE'))) return 'near';
+    if (!this.landmarks) return 'no-hand';
+    if (this.state === 'FROZEN_HOLD') return 'frozen';
+    if (this.peacePose) return this.state === 'GRABBED' ? 'peace-grabbed' : 'peace';
+    if (this.pinchPose) return this.state === 'GRABBED' ? 'pinch-grabbed' : 'pinch';
+    if (this.state === 'GRABBED') return nowMs < this.zoomStatusUntilMs ? 'zoom' : 'rotate';
+    if (this.state === 'FIST') return 'fist';
+    if (this.state === 'TOO_FAR') return 'far';
+    return 'ready';
   }
 
   getStatusLabelZh() {
     if (!this.enabled) return '触控 / 鼠标';
     switch (this.state) {
       case 'GRABBED':
-        if (this.peacePose) return '✌️ 先握拳松开，再晃开关航线';
-        if (this.pinchPose) return '🤏 先握拳松开，再捏开关昼夜';
+        if (this.peacePose) return '先握拳松开，再比 V 字晃动';
+        if (this.pinchPose) return '先握拳松开，再捏合';
         if (this.rangeZone === 'NEAR_PROTECT') return '近距保护 · 往后一点';
         if (this.rangeZone === 'APPROACHING') return '张掌抓住 · 略偏近';
         return '张掌抓住';
       case 'FROZEN_HOLD':
         return '保持姿态 · 等待手恢复';
       case 'FIST':
-        if (this.peacePose) return '✌️ 晃一下开关航线';
-        if (this.pinchPose) return '🤏 捏合开关昼夜';
+        if (this.peacePose) return 'V 字晃一下开关航线';
+        if (this.pinchPose) return '捏合开关昼夜';
         return '握拳松开';
       case 'TOO_FAR':
         return '手偏远 · 请靠近一点';
       case 'TOO_CLOSE':
         return '手太近 · 请往后一点';
       case 'IDLE_HAND':
-        if (this.peacePose) return '✌️ 晃一下开关航线';
-        if (this.pinchPose) return this.dayNightOn ? '🤏 捏合 · 昼夜已开启' : '🤏 捏合 · 昼夜已关闭';
+        if (this.peacePose) return 'V 字晃一下开关航线';
+        if (this.pinchPose) return this.dayNightOn ? '捏合 · 昼夜已开启' : '捏合 · 昼夜已关闭';
         if (this.fingerSnapshot?.isPinching) return '已识别捏合 · 张掌抓住地球';
         return this.anchorGuideInfo?.label || '已识别手 · 张掌抓住地球';
       default:

@@ -121,7 +121,7 @@ export class HandTrackerManager {
 
     this._onVisibilityChange = () => {
       if (document.hidden && (this.running || this.initializing)) {
-        this.stop('已切后台，摄像头自动关闭（再点「用手控制」可重开）');
+        this.stop('切到后台后摄像头已关闭');
       }
     };
     document.addEventListener('visibilitychange', this._onVisibilityChange);
@@ -306,7 +306,7 @@ export class HandTrackerManager {
   async _openCamera() {
     if (!navigator.mediaDevices?.getUserMedia) {
       this.cameraStatus = 'unavailable';
-      throw new Error('当前浏览器环境不支持摄像头访问，你仍可直接拖动地球');
+      throw new Error('当前浏览器无法访问摄像头');
     }
 
     this.cameraStatus = 'requesting';
@@ -332,20 +332,21 @@ export class HandTrackerManager {
       const name = err?.name || '';
       if (name === 'NotAllowedError' || name === 'PermissionDeniedError') {
         this.cameraStatus = 'denied';
-        throw new Error('摄像头权限未开启，可随时用手指或鼠标拖动地球');
+        throw new Error('摄像头权限被拒，请在浏览器中允许访问');
       }
       if (name === 'NotFoundError' || name === 'DevicesNotFoundError') {
         this.cameraStatus = 'unavailable';
-        throw new Error('未检测到可用摄像头，已保持触控 / 鼠标控制');
+        throw new Error('未检测到可用摄像头');
       }
       if (name === 'NotReadableError' || name === 'TrackStartError') {
         this.cameraStatus = 'unavailable';
-        throw new Error('摄像头正被其他应用占用，已保持触控 / 鼠标控制');
+        throw new Error('摄像头可能被其他应用占用');
       }
       this.cameraStatus = 'unavailable';
-      throw new Error('无法开启摄像头，已保持触控 / 鼠标控制');
+      throw new Error('无法开启摄像头');
     }
 
+    this.stream = stream;
     const track = stream.getVideoTracks?.()[0];
     if (track?.getSettings) {
       const st = track.getSettings();
@@ -363,27 +364,30 @@ export class HandTrackerManager {
     video.setAttribute('autoplay', '');
     video.playsInline = true;
     video.muted = true;
-    video.srcObject = stream;
+    this.video = video;
 
     await new Promise((resolve, reject) => {
       const t = setTimeout(() => reject(new Error('摄像头画面等待超时')), 8000);
       video.onloadedmetadata = async () => {
-        clearTimeout(t);
         try {
           await video.play();
+          clearTimeout(t);
           resolve();
-        } catch (e) {
-          reject(e);
+        } catch {
+          clearTimeout(t);
+          reject(new Error('无法播放摄像头画面'));
         }
       };
       video.onerror = () => {
         clearTimeout(t);
         reject(new Error('摄像头视频流异常'));
       };
+      video.srcObject = stream;
+    }).finally(() => {
+      video.onloadedmetadata = null;
+      video.onerror = null;
     });
 
-    this.stream = stream;
-    this.video = video;
     this.cameraStatus = 'granted';
     const fpsTag = this.cameraTrackSettings?.frameRate
       ? `@${this.cameraTrackSettings.frameRate}fps`
@@ -414,20 +418,17 @@ export class HandTrackerManager {
         this._openCamera(),
       ]);
 
-      if (engineRes.status === 'rejected') {
+      if (camRes.status === 'rejected' || engineRes.status === 'rejected') {
         this._stopStreamOnly();
-        const reason = engineRes.reason?.message || '手势模型加载失败，已回到触控模式';
-        this.errorReason = reason;
+        if (camRes.status === 'rejected') {
+          if (this.cameraStatus === 'requesting') this.cameraStatus = 'unavailable';
+          this.errorReason = camRes.reason?.message || '摄像头不可用';
+        } else {
+          this.cameraStatus = 'stopped';
+          this.errorReason = '手势模型加载失败';
+        }
         this.initializing = false;
-        this._notify(reason);
-        return false;
-      }
-
-      if (camRes.status === 'rejected') {
-        const reason = camRes.reason?.message || '摄像头不可用，已回到触控模式';
-        this.errorReason = reason;
-        this.initializing = false;
-        this._notify(reason);
+        this._notify(this.errorReason);
         return false;
       }
 

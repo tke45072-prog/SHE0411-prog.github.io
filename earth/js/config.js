@@ -14,6 +14,7 @@ export const CONFIG = {
     mobileCenterYOffsetRatio: -0.02,
     maxZoom: 3.0,
     minZoom: 0.92,
+    gestureMinZoom: 1.0,
     defaultLonDeg: 110.0,
     defaultLatDeg: 28.0,
     maxLatDeg: 75.0,
@@ -61,6 +62,9 @@ export const CONFIG = {
     },
     inertiaDecayPerSec: 4.2,
     maxInertiaDegPerSec: 135,
+    gestureMaxInertiaDegPerSec: 90,
+    gestureInertiaDecayPerSec: 6,
+    gestureLostInertiaScale: 0.55,
     minStopVelDegPerSec: 0.08,
   },
 
@@ -75,8 +79,8 @@ export const CONFIG = {
   // One Euro 滤波器参数（V1.1 修正 prevRaw 导数定义 + 2D 速度模长 + ln(scale) 滤波）
   filters: {
     useLegacyDerivativeBug: false,   // ?preset=v1 时回滚旧行为做同机 A/B
-    palmMinCutoff: 1.3,              // Hz (改前 1.0)
-    palmBeta: 10.0,                  // 无量纲速度增益 (改前 0.012)
+    palmMinCutoff: 1.45,              // Hz，平衡死区增加后的首动延迟
+    palmBeta: 13.0,                  // 提高手掌移动时的截止频率，补偿较宽旋转死区
     palmDCutoff: 3.0,                // Hz (改前 1.0)
     palmMaxCutoff: 12.0,             // 上限 12Hz
     palmNoiseFloor: 0.025,           // 导数噪声地板 0.025 画幅/s
@@ -142,10 +146,10 @@ export const CONFIG = {
     yawSpanDegAt1x: 155,
     pitchSpanDegAt1x: 95,
     rotHysteresis: {
-      startRadius: 0.0015,           // 0.0015 画幅二维位移滞回启动半径
+      startRadius: 0.0026,            // 画幅二维位移滞回启动半径
       relockWindowMs: 100,           // 最近 100ms 窗口
-      relockDiameter: 0.0008,        // 位置直径 <= 0.0008
-      relockSpeed: 0.008,            // 且速度 < 0.008 画幅/s 重新锁定
+      relockDiameter: 0.0018,        // 位置直径 <= 0.0018
+      relockSpeed: 0.018,            // 且速度 < 0.018 画幅/s 重新锁定
     },
     palmDeadzoneNorm: 0.0055,        // V1 兼容保留
     scaleLogHysteresis: 0.015,       // V1.1 缩放对数位置滞回 ±0.015 (改前软死区 0.045)
@@ -210,6 +214,8 @@ export const CONFIG = {
     // 真机指尖碰一起比值仍常在 0.35~0.45），松开 >0.58 才重新武装，防保持连跳
     pinchToggleEnter: 0.45,
     pinchToggleExit: 0.58,
+    toggleCooldownMs: 1500,
+    zoomStatusHoldMs: 160,
 
     // 默认关闭的实验开关
     flags: {
@@ -357,8 +363,8 @@ export function applyUrlFlagsToConfig(params) {
   CONFIG.presetName = 'v1.6';
   CONFIG.gesture.useV1LegacyMode = false;
   CONFIG.filters.useLegacyDerivativeBug = false;
-  CONFIG.filters.palmMinCutoff = 1.3;
-  CONFIG.filters.palmBeta = 10.0;
+  CONFIG.filters.palmMinCutoff = 1.45;
+  CONFIG.filters.palmBeta = 13.0;
   CONFIG.filters.palmDCutoff = 3.0;
   CONFIG.filters.palmMaxCutoff = 12.0;
   CONFIG.filters.palmNoiseFloor = 0.025;

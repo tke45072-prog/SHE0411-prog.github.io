@@ -7,7 +7,7 @@
   <meta name="theme-color" content="#000000" />
   <title>此时此刻</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='7' fill='%2318345e'/%3E%3C/svg%3E" />
-  <link rel="stylesheet" href="./css/earth.css?v=2.0" />
+  <link rel="stylesheet" href="./css/earth.css?v=2.1" />
 </head>
 <body>
   <div id="earth-stage">
@@ -43,32 +43,63 @@
     </div>
   </div>
 
-  <!-- 右下角 128×96 / 点按展开 288×216 固定画幅五指骨架取景框（无摄像头画面） -->
-  <div id="hand-skeleton" role="button" tabindex="0" aria-label="五指骨架取景框（点击展开或收起）">
-    <canvas width="256" height="192"></canvas>
-  </div>
+  <svg class="gesture-symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <defs>
+      <symbol id="icon-touch" viewBox="0 0 24 24"><path d="M9 13V5a2 2 0 0 1 4 0v6l2-1 5 2v4a5 5 0 0 1-5 5h-3l-5-5a2 2 0 0 1 2-3Z"/></symbol>
+      <symbol id="icon-camera" viewBox="0 0 24 24"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="m16 10 5-3v10l-5-3"/></symbol>
+      <symbol id="icon-frame" viewBox="0 0 24 24"><path d="M8 4H4v4m12-4h4v4M4 16v4h4m12-4v4h-4"/></symbol>
+      <symbol id="icon-palm" viewBox="0 0 24 24"><path d="M8 13V5a1.5 1.5 0 0 1 3 0v6-8a1.5 1.5 0 0 1 3 0v8-6a1.5 1.5 0 0 1 3 0v7-4a1.5 1.5 0 0 1 3 0v7a7 7 0 0 1-7 7h-1c-2 0-4-1-5-3l-3-5a1.6 1.6 0 0 1 2.6-1.8L8 14"/></symbol>
+      <symbol id="icon-rotate" viewBox="0 0 24 24"><path d="M5 9a7.5 7.5 0 0 1 13-3l2 3m0-5v5h-5M4 15l2 3a7.5 7.5 0 0 0 13-3M4 20v-5h5"/></symbol>
+      <symbol id="icon-zoom" viewBox="0 0 24 24"><path d="m4 9 5-5m-5 0h5v5m11 6-5 5m0-5v5h5M4 20l5-5m6-6 5-5"/></symbol>
+      <symbol id="icon-fist" viewBox="0 0 24 24"><path d="M5 11V8a2 2 0 0 1 4 0v3-5a2 2 0 0 1 4 0v5-4a2 2 0 0 1 4 0v5-3a2 2 0 0 1 4 0v5a7 7 0 0 1-7 7h-2a5 5 0 0 1-4-2l-4-5a2 2 0 0 1 3-3l4 3h3"/></symbol>
+      <symbol id="icon-peace" viewBox="0 0 24 24"><path d="m9 11-4-6a1.5 1.5 0 0 1 2.5-1.7L12 9l3-6a1.5 1.5 0 0 1 2.7 1.3l-3 7H18a3 3 0 0 1 3 3v1a6 6 0 0 1-6 6h-3c-3 0-5-2-6-5l-1-3a1.6 1.6 0 0 1 2.7-1.5L10 14h5"/></symbol>
+      <symbol id="icon-pinch" viewBox="0 0 24 24"><path d="m8 10-2-2a2 2 0 0 1 0-3l2-2m2 7 3-4a2 2 0 0 1 3 2l-2 4 4-2a2 2 0 0 1 2 3l-1 4a6 6 0 0 1-6 4h-2l-5-4a2 2 0 0 1 2-3l3 1"/><path d="m4 11-2 1m8-7 1-2"/></symbol>
+      <symbol id="icon-near" viewBox="0 0 24 24"><path d="M12 8v5m0 3v.5M10.5 4.5 3 18a1.5 1.5 0 0 0 1.3 2h15.4a1.5 1.5 0 0 0 1.3-2L13.5 4.5a1.7 1.7 0 0 0-3 0Z"/></symbol>
+      <symbol id="icon-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+    </defs>
+  </svg>
 
-  <!-- 首次开启手势引导卡（只出现一次，识别到手自动消失） -->
-  <div id="onboarding-card" role="dialog" aria-label="手势操作引导">
-    <div class="onboard-header">
-      <span class="onboard-title">隔空手势控制</span>
-      <button type="button" class="onboard-close" data-action="close-onboard" aria-label="关闭引导">×</button>
-    </div>
-    <ul class="onboard-steps">
-      <li>1. <strong>张开手掌</strong> 抓住地球，移动手掌旋转</li>
-      <li>2. <strong>往前推 / 往回收</strong> 连续拉近或拉远</li>
-      <li>3. <strong>握拳</strong> 松开手，挪回舒服位置再张开</li>
-      <li>4. <strong>比 ✌️ 晃一下</strong> 开关航线</li>
-      <li>5. <strong>拇指食指捏合</strong> 开关昼夜（默认无昼夜）</li>
-    </ul>
-    <p class="onboard-foot">将手放入镜头即可自动开始 · 随时可触屏接管</p>
-  </div>
-
-  <!-- 单行温和状态提示 -->
-  <div id="status-toast" role="status" aria-live="polite"></div>
-
-  <!-- 底部操作与署名栏（安全区内） -->
   <footer id="bottom-bar">
+    <div id="onboarding-card" role="dialog" aria-label="手势操作引导" inert>
+      <div class="onboard-header">
+        <span class="onboard-title">隔空手势控制</span>
+        <button type="button" class="onboard-close" data-action="close-onboard" aria-label="关闭引导">
+          <svg class="gesture-icon" aria-hidden="true"><use href="#icon-close"/></svg>
+        </button>
+      </div>
+      <ol class="onboard-steps">
+        <li><svg class="gesture-icon" aria-hidden="true"><use href="#icon-palm"/></svg>
+          <span><strong>张掌抓取</strong> · 左右或上下移掌旋转</span></li>
+        <li><svg class="gesture-icon" aria-hidden="true"><use href="#icon-palm"/></svg>
+          <span><strong>推拉缩放</strong> · 往镜头推拉近，收回拉远</span></li>
+        <li><svg class="gesture-icon" aria-hidden="true"><use href="#icon-fist"/></svg>
+          <span><strong>握拳松开</strong> · 换个位置后再张掌</span></li>
+      </ol>
+      <p class="onboard-foot">V 字晃一下开关航线，拇指和食指捏一下开关昼夜。昼夜默认关闭。</p>
+      <div class="onboard-actions">
+        <button type="button" data-action="skip-onboard">跳过</button>
+        <button type="button" data-action="done-onboard">完成</button>
+      </div>
+    </div>
+
+    <div id="hand-skeleton" role="button" tabindex="0" aria-label="五指骨架取景框（点击展开或收起）">
+      <canvas width="256" height="192"></canvas>
+    </div>
+
+    <div id="gesture-status">
+      <div class="gesture-status__state" role="status">
+        <svg class="gesture-icon" aria-hidden="true"><use href="#icon-touch"/></svg>
+        <span data-status-text>触控模式 · 手势未开启</span>
+      </div>
+      <div class="gesture-status__cooldown" data-cooldown="peace" role="status" hidden>
+        <svg class="gesture-icon" aria-hidden="true"><use href="#icon-peace"/></svg>
+        <span></span><i aria-hidden="true"></i>
+      </div>
+      <div class="gesture-status__cooldown" data-cooldown="pinch" role="status" hidden>
+        <svg class="gesture-icon" aria-hidden="true"><use href="#icon-pinch"/></svg>
+        <span></span><i aria-hidden="true"></i>
+      </div>
+    </div>
     <div class="controls-row">
       <button type="button" id="btn-hand" class="ctrl-btn ctrl-btn--primary">用手控制</button>
       <button type="button" id="btn-reset" class="ctrl-btn">复位</button>
@@ -77,16 +108,16 @@
     <div class="footer-credits">
       <span id="route-date-label">航线样本 · 数据日期 2026-11-27</span>
       <span>·</span>
-      <span id="build-label">v2.0</span>
+      <span id="build-label">v2.1</span>
       <span>·</span>
       <a href="./CREDITS.html" target="_blank" rel="noopener">NASA · Natural Earth · WhatFliesWhere / OpenFlights · HYG · MediaPipe</a>
     </div>
   </footer>
 
   <!-- ?debug=1 V0/V1.1 验证面板 -->
-  <section id="debug-panel" hidden aria-label="V1.1 调试面板">
+  <section id="debug-panel" hidden aria-label="v2.1 诊断面板">
     <div class="debug-bar">
-      <span class="debug-title">诊断面板 · v2.0</span>
+      <span class="debug-title">诊断面板 · v2.1</span>
       <div class="debug-actions">
         <button type="button" class="debug-btn" data-debug="export">导出10s</button>
         <button type="button" class="debug-btn" data-debug="copy">复制报告</button>
@@ -113,6 +144,6 @@
   </div>
 
   <script src="./vendor/astronomy.browser.min.js"></script>
-  <script type="module" src="./js/main.js?v=2.0"></script>
+  <script type="module" src="./js/main.js?v=2.1"></script>
 </body>
 </html>

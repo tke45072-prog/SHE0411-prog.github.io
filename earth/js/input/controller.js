@@ -2,8 +2,8 @@
  * 统一视角与镜头弹簧控制器 (js/input/controller.js)
  * V1.1 升级：
  * - 触控/鼠标/键盘弹簧保持 60ms / 90ms 不动
- * - 手势控制时使用专属快弹簧（30Hz 档 35/50ms，24Hz 42/60，20Hz 50/70，15Hz 65/90）
- * - 支持 freezeGestureAtCurrentPose() 首帧立即冻结到当前渲染姿态并清零弹簧与惯性速度（供 600ms/180ms 冻结保持窗使用）
+ * - 手势控制时使用依识别帧率分档的快弹簧
+ * - 支持 freezeGestureAtCurrentPose() 首帧立即冻结到当前渲染姿态并清零弹簧与惯性速度（近距保护和丢手恢复共用）
  */
 import * as THREE from '../../vendor/three.module.js';
 import { CONFIG } from '../config.js';
@@ -39,6 +39,9 @@ export class GlobeViewController {
     this.inertiaVelLat = 0;
     this.trackedVelLon = 0;
     this.trackedVelLat = 0;
+    this.lastGestureTargetMs = -Infinity;
+    this.inertiaDecayPerSec = CONFIG.spring.inertiaDecayPerSec;
+    this.gestureZoom = false;
 
     this.activeSource = 'none'; // 'none' | 'pointer' | 'gesture'
     this.gestureFrozen = false;
@@ -114,6 +117,7 @@ export class GlobeViewController {
   beginPointerHold() {
     this.cancelResetAnim();
     this.activeSource = 'pointer';
+    this.gestureZoom = false;
     this.gestureFrozen = false;
     this.pointerOverrideCounter++;
     this.inertiaVelLon = 0;
@@ -152,6 +156,7 @@ export class GlobeViewController {
 
   zoomByFactor(factor) {
     this.cancelResetAnim();
+    this.gestureZoom = false;
     const next = this.targetZoom * factor;
     this.targetZoom = Math.max(
       this.activeSource === 'none' ? 1.0 : CONFIG.camera.minZoom,
@@ -172,6 +177,7 @@ export class GlobeViewController {
       );
     }
     if (dZoom) {
+      this.gestureZoom = false;
       this.targetZoom = Math.max(1.0, Math.min(CONFIG.camera.maxZoom, this.targetZoom + dZoom));
     }
     this.markActivity();
@@ -181,6 +187,8 @@ export class GlobeViewController {
     if (this.activeSource === 'pointer') return null;
     this.cancelResetAnim();
     this.activeSource = 'gesture';
+    this.gestureZoom = true;
+    this.lastGestureTargetMs = -Infinity;
     this.gestureFrozen = false;
     this.inertiaVelLon = 0;
     this.inertiaVelLat = 0;
@@ -191,7 +199,7 @@ export class GlobeViewController {
     this.springVelZoom = 0;
     this.targetLon = this.lonUnwrapped;
     this.targetLat = this.latDeg;
-    this.targetZoom = Math.max(1.0, Math.min(CONFIG.camera.maxZoom, this.zoom));
+    this.targetZoom = Math.max(CONFIG.camera.gestureMinZoom, Math.min(CONFIG.camera.maxZoom, this.zoom));
     this.markActivity();
     return {
       lon: this.lonUnwrapped,
@@ -202,19 +210,21 @@ export class GlobeViewController {
   }
 
   /**
-   * 首帧冻结保持：立刻对齐当前显示姿态，清零弹簧残余速度与惯性速度，零甩飞
+   * 首帧冻结保持：立刻对齐当前显示姿态，普通丢手可保留待释放速度
    */
-  freezeGestureAtCurrentPose() {
+  freezeGestureAtCurrentPose({ preserveReleaseVelocity = false } = {}) {
     if (this.activeSource !== 'gesture') return null;
     this.gestureFrozen = true;
     this.targetLon = this.lonUnwrapped;
     this.targetLat = this.latDeg;
-    this.targetZoom = Math.max(1.0, Math.min(CONFIG.camera.maxZoom, this.zoom));
+    this.targetZoom = Math.max(CONFIG.camera.gestureMinZoom, Math.min(CONFIG.camera.maxZoom, this.zoom));
     this.springVelLon = 0;
     this.springVelLat = 0;
     this.springVelZoom = 0;
-    this.trackedVelLon = 0;
-    this.trackedVelLat = 0;
+    if (!preserveReleaseVelocity) {
+      this.trackedVelLon = 0;
+      this.trackedVelLat = 0;
+    }
     this.inertiaVelLon = 0;
     this.inertiaVelLat = 0;
     this.markActivity();
@@ -225,17 +235,18 @@ export class GlobeViewController {
     };
   }
 
-  setGestureTarget({ lon, lat, zoom, dtSec }) {
+  setGestureTarget({ lon, lat, zoom, dtSec, nowMs = performance.now() }) {
     if (this.activeSource !== 'gesture') return;
     this.gestureFrozen = false;
     const clampedLat = Math.max(-CONFIG.camera.maxLatDeg, Math.min(CONFIG.camera.maxLatDeg, lat));
-    const clampedZoom = Math.max(1.0, Math.min(CONFIG.camera.maxZoom, zoom));
+    const clampedZoom = Math.max(CONFIG.camera.gestureMinZoom, Math.min(CONFIG.camera.maxZoom, zoom));
 
     if (dtSec > 0.002 && dtSec < 0.2) {
       const vLon = (lon - this.targetLon) / dtSec;
       const vLat = (clampedLat - this.targetLat) / dtSec;
       this.trackedVelLon = this.trackedVelLon * 0.62 + vLon * 0.38;
       this.trackedVelLat = this.trackedVelLat * 0.62 + vLat * 0.38;
+      this.lastGestureTargetMs = nowMs;
     }
 
     this.targetLon = lon;
@@ -244,16 +255,22 @@ export class GlobeViewController {
     this.markActivity();
   }
 
-  endGestureHold({ withInertia = true } = {}) {
+  endGestureHold({ withInertia = true, nowMs = performance.now(), lostAtMs = null } = {}) {
     if (this.activeSource !== 'gesture') return;
     this.activeSource = 'none';
     this.gestureFrozen = false;
     if (withInertia) {
-      this._commitReleaseInertia(this.trackedVelLon, this.trackedVelLat);
+      const ageSec = Math.max(0, (lostAtMs ?? nowMs) - this.lastGestureTargetMs) * 0.001;
+      this._commitReleaseInertia(this.trackedVelLon, this.trackedVelLat, {
+        maxSpeed: CONFIG.spring.gestureMaxInertiaDegPerSec,
+        decayPerSec: CONFIG.spring.gestureInertiaDecayPerSec,
+        ageSec,
+        gain: lostAtMs === null ? 1 : CONFIG.spring.gestureLostInertiaScale,
+      });
     } else {
       this.targetLon = this.lonUnwrapped;
       this.targetLat = this.latDeg;
-      this.targetZoom = Math.max(1.0, Math.min(CONFIG.camera.maxZoom, this.zoom));
+      this.targetZoom = Math.max(CONFIG.camera.gestureMinZoom, Math.min(CONFIG.camera.maxZoom, this.zoom));
       this.springVelLon = 0;
       this.springVelLat = 0;
       this.springVelZoom = 0;
@@ -265,25 +282,32 @@ export class GlobeViewController {
     this.markActivity();
   }
 
-  _commitReleaseInertia(vLon, vLat) {
+  _commitReleaseInertia(vLon, vLat, {
+    maxSpeed = CONFIG.spring.maxInertiaDegPerSec,
+    decayPerSec = CONFIG.spring.inertiaDecayPerSec,
+    ageSec = 0,
+    gain = 1,
+  } = {}) {
     if (this.reducedMotion) {
       this.inertiaVelLon = 0;
       this.inertiaVelLat = 0;
       return;
     }
-    const maxV = CONFIG.spring.maxInertiaDegPerSec;
     const speed = Math.hypot(vLon, vLat);
-    if (speed < 4.0) {
+    const releaseSpeed = Math.min(speed, maxSpeed) * Math.exp(-decayPerSec * ageSec) * gain;
+    if (releaseSpeed < 4.0) {
       this.inertiaVelLon = 0;
       this.inertiaVelLat = 0;
       return;
     }
-    const scale = speed > maxV ? maxV / speed : 1.0;
+    this.inertiaDecayPerSec = decayPerSec;
+    const scale = releaseSpeed / speed;
     this.inertiaVelLon = vLon * scale;
     this.inertiaVelLat = vLat * scale * 0.75;
   }
 
   resetToDefault() {
+    this.gestureZoom = false;
     this.activeSource = 'none';
     this.gestureFrozen = false;
     this.pointerOverrideCounter++;
@@ -369,7 +393,7 @@ export class GlobeViewController {
             -CONFIG.camera.maxLatDeg,
             Math.min(CONFIG.camera.maxLatDeg, this.targetLat + this.inertiaVelLat * dt)
           );
-          const decay = Math.exp(-CONFIG.spring.inertiaDecayPerSec * dt);
+          const decay = Math.exp(-this.inertiaDecayPerSec * dt);
           this.inertiaVelLon *= decay;
           this.inertiaVelLat *= decay;
           this.lastInteractionMs = nowMs;
@@ -415,6 +439,11 @@ export class GlobeViewController {
       );
       this.zoom = sZoom.value;
       this.springVelZoom = sZoom.velocity;
+      if (this.gestureZoom) {
+        const boundedZoom = Math.max(CONFIG.camera.gestureMinZoom, Math.min(CONFIG.camera.maxZoom, this.zoom));
+        if (boundedZoom !== this.zoom) this.springVelZoom = 0;
+        this.zoom = boundedZoom;
+      }
     }
 
     if (this.camera) {
