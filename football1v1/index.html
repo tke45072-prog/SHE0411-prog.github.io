@@ -27,18 +27,32 @@
   button:focus-visible { outline: 2px solid var(--lime); outline-offset: 4px; }
   button:disabled { cursor: default; opacity: .55; }
   #app {
-    display: grid;
-    grid-template-rows: auto 1fr auto;
+    position: fixed;
+    inset: 0;
+    width: 100vw;
     height: 100vh;
     height: 100dvh;
-    min-height: 310px;
-    max-width: 1640px;
-    margin: auto;
-    padding: max(12px, env(safe-area-inset-top)) max(clamp(12px, 3.2vw, 56px), env(safe-area-inset-right))
-      max(12px, env(safe-area-inset-bottom)) max(clamp(12px, 3.2vw, 56px), env(safe-area-inset-left));
+    overflow: hidden;
+    isolation: isolate;
+    --hud-top: max(12px, env(safe-area-inset-top));
+    --hud-bottom: max(12px, env(safe-area-inset-bottom));
+    --hud-left: max(12px, env(safe-area-inset-left));
+    --hud-right: max(12px, env(safe-area-inset-right));
   }
-  header, footer { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-  header { padding-block: 5px 12px; }
+  header, footer {
+    position: absolute;
+    z-index: 2;
+    left: var(--hud-left);
+    right: var(--hud-right);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    pointer-events: none;
+  }
+  header { top: var(--hud-top); }
+  header button { pointer-events: auto; }
+  footer { bottom: var(--hud-bottom); }
   .brand { display: flex; align-items: center; gap: 12px; }
   .crest { width: 37px; height: 27px; border: 2px solid var(--lime); transform: skewX(-12deg); position: relative; }
   .crest::before, .crest::after { content: ""; position: absolute; inset: 0; margin: auto; }
@@ -52,18 +66,30 @@
   #pause-button span { width: 12px; height: 15px; border-inline: 4px solid currentColor; }
   #ai-freeze { padding-inline: 9px; font-size: 13px; font-weight: 750; white-space: nowrap; }
   #ai-freeze[aria-pressed="true"] { border-color: var(--red); color: var(--red); }
-  main {
-    min-height: 0;
-    position: relative;
-    display: grid;
-    grid-template-rows: auto 1fr;
-    overflow: hidden;
-    isolation: isolate;
-    border: 1px solid var(--edge);
-    border-radius: 10px;
-    background: #18211b;
+  main, #arena { position: absolute; inset: 0; }
+  #arena canvas { display: block; width: 100%; height: 100%; }
+  .scoreboard {
+    position: absolute;
+    z-index: 1;
+    top: var(--hud-top);
+    left: 50%;
+    transform: translateX(-50%);
+    text-align: center;
+    pointer-events: none;
+    text-shadow: 0 1px 4px #111713;
   }
-  .scoreboard { z-index: 1; justify-self: center; text-align: center; padding: 13px 10px 0; }
+  #minimap {
+    position: absolute;
+    z-index: 1;
+    right: var(--hud-right);
+    bottom: var(--hud-bottom);
+    width: 180px;
+    border: 1px solid #cddbb34d;
+    border-radius: 5px;
+    background: #111713bd;
+    pointer-events: none;
+  }
+  #app[data-phase="menu"] #minimap { visibility: hidden; }
   .score { display: flex; align-items: center; justify-content: center; gap: 10px; }
   .team { min-width: 51px; font-size: 13px; font-weight: 750; }
   .blue { color: var(--blue); }
@@ -76,8 +102,6 @@
   .points span { font-size: 18px; color: var(--muted); }
   .rule { margin: 4px 0 0; font-size: 13px; color: var(--muted); }
   #ai-status:not(:empty) { margin-inline-start: 10px; color: var(--red); font-weight: 750; }
-  #arena { position: relative; min-height: 0; }
-  #arena canvas { display: block; position: absolute; inset: 0; margin: auto; }
   .overlay { position: absolute; z-index: 3; inset: 0; display: grid; place-items: center; padding: 12px; background: #11171340; overflow: auto; }
   .panel {
     width: min(100%, 400px); padding: clamp(17px, 3vw, 28px); border: 1px solid #5a6957; border-top: 3px solid var(--lime);
@@ -98,10 +122,20 @@
   button:active:not(:disabled) { transform: translateY(1px); }
   button { transition: background .15s, transform .15s; }
   .touch-copy, #touch { display: none; }
-  footer { min-height: 52px; padding: 6px 1px 0; }
-  .hints { display: flex; flex-wrap: wrap; align-items: center; gap: 6px clamp(10px, 2.5vw, 28px); color: var(--muted); font-size: 13px; }
+  .hints { display: flex; flex-wrap: wrap; align-items: center; gap: 5px 12px; max-width: calc(100% - 192px); padding: 6px 8px; border-radius: 5px; background: #111713bd; color: var(--muted); font-size: 12px; }
   kbd { display: inline-block; padding: 2px 5px; margin-right: 5px; border: 1px solid var(--edge); border-radius: 4px; color: var(--ink); font: 650 11px/1.25 system-ui, sans-serif; }
-  #charge { width: min(26vw, 190px); font-size: 12px; color: var(--lime); }
+  #charge {
+    position: absolute;
+    bottom: 100%;
+    left: 0;
+    margin-bottom: 6px;
+    width: min(26vw, 190px);
+    padding: 4px 6px;
+    border-radius: 4px;
+    background: #111713bd;
+    font-size: 12px;
+    color: var(--lime);
+  }
   #charge span { display: block; margin-bottom: 4px; }
   #charge-track { height: 6px; border-radius: 4px; background: #3a4739; overflow: hidden; }
   #charge-fill { height: 100%; background: var(--lime); transform: scaleX(0); transform-origin: left; }
@@ -118,9 +152,10 @@
   @media (pointer: coarse) {
     .keyboard-copy, .hints { display: none; }
     .touch-copy { display: block; }
-    footer { min-height: 126px; align-items: flex-start; position: relative; }
-    #charge { position: absolute; inset-inline-start: max(12px, env(safe-area-inset-left)); top: 0; width: 84px; text-align: center; }
-    #touch { width: 100%; display: flex; justify-content: space-between; align-items: center; align-self: end; padding: 4px 0; }
+    #minimap { width: 110px; right: calc(50% - 55px); }
+    #charge { width: 84px; text-align: center; }
+    #touch { width: 100%; display: flex; justify-content: space-between; align-items: center; }
+    .stick, .touch-actions { pointer-events: auto; }
     .stick, .touch-actions button { touch-action: none; user-select: none; -webkit-user-select: none; }
     .stick { display: grid; place-items: center; width: 84px; height: 84px; border: 1px solid #7e9180; border-radius: 50%; background: #202d23; }
     .stick i { pointer-events: none; width: 32px; height: 32px; border-radius: 50%; background: #bfccbb; box-shadow: 0 3px #080f09; }
@@ -131,30 +166,35 @@
     .touch-actions #slide.cooling { background: #3e302b; border-color: var(--red); }
     .touch-actions small { font-size: 10px; }
   }
-  @media (pointer: coarse) and (orientation: portrait) {
-    #app { padding-inline: 0; }
-    main { border-inline: 0; }
-    header, footer {
-      padding-inline: max(12px, env(safe-area-inset-left)) max(12px, env(safe-area-inset-right));
+  @media (max-width: 700px) {
+    .scoreboard {
+      top: calc(var(--hud-top) + 54px);
+      left: var(--hud-left);
+      transform: none;
     }
   }
+  #app[data-portrait] .scoreboard {
+    top: calc(var(--hud-top) + 54px);
+    left: var(--hud-left);
+    transform: none;
+  }
+  #app[data-portrait] #minimap {
+    top: calc(var(--hud-top) + 54px);
+    right: var(--hud-right);
+    bottom: auto;
+    width: 66px;
+  }
+  #app[data-portrait] .hints { max-width: 100%; }
   @media (max-height: 520px) and (orientation: landscape) {
-    #app { padding-block: 4px; }
-    header { padding-block: 0 4px; }
-    footer { min-height: 36px; }
-    .scoreboard { padding-top: 4px; }
     .points { font-size: 24px; }
     .inputs { margin-bottom: 8px; padding-block: 6px; }
     .subtitle { margin-block: 6px; }
   }
   @media (pointer: coarse) and (max-height: 520px) and (orientation: landscape) {
-    #arena { margin-inline: 80px 164px; }
-    #touch { position: absolute; bottom: 1px; z-index: 2; pointer-events: none; }
-    #touch > *, #touch button { pointer-events: auto; }
-    #touch .stick { width: 68px; height: 68px; }
-    .touch-actions { grid-template-columns: repeat(3, 48px); }
-    .touch-actions button { height: 48px; }
-    #charge { left: 80px; }
+    .stick { width: 68px; height: 68px; }
+    .touch-actions { grid-template-columns: repeat(3, 46px); gap: 6px; }
+    .touch-actions button { height: 46px; }
+    #charge { left: 74px; bottom: 0; margin: 0; }
   }
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
@@ -181,6 +221,7 @@
       <p class="rule">先进 3 球<span id="ai-status" role="status"></span></p>
     </div>
     <div id="arena" tabindex="-1"></div>
+    <canvas id="minimap" aria-label="球场小地图" role="img"></canvas>
     <div id="goal-flash" role="status" hidden><strong>GOAL!</strong><span id="goal-text"></span></div>
     <div class="overlay" id="menu">
       <section class="panel" aria-labelledby="title">
@@ -276,18 +317,28 @@ function boot(T) {
   const keeper = { line: field.x - 2.4 * scaleX, speed: 4.4 * widthScale, reaction: .14, lane: field.goal * .76,
     bodyRadius: .75 * playerScale, maxSaveSpeed: 26 * lengthScale, diveTime: .36 };
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-  const renderer = new T.WebGLRenderer({ antialias: true, alpha: true });
-  renderer.setClearColor(0, 0);
+  const renderer = new T.WebGLRenderer({ antialias: true });
   renderer.outputColorSpace = T.SRGBColorSpace;
   renderer.domElement.setAttribute('aria-hidden', 'true');
   $('arena').append(renderer.domElement);
   const scene = new T.Scene();
-  const camera = new T.PerspectiveCamera(17, 1, .1, 180 * lengthScale);
-  const broadcast = { elevation: T.MathUtils.degToRad(28), aspect: 2.45, margin: .955 };
+  scene.background = new T.Color(0x4b673c);
+  const camera = new T.PerspectiveCamera(17, 1, .1, 800);
+  const broadcast = {
+    elevation: T.MathUtils.degToRad(28),
+    viewFraction: .55, nearFraction: .48, wideFraction: .60,
+    deadZone: .12, lookAhead: .35, attackBias: 1.4,
+    followTau: .15, zoomTau: 1.25, margin: .92
+  };
   const cameraSin = Math.sin(broadcast.elevation);
   const cameraCos = Math.cos(broadcast.elevation);
-  const cameraTan = Math.tan(T.MathUtils.degToRad(camera.fov / 2));
-  const cameraState = { x: 0, target: 0, distance: 0 };
+  let cameraTan = Math.tan(T.MathUtils.degToRad(camera.fov / 2));
+  const cameraState = {
+    x: 0, z: 0, target: 0, distance: 0, viewWidth: 2 * field.x * broadcast.viewFraction,
+    fraction: broadcast.viewFraction, zoomTarget: broadcast.viewFraction, portrait: false, returning: false
+  };
+  const minimap = $('minimap');
+  const mapContext = minimap.getContext('2d');
   scene.add(new T.HemisphereLight(0xf4ffe7, 0x7a8882, 2.25));
   const sun = new T.DirectionalLight(0xffedc9, 2.15);
   sun.position.set(-7, 13, -9);
@@ -335,6 +386,10 @@ function boot(T) {
   const ground = new T.Mesh(new T.PlaneGeometry(2 * field.x, 2 * field.z), turf);
   ground.rotation.x = -Math.PI / 2;
   scene.add(ground);
+  const surroundings = new T.Mesh(new T.PlaneGeometry(1600, 1600), new T.MeshBasicMaterial({ color: 0x4b673c }));
+  surroundings.rotation.x = ground.rotation.x;
+  surroundings.position.y = -.65 * fieldScale;
+  scene.add(surroundings);
   box(scene, asphalt, 31.7 * scaleX, .34 * fieldScale, 18.5 * scaleZ, 0, -.20 * fieldScale, 0);
   box(scene, rail, 32.05 * scaleX, .18 * fieldScale, 18.85 * scaleZ, 0, -.44 * fieldScale, 0);
 
@@ -785,6 +840,7 @@ function boot(T) {
     selectPlayer(nearest(blue, ball.pos, player));
   }
   function kickoff(side) {
+    cameraState.returning = true;
     const starter = teams[side][0];
     for (const g of keepers) {
       g.pos.set(g.goalSide * keeper.line, 0);
@@ -1083,6 +1139,7 @@ function boot(T) {
     const horizontal = Number(held.has('KeyD') || held.has('ArrowRight')) - Number(held.has('KeyA') || held.has('ArrowLeft'));
     const vertical = Number(held.has('KeyS') || held.has('ArrowDown')) - Number(held.has('KeyW') || held.has('ArrowUp'));
     humanInput.set(horizontal, vertical).add(joystick).clampLength(0, 1);
+    if (cameraState.portrait) humanInput.set(-humanInput.y, humanInput.x);
     return humanInput;
   }
   function openPass(p) {
@@ -1593,63 +1650,192 @@ function boot(T) {
   });
   $('resume').addEventListener('click', () => setPaused(false));
 
-  // The frame is symmetric along x, so one end supplies both horizontal limits.
-  const framingPoints = [
-    [field.x, 0, field.z],
-    [field.x, 0, -field.z],
-    [13.25 * scaleX, 0, fenceZ + .2 * scaleZ],
-    [13.25 * scaleX, fenceTop, -fenceZ - .05 * scaleZ],
-    [endWallX + .195 * scaleX, 0, field.z + endWallOverhang],
-    [endWallX + .195 * scaleX, .615 * fieldScale, field.z + endWallOverhang]
-  ];
-  for (const z of [-field.goal - halfFrame, field.goal + halfFrame]) {
-    framingPoints.push(
-      [field.x + halfFrame, 0, z],
-      [field.x + halfFrame, field.bar + halfFrame, z],
-      [field.x + field.depth + baseFrame / 2, 0, z],
-      [field.x + field.depth - netSlope, field.bar, z]
-    );
-  }
-  const framing = framingPoints.map(([x, y, z]) => ({
-    x, depth: y * cameraSin + z * cameraCos, height: y * cameraCos - z * cameraSin
-  }));
+  const aim = new T.Vector3();
+  const ballFrame = {};
+  const goalFraming = {
+    left: 0, right: 0, high: field.bar + halfFrame + .5,
+    near: field.goal + halfFrame + .75, far: -field.goal - halfFrame - .75
+  };
+  const visibleFrames = [ballFrame];
 
-  function fitCamera() {
-    const verticalSlope = cameraTan * broadcast.margin;
-    const horizontalSlope = verticalSlope * camera.aspect;
-    let distance = 0;
-    for (const top of framing) {
-      distance = Math.max(distance, top.depth + top.x / horizontalSlope);
-      for (const bottom of framing) {
-        // Top and bottom rays must enclose both points at their own perspective depths.
-        distance = Math.max(distance, (top.depth + bottom.depth) / 2 +
-          (top.height - bottom.height) / (2 * verticalSlope));
+  function fitFollowCamera(viewWidth, goalSide) {
+    const { portrait } = cameraState;
+    if (portrait) {
+      // End-to-end view from behind the player's goal: attack up-screen,
+      // players stay upright (a rolled side view would lay them on their side).
+      const elevation = T.MathUtils.degToRad(36);
+      const distance = viewWidth * 1.55;
+      const x = clamp(cameraState.x, -field.x, field.x);
+      const z = clamp(cameraState.z * 1.6, -11, 11);
+      Object.assign(cameraState, { x, distance, viewWidth });
+      aim.set(x, 0, z);
+      camera.position.set(x - distance * Math.cos(elevation),
+        distance * Math.sin(elevation), z);
+      camera.lookAt(aim);
+      camera.updateMatrixWorld();
+      return;
+    }
+    const longSlope = cameraTan * (portrait ? 1 : camera.aspect);
+    const crossSlope = cameraTan * (portrait ? camera.aspect : 1) * broadcast.margin;
+    let distance = viewWidth / (2 * longSlope);
+    const nearSlope = cameraSin + crossSlope * cameraCos;
+    const farSlope = cameraSin - crossSlope * cameraCos;
+
+    // Fit the ball's radius and, near either end, the entire goal and keeper lane.
+    ballFrame.left = ball.pos.x - radius;
+    ballFrame.right = ball.pos.x + radius;
+    ballFrame.high = ball.y + radius;
+    ballFrame.near = ball.pos.y + radius;
+    ballFrame.far = ball.pos.y - radius;
+    visibleFrames.length = 1;
+    if (goalSide) {
+      goalFraming.left = goalSide > 0 ? keeper.line - playerScale : -field.x - field.depth - halfFrame;
+      goalFraming.right = goalSide > 0 ? field.x + field.depth + halfFrame : -keeper.line + playerScale;
+      visibleFrames.push(goalFraming);
+    }
+
+    // Each subject gives a lower and upper bound on the depth of the ground aim point.
+    // Widen only if the aspect ratio cannot accommodate them at the current zoom.
+    let lowerBase = -Infinity, upperBase = Infinity;
+    for (const subject of visibleFrames) {
+      lowerBase = Math.max(lowerBase, subject.near);
+      upperBase = Math.min(upperBase, subject.far -
+        subject.high * (cameraCos + crossSlope * cameraSin) / farSlope);
+    }
+    distance = Math.max(distance, (lowerBase - field.z) * nearSlope / crossSlope,
+      (-field.z - upperBase) * farSlope / crossSlope,
+      (lowerBase - upperBase) / (crossSlope / nearSlope + crossSlope / farSlope));
+    const z = clamp(cameraState.z, Math.max(-field.z, lowerBase - distance * crossSlope / nearSlope),
+      Math.min(field.z, upperBase + distance * crossSlope / farSlope));
+
+    const safeLongSlope = longSlope * broadcast.margin;
+    if (cameraState.returning) {
+      // Kickoff moves the ball to midfield immediately. Open the frame as needed
+      // while the camera pans back from the previous play.
+      const depth = ballFrame.high * cameraSin + (ballFrame.near - z) * cameraCos;
+      const reach = Math.max(ballFrame.right - cameraState.x, cameraState.x - ballFrame.left);
+      distance = Math.max(distance, depth + reach / safeLongSlope);
+    }
+    let minX = -field.x, maxX = field.x;
+    for (const subject of visibleFrames) {
+      const depth = subject.high * cameraSin + (subject.near - z) * cameraCos;
+      distance = Math.max(distance, depth + (subject.right - field.x) / safeLongSlope,
+        depth + (-field.x - subject.left) / safeLongSlope);
+      for (const other of visibleFrames) {
+        const otherDepth = other.high * cameraSin + (other.near - z) * cameraCos;
+        distance = Math.max(distance, (depth + otherDepth + (subject.right - other.left) / safeLongSlope) / 2);
       }
     }
-
-    let lowestCenter = -Infinity, highestCenter = Infinity;
-    for (const point of framing) {
-      const reach = (distance - point.depth) * verticalSlope;
-      lowestCenter = Math.max(lowestCenter, point.height - reach);
-      highestCenter = Math.min(highestCenter, point.height + reach);
+    for (const subject of visibleFrames) {
+      const reach = (distance - subject.high * cameraSin - (subject.near - z) * cameraCos) * safeLongSlope;
+      minX = Math.max(minX, subject.right - reach);
+      maxX = Math.min(maxX, subject.left + reach);
     }
-    const center = (lowestCenter + highestCenter) / 2;
-    const aimY = center * cameraCos, aimZ = -center * cameraSin;
-    cameraState.distance = distance;
-    camera.position.set(0, aimY + distance * cameraSin, aimZ + distance * cameraCos);
-    camera.lookAt(0, aimY, aimZ);
+
+    const x = clamp(cameraState.x, minX, maxX);
+    Object.assign(cameraState, { x, z, distance, viewWidth: 2 * distance * longSlope });
+    aim.set(x, 0, z);
+    camera.position.set(x, distance * cameraSin, z + distance * cameraCos);
+    camera.lookAt(aim);
+    camera.updateMatrixWorld();
+  }
+
+  function updateFollowCamera(dt) {
+    const { x, z } = cameraState;
+    const longitudinal = Math.abs(ball.pos.x);
+    cameraState.returning &&= Math.abs(x) > .3 || Math.abs(z) > .3;
+    const recenter = phase !== 'playing' || cameraState.returning;
+    const speed = ball.vel.length();
+    let zoomTarget = broadcast.viewFraction;
+    if (phase === 'goal') {
+      zoomTarget = .62;
+    } else if (!recenter) {
+      const wasNear = cameraState.zoomTarget === broadcast.nearFraction;
+      const wasWide = cameraState.zoomTarget === broadcast.wideFraction;
+      if (longitudinal > (wasNear ? 22 : 25)) zoomTarget = broadcast.nearFraction;
+      else if (longitudinal < (wasWide ? 14 : 10) && speed > (wasWide ? 5 : 8)) {
+        zoomTarget = broadcast.wideFraction;
+      }
+    }
+    cameraState.zoomTarget = zoomTarget;
+    cameraState.fraction = lerp(cameraState.fraction, zoomTarget,
+      1 - Math.exp(-dt / (phase === 'goal' ? .5 : broadcast.zoomTau)));
+    const viewWidth = cameraState.fraction * 2 * field.x;
+    const dead = viewWidth * broadcast.deadZone;
+    const offset = ball.pos.x - x;
+    const lead = clamp(ball.vel.x * broadcast.lookAhead + broadcast.attackBias, -dead * 2, dead * 2);
+    const beyondDeadZone = Math.sign(offset) * Math.max(0, Math.abs(offset) - dead);
+    cameraState.target = recenter ? 0 : clamp(x + beyondDeadZone +
+      lead * T.MathUtils.smoothstep(Math.abs(offset), dead, 2 * dead), -field.x, field.x);
+    const depthTarget = recenter ? 0 : .38 * clamp(ball.pos.y + ball.vel.y * .18, -field.z, field.z);
+    const depthMove = Math.sign(depthTarget - z) * Math.max(0, Math.abs(depthTarget - z) - 1.6);
+    cameraState.x = lerp(x, cameraState.target, 1 - Math.exp(-dt / broadcast.followTau));
+    cameraState.z = lerp(z, recenter ? 0 : z + depthMove, 1 - Math.exp(-dt / .25));
+
+    const showingGoal = (!recenter && longitudinal > 23) ||
+      (phase === 'goal' && phaseLeft > params.goalPause - .4 && longitudinal > 23);
+    fitFollowCamera(viewWidth, showingGoal ? Math.sign(ball.pos.x) : 0);
+  }
+
+  function drawMinimap() {
+    const ctx = mapContext;
+    const { width, height } = minimap;
+    const { portrait } = cameraState;
+    const padding = 12;
+    const w = width - 2 * padding, h = height - 2 * padding;
+    const mapX = (x, z) => padding + w * (.5 + (portrait ? z / field.z : x / field.x) / 2);
+    const mapY = (x, z) => padding + h * (.5 + (portrait ? -x / field.x : z / field.z) / 2);
+    ctx.clearRect(0, 0, width, height);
+    ctx.strokeStyle = '#dce6c899';
+    ctx.lineWidth = 1.6;
+    ctx.strokeRect(padding, padding, w, h);
+    ctx.beginPath();
+    ctx.moveTo(portrait ? padding : width / 2, portrait ? height / 2 : padding);
+    ctx.lineTo(portrait ? width - padding : width / 2, portrait ? height / 2 : height - padding);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(width / 2, height / 2, 2.29 * fieldScale * (portrait ? h : w) / (2 * field.x), 0, 2 * Math.PI);
+    ctx.stroke();
+
+    for (const team of [blue, red, keepers]) {
+      for (const p of team) {
+        const x = mapX(p.pos.x, p.pos.y), y = mapY(p.pos.x, p.pos.y);
+        ctx.fillStyle = p.side === 'player' ? '#88bdff' : '#ff9382';
+        ctx.beginPath();
+        ctx.arc(x, y, p === player ? 5 : 4, 0, 2 * Math.PI);
+        ctx.fill();
+        if (p === player) {
+          ctx.strokeStyle = '#dcfa77';
+          ctx.beginPath();
+          ctx.arc(x, y, 8, 0, 2 * Math.PI);
+          ctx.stroke();
+        }
+      }
+    }
+    ctx.fillStyle = '#fff9dc';
+    ctx.beginPath();
+    ctx.arc(mapX(ball.pos.x, ball.pos.y), mapY(ball.pos.x, ball.pos.y), 3.5, 0, 2 * Math.PI);
+    ctx.fill();
   }
 
   function resize() {
-    const { clientWidth, clientHeight } = $('arena');
-    if (!clientWidth || !clientHeight) return;
-    const width = Math.min(clientWidth, Math.floor(clientHeight * broadcast.aspect));
-    const height = Math.min(clientHeight, Math.max(1, Math.round(width / broadcast.aspect)));
+    const { clientWidth: width, clientHeight: height } = $('arena');
+    if (!width || !height) return;
     renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
-    renderer.setSize(width, height);
+    renderer.setSize(width, height, false);
     camera.aspect = width / height;
+    cameraState.portrait = camera.aspect < 1;
+    camera.fov = cameraState.portrait ? 40 : 17;
+    cameraTan = Math.tan(T.MathUtils.degToRad(camera.fov / 2));
+    camera.up.set(0, 1, 0);
     camera.updateProjectionMatrix();
-    fitCamera();
+    $('app').toggleAttribute('data-portrait', cameraState.portrait);
+    $('attack-direction').textContent = cameraState.portrait ? '你执蓝队，攻向上方球门。' : '你执蓝队，攻向右侧球门。';
+    const mapLength = 360, mapDepth = Math.round(mapLength * field.z / field.x);
+    minimap.width = cameraState.portrait ? mapDepth : mapLength;
+    minimap.height = cameraState.portrait ? mapLength : mapDepth;
+    updateFollowCamera(0);
+    drawMinimap();
     if (frameId !== undefined) renderer.render(scene, camera);
   }
   new ResizeObserver(resize).observe($('arena'));
@@ -1739,6 +1925,8 @@ function boot(T) {
     $('skill').classList.toggle('cooling', player.skillLeft > 0);
     $('tackle').classList.toggle('cooling', player.tackleLeft > 0);
     $('slide').classList.toggle('cooling', player.slideCooldown > 0);
+    updateFollowCamera(dt);
+    drawMinimap();
     renderer.render(scene, camera);
     frameId = requestAnimationFrame(frame);
   }
@@ -1777,6 +1965,10 @@ function boot(T) {
     },
     forceGoal,
     reset,
+    projectToScreen(x, y, z) {
+      const ndc = new T.Vector3(x, y, z).project(camera);
+      return { x: ndc.x, y: ndc.y };
+    },
     placeBall({ x = 0, z = 0, vx = 0, vz = 0, vy = 0, y = params.radius } = {}) {
       owner = null;
       ball.pos.set(x, z);
