@@ -128,7 +128,14 @@
     .touch-actions button { display: grid; place-content: center; min-width: 52px; min-height: 52px; padding: 4px; border: 1px solid #7e9180; border-radius: 50%; background: #263629; font-size: 13px; font-weight: 800; }
     .touch-actions #shoot { width: 64px; height: 64px; background: var(--lime); color: #152013; border-color: var(--lime); }
     .touch-actions button.cooling { opacity: .58; }
+    .touch-actions #slide.cooling { background: #3e302b; border-color: var(--red); }
     .touch-actions small { font-size: 10px; }
+  }
+  @media (pointer: coarse) and (max-width: 380px) {
+    #touch .stick { width: 64px; height: 64px; }
+    .touch-actions { gap: 5px; }
+    .touch-actions button { min-width: 44px; min-height: 44px; }
+    .touch-actions #shoot { width: 56px; height: 56px; }
   }
   @media (max-height: 520px) and (orientation: landscape) {
     #app { padding-block: 4px; }
@@ -179,10 +186,11 @@
           <div><dt>蓄力射门</dt><dd>按住空格，松开踢</dd></div>
           <div><dt>花式</dt><dd>J / Shift</dd></div>
           <div><dt>抢断</dt><dd>K</dd></div>
+          <div><dt>铲球</dt><dd>L</dd></div>
           <div><dt>暂停</dt><dd>Esc/P</dd></div>
           <div><dt>停AI</dt><dd>F</dd></div>
         </dl>
-        <p class="subtitle touch-copy">拖动左下摇杆移动。按住射门蓄力，松开踢球。用花式变向、近身抢断。右上角可暂停比赛或停AI。</p>
+        <p class="subtitle touch-copy">拖动左下摇杆移动。按住射门蓄力，松开踢球。用花式变向、近身抢断，或点「铲球」（键盘 L）滑铲。右上角可暂停比赛或停AI。</p>
         <button class="primary" id="start" type="button" disabled>开始比赛</button>
         <p id="load-error" role="alert" hidden>球场加载失败。请使用支持 WebGL 2 的浏览器，通过本地服务器或网页地址打开。</p>
       </section>
@@ -207,7 +215,7 @@
   <footer>
     <div class="hints">
       <span><kbd>WASD / 方向键</kbd>移动</span><span><kbd>空格</kbd>按住蓄力，松开射门</span>
-      <span><kbd>J / Shift</kbd>花式</span><span><kbd>K</kbd>抢断</span><span><kbd>Esc/P</kbd>暂停</span><span><kbd>F</kbd>停AI</span>
+      <span><kbd>J / Shift</kbd>花式</span><span><kbd>K</kbd>抢断</span><span><kbd>L</kbd>铲球</span><span><kbd>Esc/P</kbd>暂停</span><span><kbd>F</kbd>停AI</span>
     </div>
     <div id="charge" hidden>
       <span>射门力度</span><div id="charge-track" role="meter" aria-label="射门力度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div id="charge-fill"></div></div>
@@ -217,6 +225,7 @@
       <div class="touch-actions">
         <button id="skill" type="button">花式</button>
         <button id="tackle" type="button">抢断</button>
+        <button id="slide" type="button">铲球</button>
         <button id="shoot" type="button">射门<small>按住蓄力</small></button>
       </div>
     </div>
@@ -238,6 +247,9 @@ function boot(T) {
   const field = { x: 13, z: 7.5, goal: 2.6, bar: 2.15, depth: 1.9, frame: .105 };
   const params = { score: 3, radius: .27, charge: .5, minShot: 10, maxShot: 30,
     tackle: .83, skill: 1.85, dodge: .34, goalPause: 1.35, step: 1 / 120 };
+  const slide = { duration: .4, startSpeed: 10.5, endSpeed: 3.25, cooldown: 2,
+    recovery: .7, stumble: .4, stumbleSpeed: .58, footOffset: .76, ballReach: .57,
+    ballHeight: .65, playerReach: .69, aiMinRange: 1.65, aiMaxRange: 3.1, aiFacing: .78, aiChance: .075 };
   const keeper = { line: field.x - 2.4, speed: 3.4, reaction: .14, lane: 1.85,
     bodyRadius: .76, maxSaveSpeed: 24, diveTime: .36 };
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
@@ -422,31 +434,32 @@ function boot(T) {
     const shirt = matte(color), detail = matte(light), face = matte(skin);
     const shorts = matte(inGoal ? light : 0x242e35), shoe = matte(0xe0e5d4);
     const torso = new T.Mesh(new T.CylinderGeometry(.42, .31, .67, 5), shirt);
-    torso.position.y = 1.29;
+    // The body origin is at hip height so leaning does not swing the hips around the feet.
+    torso.position.y = .38;
     torso.scale.z = .76;
     body.add(torso);
-    box(body, shorts, .57, .27, .39, 0, .90, 0);
-    box(body, face, .22, .14, .22, 0, 1.66, 0);
+    box(body, shorts, .57, .27, .39, 0, .01, 0);
+    box(body, face, .22, .14, .22, 0, .75, 0);
     const head = new T.Mesh(new T.IcosahedronGeometry(.285, 1), face);
-    head.scale.set(.86, 1.13, .9);
-    head.position.y = 1.92;
+    head.scale.set(.88, 1.16, .92);
+    head.position.y = 1.01;
     body.add(head);
     const hair = new T.Mesh(new T.DodecahedronGeometry(.24, 0), matte(0x282321));
     hair.scale.set(1, .54, 1);
-    hair.position.set(0, 2.08, -.034);
+    hair.position.set(0, 1.18, -.034);
     body.add(hair);
     const legs = [], arms = [];
     for (const direction of [-1, 1]) {
       const leg = new T.Group();
-      leg.position.set(direction * .165, .89, 0);
-      box(leg, shorts, .235, .35, .245, 0, -.16, 0);
-      box(leg, face, .15, .23, .16, 0, -.40, 0);
-      box(leg, detail, .17, .21, .17, 0, -.585, 0);
-      box(leg, shoe, .21, .17, .365, 0, -.762, .065);
+      leg.position.x = direction * .165;
+      box(leg, shorts, .235, .41, .245, 0, -.19, 0);
+      box(leg, face, .156, .29, .164, 0, -.52, 0);
+      box(leg, detail, .176, .23, .174, 0, -.75, 0);
+      box(leg, shoe, .21, .17, .365, 0, -.91, .065);
       body.add(leg);
       legs.push(leg);
       const arm = new T.Group();
-      arm.position.set(direction * .395, 1.53, 0);
+      arm.position.set(direction * .395, .62, 0);
       arm.rotation.z = direction * .15;
       box(arm, detail, .19, .26, .22, 0, -.09, 0);
       box(arm, face, .145, .36, .15, 0, -.35, 0);
@@ -464,7 +477,7 @@ function boot(T) {
     for (const sign of [-1, 1]) {
       const badge = new T.Mesh(new T.PlaneGeometry(.33, .39),
         new T.MeshBasicMaterial({ map: label, transparent: true, depthWrite: false }));
-      badge.position.set(0, 1.32, sign * .29);
+      badge.position.set(0, .41, sign * .29);
       badge.rotation.y = sign < 0 ? Math.PI : 0;
       body.add(badge);
     }
@@ -472,7 +485,7 @@ function boot(T) {
     const halo = fieldRing(.67, .73, 0, 0, new T.MeshBasicMaterial({ color: 0xdcfa77, transparent: true }), model);
     const marker = new T.Mesh(new T.ConeGeometry(.16, .22, 3), new T.MeshBasicMaterial({ color: light }));
     marker.rotation.z = Math.PI;
-    marker.position.y = 2.53;
+    marker.position.y = 2.63;
     model.add(marker);
     const aim = new T.Mesh(new T.ConeGeometry(.15, .34, 3), new T.MeshBasicMaterial({ color: light }));
     aim.rotation.x = Math.PI / 2;
@@ -488,6 +501,7 @@ function boot(T) {
   const player = makePlayer('player', 0x2768ed, 0x91c7ff, 0xb67b52, '01');
   const ai = makePlayer('ai', 0xd74437, 0xff9782, 0xdb9b6f, '02');
   const players = [player, ai];
+  const slideFoot = vector();
   const keepers = [
     makePlayer('player', 0x2768ed, 0x91c7ff, 0xb67b52, 'GK', true),
     makePlayer('ai', 0xd74437, 0xff9782, 0xdb9b6f, 'GK', true)
@@ -612,6 +626,11 @@ function boot(T) {
       tone(2840, 2510, .20, .24);
       tone(4250, 3920, .11, .12);
       noise(3250, .07, .14, .006, 2);
+    } else if (event === 'slide') {
+      noise(560, .29, .19, .035, .8);
+    } else if (event === 'slide-hit') {
+      tone(138, 55, .13, .38, 'triangle');
+      noise(420, .09, .15, .009);
     } else if (event === 'kickoff' || event === 'fulltime') {
       tone(1810, 2140, .14, .24, 'triangle');
       if (event === 'fulltime') {
@@ -633,7 +652,7 @@ function boot(T) {
     $('pause-button').disabled = next === 'menu' || next === 'finished';
     $('ai-freeze').disabled = paused || $('pause-button').disabled;
     $('touch').hidden = next === 'menu' || next === 'finished';
-    $('skill').disabled = $('tackle').disabled = $('shoot').disabled = next !== 'playing';
+    $('skill').disabled = $('tackle').disabled = $('slide').disabled = $('shoot').disabled = next !== 'playing';
   }
   function setPaused(next) {
     if (next === paused || (phase !== 'playing' && phase !== 'goal')) return;
@@ -704,6 +723,8 @@ function boot(T) {
       p.face.set(sign, 0);
       p.dodgeDir.copy(p.face);
       p.tackleLeft = p.skillLeft = p.dodge = p.kickAnim = p.tackleAnim = p.flash = p.stride = 0;
+      p.slideLeft = p.slideCooldown = p.slideRecovery = p.stumble = 0;
+      p.slideHitPlayer = false;
       p.flashColor = 0xdcfa77;
       p.dodgeSign = 1;
     }
@@ -823,7 +844,7 @@ function boot(T) {
     sound('kick');
   }
   function beginShot(source) {
-    if (paused || phase !== 'playing') return;
+    if (paused || phase !== 'playing' || slideBusy(player)) return;
     if (!shotInputs.size) charge = 0;
     shotInputs.add(source);
   }
@@ -833,7 +854,7 @@ function boot(T) {
     charge = 0;
   }
   function tackle(p) {
-    if (paused || phase !== 'playing' || p.tackleLeft > 0 || p.dodge > 0 || owner === p) return;
+    if (paused || phase !== 'playing' || slideBusy(p) || p.tackleLeft > 0 || p.dodge > 0 || owner === p) return;
     const opponent = flips(p);
     p.tackleLeft = params.tackle;
     p.tackleAnim = .23;
@@ -858,7 +879,7 @@ function boot(T) {
     p.vel.addScaledVector(p.face, 2.3);
   }
   function skill(p, input) {
-    if (paused || phase !== 'playing' || p.skillLeft > 0 || owner !== p) return;
+    if (paused || phase !== 'playing' || slideBusy(p) || p.skillLeft > 0 || owner !== p) return;
     const direction = input.lengthSq() > .08 ? input.clone().normalize() : p.face.clone();
     const other = flips(p);
     const towardOther = other.pos.clone().sub(p.pos);
@@ -874,6 +895,62 @@ function boot(T) {
     burst(p.pos.x, .18, p.pos.y, 5, .068);
   }
 
+  function slideBusy(p) {
+    return p.slideLeft > 0 || p.slideRecovery > 0;
+  }
+  function startSlide(p, input) {
+    if (paused || phase !== 'playing' || (p === ai && aiFrozen) ||
+        slideBusy(p) || p.slideCooldown > 0 || p.dodge > 0 || owner === p) return false;
+    if (input.lengthSq() > .035) p.face.copy(input).normalize();
+    p.vel.copy(p.face).multiplyScalar(slide.startSpeed);
+    p.slideLeft = slide.duration;
+    p.slideCooldown = slide.cooldown;
+    p.slideHitPlayer = false;
+    p.kickAnim = p.tackleAnim = 0;
+    sound('slide');
+    return true;
+  }
+  function checkSlideContact(p) {
+    if (p.slideLeft <= 0 || (p === ai && aiFrozen)) return;
+    const opponent = flips(p);
+    slideFoot.copy(p.pos).addScaledVector(p.face, slide.footOffset);
+    if (slideFoot.distanceToSquared(opponent.pos) < slide.playerReach ** 2) p.slideHitPlayer = true;
+    if (ball.y >= slide.ballHeight || slideFoot.distanceToSquared(ball.pos) >= slide.ballReach ** 2 ||
+        (owner === opponent && opponent.dodge > 0)) return;
+
+    p.slideLeft = 0;
+    p.slideHitPlayer = false;
+    p.vel.set(0, 0);
+    owner = p;
+    ball.vel.set(0, 0);
+    ball.y = params.radius;
+    ball.vy = ball.lock = 0;
+    ball.kicker = null;
+    burst(ball.pos.x, ball.y, ball.pos.y, 8, .08);
+    ball.pos.copy(p.pos).addScaledVector(p.face, .83);
+    if (ball.pos.distanceToSquared(opponent.pos) < .66 ** 2) {
+      const offset = slideFoot.copy(opponent.pos).sub(p.pos);
+      const side = p.face.cross(offset) > 0 ? -1 : 1;
+      p.face.rotateAround(vector(), side * Math.PI / 3);
+      ball.pos.copy(p.pos).addScaledVector(p.face, .83);
+    }
+    p.flash = .24;
+    p.flashColor = 0xdcfa77;
+    if (p === player) ai.windup = 0;
+    sound('slide-hit');
+    return true;
+  }
+  function advanceSlide(p, dt) {
+    if (p.slideLeft <= 0 || (p === ai && aiFrozen)) return;
+    p.slideLeft = Math.max(0, p.slideLeft - dt);
+    if (p.slideLeft > 1e-8) return;
+    p.slideLeft = 0;
+    p.vel.set(0, 0);
+    p.slideRecovery = slide.recovery;
+    if (p.slideHitPlayer && !(p === player && aiFrozen)) flips(p).stumble = slide.stumble;
+    p.slideHitPlayer = false;
+  }
+
   function moveIntent() {
     const horizontal = Number(held.has('KeyD') || held.has('ArrowRight')) - Number(held.has('KeyA') || held.has('ArrowLeft'));
     const vertical = Number(held.has('KeyS') || held.has('ArrowDown')) - Number(held.has('KeyW') || held.has('ArrowUp'));
@@ -884,7 +961,7 @@ function boot(T) {
   }
   function think(dt) {
     aiThink -= dt;
-    if (aiThink > 0) return;
+    if (aiThink > 0 || slideBusy(ai)) return;
     aiThink = .135 + Math.random() * .045;
     const target = aiInput;
     if (owner === ai) {
@@ -911,8 +988,13 @@ function boot(T) {
         target.set(Math.min(field.x - .9, player.pos.x + 2.8), clamp(player.pos.y * .78, -5.8, 5.8)).sub(ai.pos);
       } else {
         target.copy(ball.pos).addScaledVector(player.vel, .13).sub(ai.pos);
-        ai.face.lerp(target.clone().normalize(), .45).normalize();
-        if (ai.pos.distanceTo(ball.pos) < 1.47 && player.dodge <= 0 && Math.random() < .88) tackle(ai);
+        const ballDistance = ai.pos.distanceTo(ball.pos);
+        const approach = target.clone().normalize();
+        if (ai.slideCooldown <= 0 && player.dodge <= 0 && ballDistance >= slide.aiMinRange &&
+            ballDistance <= slide.aiMaxRange && ai.face.dot(approach) >= slide.aiFacing &&
+            Math.random() < slide.aiChance && startSlide(ai, approach)) return;
+        ai.face.lerp(approach, .45).normalize();
+        if (ballDistance < 1.47 && player.dodge <= 0 && Math.random() < .88) tackle(ai);
       }
     } else {
       ai.windup = 0;
@@ -930,12 +1012,25 @@ function boot(T) {
     p.pos.y = clamp(p.pos.y, -field.z + pitchLimit, field.z - pitchLimit);
   }
   function movePlayer(p, input, dt) {
-    for (const timer of ['tackleLeft', 'skillLeft', 'dodge', 'kickAnim', 'tackleAnim', 'flash']) {
+    for (const timer of ['tackleLeft', 'skillLeft', 'dodge', 'kickAnim', 'tackleAnim', 'flash',
+      'slideCooldown', 'stumble']) {
       p[timer] = Math.max(0, p[timer] - dt);
+    }
+    if (p.slideLeft > 0) {
+      const progress = clamp(1 - (p.slideLeft - dt / 2) / slide.duration, 0, 1);
+      p.vel.copy(p.face).multiplyScalar(lerp(slide.startSpeed, slide.endSpeed, progress));
+      p.pos.addScaledVector(p.vel, dt);
+      confine(p);
+      return;
+    }
+    if (p.slideRecovery > 0) {
+      p.slideRecovery = Math.max(0, p.slideRecovery - dt);
+      p.vel.set(0, 0);
+      return;
     }
     const direction = p.dodge > 0 ? p.dodgeDir : input;
     const modifier = p.dodge > 0 ? 1.65 : p === player && owner === player && shotInputs.size ? .78 : 1;
-    const speed = p.speed * modifier;
+    const speed = p.speed * modifier * (p.stumble > 0 ? slide.stumbleSpeed : 1);
     const ease = 1 - Math.exp(-(p.tackleAnim > 0 ? 7 : 19) * dt);
     p.vel.x = lerp(p.vel.x, direction.x * speed, ease);
     p.vel.y = lerp(p.vel.y, direction.y * speed, ease);
@@ -1104,24 +1199,25 @@ function boot(T) {
       if (ball.vel.lengthSq() < .026) ball.vel.set(0, 0);
       for (const g of keepers) saveBall(g);
       ballBounds();
-      if (phase === 'playing') {
-        for (const p of [...players].sort((a, b) => ball.pos.distanceToSquared(a.pos) - ball.pos.distanceToSquared(b.pos))) {
-          if (ball.lock > 0 && p === ball.kicker) continue;
-          const offset = ball.pos.clone().sub(p.pos);
-          const distance = offset.length();
-          if ((p !== ai || !aiFrozen) && distance < .83 && ball.y < .68 && ball.vel.length() < 8.8) {
-            owner = p;
-            break;
-          }
-          if (distance < .70 && distance > .001 && ball.y < 1.62) {
-            const normal = offset.divideScalar(distance);
-            const impact = ball.vel.dot(normal);
-            if (impact < 0) {
-              ball.vel.addScaledVector(normal, -1.48 * impact);
-              ball.pos.copy(p.pos).addScaledVector(normal, .72);
-              ball.vy = Math.max(ball.vy, 1.25);
-              if (Math.abs(impact) > 3) sound('miss');
-            }
+    }
+    if (phase === 'playing') players.some(checkSlideContact);
+    if (phase === 'playing' && !owner) {
+      for (const p of [...players].sort((a, b) => ball.pos.distanceToSquared(a.pos) - ball.pos.distanceToSquared(b.pos))) {
+        if (ball.lock > 0 && p === ball.kicker) continue;
+        const offset = ball.pos.clone().sub(p.pos);
+        const distance = offset.length();
+        if ((p !== ai || !aiFrozen) && !slideBusy(p) && distance < .83 && ball.y < .68 && ball.vel.length() < 8.8) {
+          owner = p;
+          break;
+        }
+        if (distance < .70 && distance > .001 && ball.y < 1.62) {
+          const normal = offset.divideScalar(distance);
+          const impact = ball.vel.dot(normal);
+          if (impact < 0) {
+            ball.vel.addScaledVector(normal, -1.48 * impact);
+            ball.pos.copy(p.pos).addScaledVector(normal, .72);
+            ball.vy = Math.max(ball.vy, 1.25);
+            if (Math.abs(impact) > 3) sound('miss');
           }
         }
       }
@@ -1143,6 +1239,7 @@ function boot(T) {
       keepers.forEach((g) => moveKeeper(g, dt));
       players.forEach(resolveKeeperContact);
       updateBall(dt);
+      if (phase === 'playing') players.forEach((p) => advanceSlide(p, dt));
     }
     for (let i = sparks.length - 1; i >= 0; i--) {
       const { mesh, vel } = sparks[i];
@@ -1158,7 +1255,7 @@ function boot(T) {
   }
 
   const keyCodes = new Set(['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowLeft', 'ArrowDown',
-    'ArrowRight', 'Space', 'KeyJ', 'ShiftLeft', 'ShiftRight', 'KeyK']);
+    'ArrowRight', 'Space', 'KeyJ', 'ShiftLeft', 'ShiftRight', 'KeyK', 'KeyL']);
   window.addEventListener('keydown', (event) => {
     if (event.metaKey || event.ctrlKey || event.altKey) return;
     if (event.code === 'Escape' || event.code === 'KeyP') {
@@ -1192,6 +1289,7 @@ function boot(T) {
     if (event.code === 'Space') beginShot('keyboard');
     if (event.code === 'KeyJ' || event.code.startsWith('Shift')) skill(player, moveIntent());
     if (event.code === 'KeyK') tackle(player);
+    if (event.code === 'KeyL') startSlide(player, moveIntent());
   });
   window.addEventListener('keyup', (event) => {
     held.delete(event.code);
@@ -1242,7 +1340,11 @@ function boot(T) {
   $('shoot').addEventListener('click', (event) => {
     if (event.detail === 0) shoot(player, 0);
   });
-  for (const [id, action] of [['skill', () => skill(player, moveIntent())], ['tackle', () => tackle(player)]]) {
+  for (const [id, action] of [
+    ['skill', () => skill(player, moveIntent())],
+    ['tackle', () => tackle(player)],
+    ['slide', () => startSlide(player, moveIntent())]
+  ]) {
     $(id).addEventListener('pointerdown', (event) => {
       if (event.button !== 0) return;
       event.preventDefault();
@@ -1318,11 +1420,21 @@ function boot(T) {
   new ResizeObserver(resize).observe($('arena'));
   portraitViewport.addEventListener('change', resize);
 
+  const poseBounds = new T.Box3();
+  function groundBody(p, lift = 0) {
+    p.body.position.y = 0;
+    p.model.updateWorldMatrix(true, false);
+    // Use the posed meshes so toes, heels and the leaning upper body clear the pitch.
+    poseBounds.setFromObject(p.body, true);
+    p.body.position.y = .016 + lift - poseBounds.min.y;
+  }
+
   function animatePlayer(p) {
     p.model.position.set(p.pos.x, 0, p.pos.y);
     p.model.rotation.y = Math.atan2(p.face.x, p.face.y);
-    const speed = Math.min(1, p.vel.length() / p.speed);
-    const swing = Math.sin(p.stride) * speed * .66;
+    const sliding = slideBusy(p);
+    const speed = sliding ? 0 : Math.min(1, p.vel.length() / p.speed);
+    const swing = Math.sin(p.stride) * speed * .56;
     const kick = Math.sin(Math.PI * p.kickAnim / .24);
     const lunge = Math.sin(Math.PI * p.tackleAnim / .23);
     const feint = Math.sin(Math.PI * p.dodge / params.dodge);
@@ -1330,9 +1442,20 @@ function boot(T) {
     p.legs[1].rotation.x = -swing - kick * 1.28 - lunge * .91 + feint * .51;
     p.arms[0].rotation.x = -swing * .82 - lunge * .45;
     p.arms[1].rotation.x = swing * .82 + kick * .52;
-    p.body.position.y = Math.abs(Math.sin(p.stride)) * speed * .07;
+    p.body.position.z = 0;
     p.body.rotation.x = speed * .11 + lunge * .23 - kick * .12;
     p.body.rotation.z = -feint * p.dodgeSign * .34;
+    if (sliding) {
+      const pose = p.slideLeft > 0 ? T.MathUtils.smoothstep(slide.duration - p.slideLeft, 0, .05)
+        : T.MathUtils.smoothstep(p.slideRecovery, 0, slide.recovery);
+      p.legs[0].rotation.x = -.06 * pose;
+      p.legs[1].rotation.x = .16 * pose;
+      p.arms[0].rotation.x = -.32 * pose;
+      p.arms[1].rotation.x = .22 * pose;
+      p.body.position.z = -.12 * pose;
+      p.body.rotation.x = -1.37 * pose;
+    }
+    groundBody(p, Math.abs(swing) * .06);
     p.marker.visible = p === player;
     p.aim.visible = owner === p;
     p.halo.visible = owner === p || p.flash > 0;
@@ -1345,14 +1468,16 @@ function boot(T) {
     g.model.rotation.y = g.face.x * Math.PI / 2;
     const dive = Math.sin(Math.PI * g.dive / keeper.diveTime);
     const swing = Math.sin(g.stride) * Math.abs(g.vel.y) / keeper.speed;
-    g.body.position.y = -.38 * dive;
-    g.body.rotation.x = .14 + .39 * dive;
+    g.body.rotation.x = .14 + .32 * dive;
     g.body.rotation.z = -g.goalSide * g.diveSign * dive * 1.05;
-    g.legs[0].rotation.x = swing * .45;
-    g.legs[1].rotation.x = -swing * .45;
+    g.legs[0].rotation.x = swing * .38 + .62 * dive;
+    g.legs[1].rotation.x = -swing * .38 + .62 * dive;
+    g.legs[0].rotation.z = -.12 * dive;
+    g.legs[1].rotation.z = .12 * dive;
     g.arms[0].rotation.x = g.arms[1].rotation.x = -.42 - .78 * dive;
     g.arms[0].rotation.z = -.38 - .52 * dive;
     g.arms[1].rotation.z = .38 + .52 * dive;
+    groundBody(g);
     g.shadow.position.set(g.pos.x + .13, .019, g.pos.y + .17);
   }
   let last = 0, accumulator = 0, renderedCharge = -1, frameId;
@@ -1382,6 +1507,7 @@ function boot(T) {
     }
     $('skill').classList.toggle('cooling', player.skillLeft > 0);
     $('tackle').classList.toggle('cooling', player.tackleLeft > 0);
+    $('slide').classList.toggle('cooling', player.slideCooldown > 0);
     renderer.render(scene, camera);
     frameId = requestAnimationFrame(frame);
   }
@@ -1401,7 +1527,9 @@ function boot(T) {
         charge,
         players: Object.fromEntries(players.map((p) => [p.side, {
           x: p.pos.x, z: p.pos.y, tackleCooldown: p.tackleLeft,
-          skillCooldown: p.skillLeft, dodging: p.dodge > 0
+          skillCooldown: p.skillLeft, dodging: p.dodge > 0,
+          sliding: p.slideLeft > 0, slideLeft: p.slideLeft, slideCooldown: p.slideCooldown,
+          slideRecovery: p.slideRecovery, stumble: p.stumble
         }])),
         keepers: Object.fromEntries(keepers.map((g) => [g.side, {
           x: g.pos.x, z: g.pos.y, diving: g.dive > 0
