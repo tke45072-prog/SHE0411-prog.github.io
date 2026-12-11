@@ -253,8 +253,8 @@ function boot(T) {
   const clamp = T.MathUtils.clamp;
   const lerp = T.MathUtils.lerp;
   const vector = (x = 0, z = 0) => new T.Vector2(x, z);
-  const field = { x: 22, z: 13 };
-  // Keep the timing of the 36 × 21 game as distances and speeds increase.
+  const field = { x: 36, z: 21 }; // Half extents of the 72 × 42 pitch.
+  // Scale the pitch markings, formation and ball physics to the field dimensions.
   const lengthScale = field.x / 18, widthScale = field.z / 10.5;
   field.goal = 3 * widthScale;
   field.bar = 2.48 * lengthScale;
@@ -262,18 +262,19 @@ function boot(T) {
   field.frame = .12 * lengthScale;
   const scaleX = field.x / 13, scaleZ = field.z / 7.5;
   const fieldScale = Math.min(scaleX, scaleZ);
-  const playerScale = 1.14 * lengthScale;
-  const runSpeed = { controlled: 7.6 * lengthScale, ai: 6.45 * lengthScale };
+  const playerScale = 1.28 * lengthScale;
+  // The controlled player crosses the full pitch in about 7.5 seconds.
+  const runSpeed = { controlled: 4.8 * lengthScale, ai: 4.1 * lengthScale };
   const dribbleOffset = .83 * playerScale;
-  const params = { score: 3, radius: .32 * lengthScale, charge: .5,
+  const params = { score: 3, radius: .40 * lengthScale, charge: .5,
     minShot: 11.5 * lengthScale, maxShot: 32 * lengthScale,
     tackle: .83, skill: 1.85, dodge: .34, goalPause: 1.35, step: 1 / 120 };
-  const slide = { duration: .4, startSpeed: 11.7 * lengthScale, endSpeed: 3.6 * lengthScale, cooldown: 2,
-    recovery: .7, stumble: .4, stumbleSpeed: .58, footOffset: .85 * lengthScale, ballReach: .64 * lengthScale,
-    ballHeight: .72 * lengthScale, playerReach: .77 * lengthScale,
+  const slide = { duration: .4, startSpeed: 9.5 * lengthScale, endSpeed: 3.1 * lengthScale, cooldown: 2,
+    recovery: .7, stumble: .4, stumbleSpeed: .58, footOffset: .75 * playerScale, ballReach: .64 * lengthScale,
+    ballHeight: .72 * lengthScale, playerReach: .68 * playerScale,
     aiMinRange: 1.8 * lengthScale, aiMaxRange: 3.4 * lengthScale, aiFacing: .78, aiChance: .075 };
-  const keeper = { line: field.x - 2.4 * scaleX, speed: 4.1 * widthScale, reaction: .14, lane: field.goal * .73,
-    bodyRadius: .86 * lengthScale, maxSaveSpeed: 26 * lengthScale, diveTime: .36 };
+  const keeper = { line: field.x - 2.4 * scaleX, speed: 4.4 * widthScale, reaction: .14, lane: field.goal * .76,
+    bodyRadius: .75 * playerScale, maxSaveSpeed: 26 * lengthScale, diveTime: .36 };
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const renderer = new T.WebGLRenderer({ antialias: true, alpha: true });
   renderer.setClearColor(0, 0);
@@ -281,7 +282,7 @@ function boot(T) {
   renderer.domElement.setAttribute('aria-hidden', 'true');
   $('arena').append(renderer.domElement);
   const scene = new T.Scene();
-  const camera = new T.PerspectiveCamera(17, 1, .1, 180);
+  const camera = new T.PerspectiveCamera(17, 1, .1, 180 * lengthScale);
   const broadcast = { elevation: T.MathUtils.degToRad(28), aspect: 2.45, margin: .955 };
   const cameraSin = Math.sin(broadcast.elevation);
   const cameraCos = Math.cos(broadcast.elevation);
@@ -604,7 +605,7 @@ function boot(T) {
   });
   const ballModel = new T.Mesh(new T.SphereGeometry(params.radius, 28, 20),
     new T.MeshStandardMaterial({ map: ballMap, roughness: .64 }));
-  const ballShadow = shadow(1.06 * lengthScale, .85 * lengthScale);
+  const ballShadow = shadow(3.31 * params.radius, 2.66 * params.radius);
   scene.add(ballModel);
   const ball = { pos: vector(), vel: vector(), y: params.radius, vy: 0, lock: 0, kicker: null, receiver: null };
 
@@ -941,14 +942,15 @@ function boot(T) {
   const groundDrag = .86;
   function passBall(p, receiver) {
     const distance = ball.pos.distanceTo(receiver.pos);
-    // The newly controlled player coasts to a stop without input. AI can run onto a longer lead.
-    const lead = receiver === player || p === player ? .12 : clamp(distance / (24 * lengthScale), .18, .38);
+    // The new controlled player coasts briefly. AI receivers keep moving toward the lead.
+    const lead = receiver === player || p === player ? .06 : clamp(distance / (30 * lengthScale), .16, .42);
     receiveAt.copy(receiver.pos).addScaledVector(receiver.vel, lead);
     receiveAt.x = clamp(receiveAt.x, -field.x + lengthScale, field.x - lengthScale);
     receiveAt.y = clamp(receiveAt.y, -field.z + widthScale, field.z - widthScale);
     const direction = receiveAt.clone().sub(ball.pos);
     if (direction.lengthSq() < .01) direction.copy(p.face);
-    const speed = clamp(6.2 * lengthScale + groundDrag * direction.length(), 8 * lengthScale, 25 * lengthScale);
+    // Offset rolling drag over the pass distance and leave speed for a clean reception.
+    const speed = 8 * lengthScale + groundDrag * direction.length();
     ball.vel.copy(direction).setLength(speed);
     ball.y = params.radius;
     ball.vy = 0;
@@ -1305,7 +1307,7 @@ function boot(T) {
     const clearance = speed < 2.2 * lengthScale && ball.y < .59 * lengthScale &&
       ball.pos.distanceToSquared(g.pos) < (.96 * lengthScale) ** 2;
     const difficulty = clamp((speed - 8 * lengthScale) / (keeper.maxSaveSpeed - 8 * lengthScale), 0, 1);
-    const reach = lerp(1.19, .59, difficulty) * widthScale;
+    const reach = lerp(1.3, .66, difficulty) * widthScale;
     if (!clearance) {
       if (incoming <= 0 || speed >= keeper.maxSaveSpeed || Math.abs(offset) > reach ||
           ball.y > lerp(1.97, 1.26, difficulty) * lengthScale) return;
@@ -1435,7 +1437,7 @@ function boot(T) {
             ball.pos.copy(p.pos).addScaledVector(normal, .81 * lengthScale);
             ball.vy = Math.max(ball.vy, 1.25 * lengthScale);
             ball.receiver = null;
-            if (Math.abs(impact) > 3) sound('miss');
+            if (Math.abs(impact) > 3 * lengthScale) sound('miss');
           }
         }
       }
@@ -1658,7 +1660,7 @@ function boot(T) {
     p.model.updateWorldMatrix(true, false);
     // Use the posed meshes so toes, heels and the leaning upper body clear the pitch.
     poseBounds.setFromObject(p.body, true);
-    p.body.position.y = .016 + lift - poseBounds.min.y;
+    p.body.position.y = (.016 + lift - poseBounds.min.y) / playerScale;
   }
 
   function animatePlayer(p) {
@@ -1725,7 +1727,7 @@ function boot(T) {
     keepers.forEach(animateKeeper);
     ballModel.position.set(ball.pos.x, ball.y, ball.pos.y);
     ballShadow.position.set(ball.pos.x + .05, .024, ball.pos.y + .065);
-    ballShadow.material.opacity = clamp(1.1 - ball.y * .41, .3, 1);
+    ballShadow.material.opacity = clamp(1.1 - ball.y * .41 / lengthScale, .3, 1);
     const charging = phase === 'playing' && owner === player && shotInputs.size > 0;
     $('charge').hidden = !charging;
     const percent = Math.round(charge * 100);
