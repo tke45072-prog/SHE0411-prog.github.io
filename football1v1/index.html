@@ -101,7 +101,7 @@
   #goal-flash strong { color: var(--lime); font: italic 1000 clamp(52px, 12vw, 138px)/.9 system-ui, sans-serif; text-shadow: 4px 6px #111713; }
   #goal-flash:not([hidden]) strong { animation: enter .2s ease-out both; }
   #goal-flash span { margin-top: 12px; font-weight: 750; }
-  @media (pointer: coarse), (max-width: 600px) {
+  @media (pointer: coarse) {
     .keyboard-copy, .hints { display: none; }
     .touch-copy { display: block; }
     footer { min-height: 110px; align-items: flex-start; position: relative; }
@@ -120,13 +120,15 @@
     #app { padding-block: 4px; }
     header { padding-block: 0 4px; }
     footer { min-height: 36px; }
-    #touch { position: absolute; bottom: 1px; z-index: 2; pointer-events: none; }
-    #touch > *, #touch button { pointer-events: auto; }
-    #touch .stick { width: 68px; height: 68px; }
     .scoreboard { padding-top: 4px; }
     .points { font-size: 24px; }
     .inputs { margin-bottom: 8px; padding-block: 6px; }
     .subtitle { margin-block: 6px; }
+  }
+  @media (pointer: coarse) and (max-height: 520px) and (orientation: landscape) {
+    #touch { position: absolute; bottom: 1px; z-index: 2; pointer-events: none; }
+    #touch > *, #touch button { pointer-events: auto; }
+    #touch .stick { width: 68px; height: 68px; }
   }
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
@@ -205,7 +207,7 @@ function boot(T) {
   const lerp = T.MathUtils.lerp;
   const vector = (x = 0, z = 0) => new T.Vector2(x, z);
   const field = { x: 13, z: 7.5, goal: 2.6, bar: 2.15, depth: 1.9 };
-  const params = { score: 3, radius: .27, charge: .92, minShot: 10, maxShot: 24,
+  const params = { score: 3, radius: .27, charge: .92, minShot: 10, maxShot: 30,
     tackle: .83, skill: 1.85, dodge: .34, goalPause: 1.35, step: 1 / 120 };
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const renderer = new T.WebGLRenderer({ antialias: true, alpha: true });
@@ -689,7 +691,7 @@ function boot(T) {
     const direction = shotDirection(p, power);
     owner = null;
     ball.vel.copy(direction).multiplyScalar(lerp(params.minShot, params.maxShot, power));
-    ball.vy = lerp(1.55, 3.9, power);
+    ball.vy = p === ai ? lerp(1.55, 3.9, power) : lerp(1.55, 8.2, power ** 2);
     ball.lock = .31;
     ball.kicker = p;
     p.kickAnim = .24;
@@ -856,6 +858,7 @@ function boot(T) {
     ballModel.quaternion.premultiply(rollRotation);
   }
   function ballBounds() {
+    // Perimeter collisions extend above the visible boards, including over the goals.
     if (Math.abs(ball.pos.y) > field.z - radius) {
       const edge = Math.sign(ball.pos.y);
       ball.pos.y = edge * (field.z - radius);
