@@ -46,10 +46,12 @@
   .crest::after { width: 9px; height: 9px; border: 2px solid var(--lime); border-radius: 50%; }
   .brand b { font-size: clamp(16px, 2vw, 22px); }
   .header-actions { display: flex; gap: 8px; }
-  #reset, #pause-button, #pause-restart { min-height: 44px; padding: 0 14px; border: 1px solid var(--edge); background: #1c261e; border-radius: 6px; }
-  #reset:hover:not(:disabled), #pause-button:hover:not(:disabled), #pause-restart:hover { background: #29372b; }
+  #reset, #pause-button, #pause-restart, #ai-freeze { min-height: 44px; padding: 0 14px; border: 1px solid var(--edge); background: #1c261e; border-radius: 6px; }
+  #reset:hover:not(:disabled), #pause-button:hover:not(:disabled), #pause-restart:hover, #ai-freeze:hover:not(:disabled) { background: #29372b; }
   #pause-button { width: 44px; display: grid; place-items: center; }
   #pause-button span { width: 12px; height: 15px; border-inline: 4px solid currentColor; }
+  #ai-freeze { padding-inline: 9px; font-size: 13px; font-weight: 750; white-space: nowrap; }
+  #ai-freeze[aria-pressed="true"] { border-color: var(--red); color: var(--red); }
   main {
     min-height: 0;
     position: relative;
@@ -73,6 +75,7 @@
   }
   .points span { font-size: 18px; color: var(--muted); }
   .rule { margin: 4px 0 0; font-size: 13px; color: var(--muted); }
+  #ai-status:not(:empty) { margin-inline-start: 10px; color: var(--red); font-weight: 750; }
   #arena { position: relative; min-height: 0; }
   #arena canvas { display: block; width: 100%; height: 100%; position: absolute; inset: 0; }
   .overlay { position: absolute; z-index: 3; inset: 0; display: grid; place-items: center; padding: 12px; background: #11171340; overflow: auto; }
@@ -107,6 +110,11 @@
   #goal-flash:not([hidden]) strong { animation: enter .2s ease-out both; }
   #app[data-paused] #goal-flash strong { animation-play-state: paused; }
   #goal-flash span { margin-top: 12px; font-weight: 750; }
+  @media (max-width: 380px) {
+    .brand .crest { display: none; }
+    .header-actions { gap: 4px; }
+    #reset { padding-inline: 8px; white-space: nowrap; }
+  }
   @media (pointer: coarse) {
     .keyboard-copy, .hints { display: none; }
     .touch-copy { display: block; }
@@ -147,6 +155,7 @@
     <div class="brand"><span class="crest" aria-hidden="true"></span><b>1v1 街头足球</b></div>
     <div class="header-actions">
       <button id="reset" type="button" disabled>↻ 重开</button>
+      <button id="ai-freeze" type="button" aria-pressed="false" aria-keyshortcuts="F" disabled>停AI</button>
       <button id="pause-button" type="button" aria-label="暂停" aria-controls="pause-overlay" aria-pressed="false" aria-keyshortcuts="Escape P" disabled><span aria-hidden="true"></span></button>
     </div>
   </header>
@@ -157,7 +166,7 @@
         <div class="points"><b id="blue-score">0</b><span>–</span><b id="red-score">0</b></div>
         <span class="team red">电脑</span>
       </div>
-      <p class="rule">先进 3 球</p>
+      <p class="rule">先进 3 球<span id="ai-status" role="status"></span></p>
     </div>
     <div id="arena" tabindex="-1"></div>
     <div id="goal-flash" role="status" hidden><strong>GOAL!</strong><span id="goal-text"></span></div>
@@ -171,8 +180,9 @@
           <div><dt>花式</dt><dd>J / Shift</dd></div>
           <div><dt>抢断</dt><dd>K</dd></div>
           <div><dt>暂停</dt><dd>Esc/P</dd></div>
+          <div><dt>停AI</dt><dd>F</dd></div>
         </dl>
-        <p class="subtitle touch-copy">拖动左下摇杆移动。按住射门蓄力，松开踢球。用花式变向、近身抢断。点右上角暂停。</p>
+        <p class="subtitle touch-copy">拖动左下摇杆移动。按住射门蓄力，松开踢球。用花式变向、近身抢断。右上角可暂停比赛或停AI。</p>
         <button class="primary" id="start" type="button" disabled>开始比赛</button>
         <p id="load-error" role="alert" hidden>球场加载失败。请使用支持 WebGL 2 的浏览器，通过本地服务器或网页地址打开。</p>
       </section>
@@ -197,7 +207,7 @@
   <footer>
     <div class="hints">
       <span><kbd>WASD / 方向键</kbd>移动</span><span><kbd>空格</kbd>按住蓄力，松开射门</span>
-      <span><kbd>J / Shift</kbd>花式</span><span><kbd>K</kbd>抢断</span><span><kbd>Esc/P</kbd>暂停</span>
+      <span><kbd>J / Shift</kbd>花式</span><span><kbd>K</kbd>抢断</span><span><kbd>Esc/P</kbd>暂停</span><span><kbd>F</kbd>停AI</span>
     </div>
     <div id="charge" hidden>
       <span>射门力度</span><div id="charge-track" role="meter" aria-label="射门力度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div id="charge-fill"></div></div>
@@ -515,7 +525,7 @@ function boot(T) {
   const shootId = 'shoot';
   let stickPointer = null, shootPointer = null;
   let phase = 'menu', owner = null, nextKickoff = player, phaseLeft = 0, aiThink = 0, aiLane = 0, charge = 0;
-  let paused = false;
+  let paused = false, aiFrozen = false;
   let playerGoals = 0, aiGoals = 0;
   let soundContext, soundBus, noiseBuffer;
 
@@ -584,6 +594,7 @@ function boot(T) {
     $('finish').hidden = next !== 'finished';
     $('goal-flash').hidden = next !== 'goal';
     $('pause-button').disabled = next === 'menu' || next === 'finished';
+    $('ai-freeze').disabled = paused || $('pause-button').disabled;
     $('touch').hidden = next === 'menu' || next === 'finished';
     $('skill').disabled = $('tackle').disabled = $('shoot').disabled = next !== 'playing';
   }
@@ -593,6 +604,7 @@ function boot(T) {
     $('app').toggleAttribute('data-paused', paused);
     $('pause-overlay').hidden = !paused;
     $('pause-button').setAttribute('aria-pressed', paused);
+    $('ai-freeze').disabled = paused;
     $('reset').disabled = paused;
     if (paused) {
       cancelAnimationFrame(frameId);
@@ -602,6 +614,22 @@ function boot(T) {
       last = 0;
       frameId = requestAnimationFrame(frame);
       $('arena').focus({ preventScroll: true });
+    }
+  }
+  function setAiFrozen(next) {
+    aiFrozen = next;
+    $('ai-freeze').setAttribute('aria-pressed', aiFrozen);
+    $('ai-status').textContent = aiFrozen ? 'AI 已停' : '';
+    if (!aiFrozen) return;
+
+    ai.vel.set(0, 0);
+    aiInput.set(0, 0);
+    aiThink = 0;
+    ai.windup = ai.dodge = ai.kickAnim = ai.tackleAnim = ai.flash = 0;
+    if (owner === ai) {
+      owner = null;
+      ball.vel.set(0, 0);
+      ball.vy = 0;
     }
   }
   function syncScores() {
@@ -625,6 +653,7 @@ function boot(T) {
   }
   function kickoff(starter) {
     for (const p of players) {
+      if (p === ai && aiFrozen) continue;
       const sign = p === player ? 1 : -1;
       p.pos.set(sign * (p === starter ? -.83 : -5.8), p === ai && p !== starter ? 2.5 : 0);
       p.vel.set(0, 0);
@@ -634,7 +663,7 @@ function boot(T) {
       p.flashColor = 0xdcfa77;
       p.dodgeSign = 1;
     }
-    owner = starter;
+    owner = aiFrozen && starter === ai ? null : starter;
     ball.pos.set(0, 0);
     ball.vel.set(0, 0);
     ball.y = params.radius;
@@ -651,6 +680,7 @@ function boot(T) {
   }
   function reset() {
     setPaused(false);
+    setAiFrozen(false);
     playerGoals = aiGoals = 0;
     phaseLeft = 0;
     clearInputs();
@@ -874,7 +904,7 @@ function boot(T) {
     if (distance > .001) normal.multiplyScalar(1 / distance);
     else normal.set(1, 0);
     const separation = .94 - distance;
-    const playerShare = player.dodge > 0 ? .18 : ai.dodge > 0 ? .82 : .5;
+    const playerShare = aiFrozen ? 1 : player.dodge > 0 ? .18 : ai.dodge > 0 ? .82 : .5;
     player.pos.addScaledVector(normal, -separation * playerShare);
     ai.pos.addScaledVector(normal, separation * (1 - playerShare));
     const closing = player.vel.clone().sub(ai.vel).dot(normal);
@@ -943,7 +973,7 @@ function boot(T) {
           if (ball.lock > 0 && p === ball.kicker) continue;
           const offset = ball.pos.clone().sub(p.pos);
           const distance = offset.length();
-          if (distance < .83 && ball.y < .68 && ball.vel.length() < 8.8) {
+          if ((p !== ai || !aiFrozen) && distance < .83 && ball.y < .68 && ball.vel.length() < 8.8) {
             owner = p;
             break;
           }
@@ -970,9 +1000,9 @@ function boot(T) {
     } else if (phase === 'playing') {
       if (shotInputs.size && owner === player) charge = Math.min(1, charge + dt / params.charge);
       else if (owner !== player) charge = 0;
-      think(dt);
+      if (!aiFrozen) think(dt);
       movePlayer(player, moveIntent(), dt);
-      movePlayer(ai, aiInput, dt);
+      if (!aiFrozen) movePlayer(ai, aiInput, dt);
       resolvePlayers();
       updateBall(dt);
     }
@@ -997,6 +1027,13 @@ function boot(T) {
       if (phase === 'playing' || phase === 'goal') {
         event.preventDefault();
         if (!event.repeat) setPaused(!paused);
+      }
+      return;
+    }
+    if (event.code === 'KeyF') {
+      if (!$('ai-freeze').disabled) {
+        event.preventDefault();
+        if (!event.repeat) setAiFrozen(!aiFrozen);
       }
       return;
     }
@@ -1079,6 +1116,10 @@ function boot(T) {
   }
   for (const id of ['start', 'again', 'reset', 'pause-restart']) $(id).addEventListener('click', startMatch);
   $('pause-button').addEventListener('click', () => setPaused(!paused));
+  $('ai-freeze').addEventListener('click', () => {
+    setAiFrozen(!aiFrozen);
+    $('arena').focus({ preventScroll: true });
+  });
   $('resume').addEventListener('click', () => setPaused(false));
 
   const fitPoints = [];
@@ -1194,6 +1235,7 @@ function boot(T) {
       return {
         phase,
         paused,
+        aiFrozen,
         score: { player: playerGoals, ai: aiGoals },
         ball: { x: ball.pos.x, y: ball.y, z: ball.pos.y },
         possession: owner?.side ?? null,
