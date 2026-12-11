@@ -235,9 +235,11 @@ function boot(T) {
   const clamp = T.MathUtils.clamp;
   const lerp = T.MathUtils.lerp;
   const vector = (x = 0, z = 0) => new T.Vector2(x, z);
-  const field = { x: 13, z: 7.5, goal: 2.6, bar: 2.15, depth: 1.9 };
+  const field = { x: 13, z: 7.5, goal: 2.6, bar: 2.15, depth: 1.9, frame: .105 };
   const params = { score: 3, radius: .27, charge: .5, minShot: 10, maxShot: 30,
     tackle: .83, skill: 1.85, dodge: .34, goalPause: 1.35, step: 1 / 120 };
+  const keeper = { line: field.x - 2.4, speed: 3.4, reaction: .14, lane: 1.85,
+    bodyRadius: .76, maxSaveSpeed: 24, diveTime: .36 };
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const renderer = new T.WebGLRenderer({ antialias: true, alpha: true });
   renderer.setClearColor(0, 0);
@@ -245,9 +247,10 @@ function boot(T) {
   renderer.domElement.setAttribute('aria-hidden', 'true');
   $('arena').append(renderer.domElement);
   const scene = new T.Scene();
-  const camera = new T.PerspectiveCamera(38, 1, .1, 180);
-  const cameraOffset = new T.Vector3(0, .71, .705).normalize();
-  const portraitOffset = new T.Vector3(-.4, .92, 0).normalize();
+  const camera = new T.PerspectiveCamera(46, 1, .1, 180);
+  const cameraOffset = new T.Vector3(0, .88, .475).normalize();
+  const portraitOffset = new T.Vector3(-.26, .966, 0).normalize();
+  const cameraFollow = .055;
   const portraitViewport = matchMedia('(aspect-ratio < 1)');
   let portrait = portraitViewport.matches;
   scene.add(new T.HemisphereLight(0xf4ffe7, 0x7a8882, 2.25));
@@ -316,6 +319,8 @@ function boot(T) {
     stripe(sign * (field.x - 4.25), 0, .07, 7.8);
     stripe(sign * (field.x - 2.24), -3.9, 4.01, .07);
     stripe(sign * (field.x - 2.24), 3.9, 4.01, .07);
+    stripe(sign * keeper.line, 0, .055, 5.8);
+    for (const edge of [-2.9, 2.9]) stripe(sign * (keeper.line + 1.08), edge, 2.16, .055);
     fieldRing(0, .075, sign * (field.x - 5.3), 0, paint);
   }
   stripe(0, 0, .075, 2 * (field.z - .24));
@@ -357,13 +362,14 @@ function boot(T) {
   lines(fence, 0xa0b298, .4);
 
   const goalFrame = matte(0xe7eade);
+  const goalPieces = [];
   for (const side of [-1, 1]) {
     const x = side * field.x;
     const back = x + side * field.depth;
-    const { goal, bar, depth } = field;
+    const { goal, bar, depth, frame } = field;
     const net = [];
     for (const edge of [-goal, goal]) {
-      box(scene, goalFrame, .105, bar, .105, x, bar / 2, edge);
+      box(scene, goalFrame, frame, bar, frame, x, bar / 2, edge);
       box(scene, goalFrame, depth, .07, .07, (x + back) / 2, .07, edge);
       for (let level = 0; level <= 7; level++) {
         const y = level * bar / 7;
@@ -376,7 +382,7 @@ function boot(T) {
         push(net, [lerp(x, back, t), 0, edge], [lerp(x, back - side * .42, t), bar, edge]);
       }
     }
-    box(scene, goalFrame, .105, .105, goal * 2 + .105, x, bar, 0);
+    box(scene, goalFrame, frame, frame, goal * 2 + frame, x, bar, 0);
     box(scene, goalFrame, .07, .07, goal * 2, back, .07, 0);
     for (let i = 0; i <= 18; i++) {
       const z = lerp(-goal, goal, i / 18);
@@ -387,6 +393,12 @@ function boot(T) {
     const mouth = matte(side < 0 ? 0x486887 : 0x8f594f);
     box(scene, mouth, .13, .016, goal * 2, x + side * .12, .001, 0);
   }
+  const halfFrame = field.frame / 2;
+  for (const z of [-field.goal, field.goal]) {
+    goalPieces.push({ bottom: 0, top: field.bar, left: z - halfFrame, right: z + halfFrame });
+  }
+  goalPieces.push({ bottom: field.bar - halfFrame, top: field.bar + halfFrame,
+    left: -field.goal - halfFrame, right: field.goal + halfFrame });
 
   const shadowMap = texture(64, 64, (ctx) => {
     const gradient = ctx.createRadialGradient(32, 32, 2, 32, 32, 31);
@@ -402,13 +414,13 @@ function boot(T) {
     scene.add(mesh);
     return mesh;
   }
-  function makePlayer(side, color, light, skin, number) {
+  function makePlayer(side, color, light, skin, number, inGoal = false) {
     const model = new T.Group();
     const body = new T.Group();
     model.add(body);
     scene.add(model);
     const shirt = matte(color), detail = matte(light), face = matte(skin);
-    const shorts = matte(0x242e35), shoe = matte(0xe0e5d4);
+    const shorts = matte(inGoal ? light : 0x242e35), shoe = matte(0xe0e5d4);
     const torso = new T.Mesh(new T.CylinderGeometry(.42, .31, .67, 5), shirt);
     torso.position.y = 1.29;
     torso.scale.z = .76;
@@ -438,6 +450,7 @@ function boot(T) {
       arm.rotation.z = direction * .15;
       box(arm, detail, .19, .26, .22, 0, -.09, 0);
       box(arm, face, .145, .36, .15, 0, -.35, 0);
+      if (inGoal) box(arm, shoe, .28, .26, .27, 0, -.54, .04);
       body.add(arm);
       arms.push(arm);
     }
@@ -475,6 +488,15 @@ function boot(T) {
   const player = makePlayer('player', 0x2768ed, 0x91c7ff, 0xb67b52, '01');
   const ai = makePlayer('ai', 0xd74437, 0xff9782, 0xdb9b6f, '02');
   const players = [player, ai];
+  const keepers = [
+    makePlayer('player', 0x2768ed, 0x91c7ff, 0xb67b52, 'GK', true),
+    makePlayer('ai', 0xd74437, 0xff9782, 0xdb9b6f, 'GK', true)
+  ];
+  for (const g of keepers) {
+    g.goalSide = g.side === 'player' ? -1 : 1;
+    g.ring.visible = g.halo.visible = g.marker.visible = g.aim.visible = false;
+  }
+  const keeperFrozen = (g) => aiFrozen && g.side === 'ai';
   const flips = (p) => p === player ? ai : player;
 
   // Plot the twelve dark panels on a sphere using the vertices of an icosahedron.
@@ -541,7 +563,7 @@ function boot(T) {
       const data = noiseBuffer.getChannelData(0);
       for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
     }
-    if (soundContext.state === 'suspended') void soundContext.resume().catch(() => {});
+    if (soundContext.state === 'suspended') return soundContext.resume().catch(() => {});
   }
   function tone(from, to, duration, volume, type = 'sine', delay = 0) {
     const time = soundContext.currentTime + delay;
@@ -557,22 +579,26 @@ function boot(T) {
     oscillator.start(time);
     oscillator.stop(time + duration);
   }
-  function noise(frequency, duration, volume) {
+  function noise(frequency, duration, volume, attack = .018, q = 1) {
     const time = soundContext.currentTime;
     const source = soundContext.createBufferSource();
     const filter = soundContext.createBiquadFilter();
     const envelope = soundContext.createGain();
     source.buffer = noiseBuffer;
+    source.loop = duration > noiseBuffer.duration;
     filter.type = 'bandpass';
     filter.frequency.value = frequency;
+    filter.Q.value = q;
     envelope.gain.setValueAtTime(.001, time);
-    envelope.gain.linearRampToValueAtTime(volume, time + .018);
+    envelope.gain.linearRampToValueAtTime(volume, time + attack);
     envelope.gain.exponentialRampToValueAtTime(.001, time + duration);
     source.connect(filter).connect(envelope).connect(soundBus);
     source.start(time);
     source.stop(time + duration);
   }
+  const soundLog = [];
   function sound(event) {
+    soundLog.push(event);
     if (paused || soundContext?.state !== 'running') return;
     if (event === 'kick') {
       tone(142, 51, .16, .63);
@@ -581,6 +607,17 @@ function boot(T) {
       tone(1190, 1800, .28, .25, 'triangle');
       tone(1450, 2050, .31, .25, 'triangle', .24);
       noise(940, .95, .5);
+      noise(735, 1.75, .23, .42, .7);
+    } else if (event === 'post') {
+      tone(2840, 2510, .20, .24);
+      tone(4250, 3920, .11, .12);
+      noise(3250, .07, .14, .006, 2);
+    } else if (event === 'kickoff' || event === 'fulltime') {
+      tone(1810, 2140, .14, .24, 'triangle');
+      if (event === 'fulltime') {
+        tone(1810, 2140, .14, .24, 'triangle', .23);
+        tone(1940, 1620, .46, .27, 'triangle', .46);
+      }
     } else {
       tone(event === 'steal' ? 235 : 120, 70, .15, .42, 'triangle');
       noise(event === 'steal' ? 790 : 390, .17, .23);
@@ -652,6 +689,13 @@ function boot(T) {
     releaseStick();
   }
   function kickoff(starter) {
+    for (const g of keepers) {
+      g.pos.set(g.goalSide * keeper.line, 0);
+      g.vel.set(0, 0);
+      g.face.set(-g.goalSide, 0);
+      g.reactionLeft = keeper.reaction;
+      g.pendingZ = g.targetZ = g.dive = g.diveSign = g.stride = 0;
+    }
     for (const p of players) {
       if (p === ai && aiFrozen) continue;
       const sign = p === player ? 1 : -1;
@@ -689,9 +733,16 @@ function boot(T) {
     syncScores();
     setPhase('playing');
   }
+  let matchNumber = 0;
   function startMatch() {
-    unlockAudio();
+    const audioReady = unlockAudio();
+    const match = ++matchNumber;
     reset();
+    if (audioReady) {
+      void audioReady.then(() => {
+        if (match === matchNumber && phase === 'playing' && playerGoals + aiGoals === 0) sound('kickoff');
+      });
+    } else sound('kickoff');
     document.activeElement?.blur();
   }
   function forceGoal(side) {
@@ -733,10 +784,12 @@ function boot(T) {
       $('result').textContent = playerGoals > aiGoals ? '你赢了！' : '电脑获胜';
       $('result-score').textContent = `你 ${playerGoals} 比 ${aiGoals} 电脑`;
       setPhase('finished');
+      sound('fulltime');
       $('again').focus({ preventScroll: true });
     } else {
       kickoff(nextKickoff);
       setPhase('playing');
+      sound('kickoff');
     }
   }
 
@@ -750,7 +803,7 @@ function boot(T) {
     const goal = vector(x - ball.pos.x, -ball.pos.y);
     const aligned = goal.clone().normalize();
     if (goal.x > 0 && aim.dot(aligned) > .78 && aim.x > .25) {
-      const targetZ = clamp(ball.pos.y + (goal.x / aim.x) * aim.y, -1.68, 1.68);
+      const targetZ = clamp(ball.pos.y + (goal.x / aim.x) * aim.y, -2.18, 2.18);
       aim.lerp(vector(goal.x, targetZ - ball.pos.y).normalize(), .60 + .31 * power).normalize();
     }
     return aim;
@@ -915,6 +968,56 @@ function boot(T) {
     confine(player);
     confine(ai);
   }
+  function moveKeeper(g, dt) {
+    if (keeperFrozen(g)) return;
+    g.dive = Math.max(0, g.dive - dt);
+    g.reactionLeft -= dt;
+    if (g.reactionLeft <= 0) {
+      g.reactionLeft += keeper.reaction;
+      g.targetZ = g.pendingZ;
+      g.pendingZ = clamp(ball.pos.y * .78, -keeper.lane, keeper.lane);
+    }
+    const speed = keeper.speed * (g.dive > 0 ? .42 : 1);
+    const shift = clamp(g.targetZ - g.pos.y, -speed * dt, speed * dt);
+    g.pos.y += shift;
+    g.vel.y = shift / dt;
+    g.stride += Math.abs(shift) * 2.2;
+  }
+  function resolveKeeperContact(p) {
+    if (p === ai && aiFrozen) return;
+    for (const g of keepers) {
+      const offset = p.pos.clone().sub(g.pos);
+      const distance = offset.length();
+      if (distance >= keeper.bodyRadius) continue;
+      if (distance > .001) offset.multiplyScalar(1 / distance);
+      else offset.set(-g.goalSide, 0);
+      p.pos.addScaledVector(offset, keeper.bodyRadius - distance);
+      const closing = p.vel.dot(offset);
+      if (closing < 0) p.vel.addScaledVector(offset, -closing);
+      confine(p);
+    }
+  }
+  function saveBall(g) {
+    if (keeperFrozen(g) || g.dive > 0 || Math.abs(ball.pos.x - g.pos.x) > .68) return;
+    const offset = ball.pos.y - g.pos.y;
+    const speed = ball.vel.length();
+    const incoming = ball.vel.x * g.goalSide;
+    const clearance = speed < 2.2 && ball.y < .52 && ball.pos.distanceToSquared(g.pos) < .85 ** 2;
+    const difficulty = clamp((speed - 8) / (keeper.maxSaveSpeed - 8), 0, 1);
+    const reach = lerp(1.06, .52, difficulty);
+    if (!clearance) {
+      if (incoming <= 0 || speed >= keeper.maxSaveSpeed || Math.abs(offset) > reach ||
+          ball.y > lerp(1.75, 1.12, difficulty)) return;
+      const toGoal = (field.x - ball.pos.x * g.goalSide) / incoming;
+      const goalZ = ball.pos.y + ball.vel.y * toGoal;
+      if (Math.abs(goalZ) > field.goal - .48) return;
+    }
+    g.dive = keeper.diveTime;
+    g.diveSign = clamp(offset / reach, -1, 1);
+    ball.vel.set(-g.goalSide * clamp(speed * .56, 5.8, 12), clamp(ball.vel.y * .38 + offset * 4, -5, 5));
+    ball.vy = Math.max(ball.vy * .3, 1.65);
+    sound(clearance ? 'kick' : 'miss');
+  }
 
   const radius = params.radius;
   const rollAxis = new T.Vector3();
@@ -926,6 +1029,33 @@ function boot(T) {
     rollRotation.setFromAxisAngle(rollAxis, distance / radius);
     ballModel.quaternion.premultiply(rollRotation);
   }
+  const frameNormal = new T.Vector3();
+  function hitGoalFrame(side) {
+    const x = side * field.x;
+    for (const piece of goalPieces) {
+      frameNormal.set(
+        ball.pos.x - clamp(ball.pos.x, x - halfFrame, x + halfFrame),
+        ball.y - clamp(ball.y, piece.bottom, piece.top),
+        ball.pos.y - clamp(ball.pos.y, piece.left, piece.right)
+      );
+      const distance = frameNormal.length();
+      if (distance >= radius) continue;
+      if (distance > .001) frameNormal.multiplyScalar(1 / distance);
+      else frameNormal.set(-side, 0, 0);
+      const impact = ball.vel.x * frameNormal.x + ball.vy * frameNormal.y + ball.vel.y * frameNormal.z;
+      if (impact >= 0) continue;
+      const separation = radius - distance + .002;
+      ball.pos.x += frameNormal.x * separation;
+      ball.y = Math.max(radius, ball.y + frameNormal.y * separation);
+      ball.pos.y += frameNormal.z * separation;
+      ball.vel.x -= 1.78 * impact * frameNormal.x;
+      ball.vy -= 1.78 * impact * frameNormal.y;
+      ball.vel.y -= 1.78 * impact * frameNormal.z;
+      sound('post');
+      return true;
+    }
+    return false;
+  }
   function ballBounds() {
     // Perimeter collisions extend above the visible boards, including over the goals.
     if (Math.abs(ball.pos.y) > field.z - radius) {
@@ -933,12 +1063,17 @@ function boot(T) {
       ball.pos.y = edge * (field.z - radius);
       if (ball.vel.y * edge > 0) ball.vel.y *= -.77;
     }
-    if (Math.abs(ball.pos.x) < field.x - radius) return;
+    if (Math.abs(ball.pos.x) < field.x - radius - halfFrame) return;
     const side = Math.sign(ball.pos.x);
-    const opening = Math.abs(ball.pos.y) < field.goal - radius - .05 && ball.y + radius < field.bar;
-    if (opening && ball.pos.x * side >= field.x + radius) {
+    const depth = ball.pos.x * side;
+    if (!owner && depth <= field.x + radius + halfFrame && hitGoalFrame(side)) return;
+    const opening = Math.abs(ball.pos.y) + radius <= field.goal - halfFrame &&
+      ball.y + radius <= field.bar - halfFrame;
+    if (opening && depth >= field.x + radius) {
       registerGoal(side > 0 ? player : ai, ball.pos.y);
-    } else if (!opening) {
+    } else if (!opening && depth >= field.x - radius &&
+        (owner || depth >= field.x + radius || Math.abs(ball.pos.y) >= field.goal + halfFrame + radius ||
+          ball.y >= field.bar + halfFrame + radius)) {
       ball.pos.x = side * (field.x - radius);
       if (ball.vel.x * side > 0) ball.vel.x *= -.76;
     }
@@ -967,6 +1102,7 @@ function boot(T) {
       }
       ball.vel.multiplyScalar(Math.exp(-(ball.y > radius + .025 ? .19 : .86) * dt));
       if (ball.vel.lengthSq() < .026) ball.vel.set(0, 0);
+      for (const g of keepers) saveBall(g);
       ballBounds();
       if (phase === 'playing') {
         for (const p of [...players].sort((a, b) => ball.pos.distanceToSquared(a.pos) - ball.pos.distanceToSquared(b.pos))) {
@@ -1004,6 +1140,8 @@ function boot(T) {
       movePlayer(player, moveIntent(), dt);
       if (!aiFrozen) movePlayer(ai, aiInput, dt);
       resolvePlayers();
+      keepers.forEach((g) => moveKeeper(g, dt));
+      players.forEach(resolveKeeperContact);
       updateBall(dt);
     }
     for (let i = sparks.length - 1; i >= 0; i--) {
@@ -1123,17 +1261,9 @@ function boot(T) {
   $('resume').addEventListener('click', () => setPaused(false));
 
   const fitPoints = [];
-  for (const x of [-16.05, 16.05]) for (const z of [-9.43, 9.43]) {
-    fitPoints.push(new T.Vector3(x, -.54, z));
-  }
-  for (const x of [-15, 15]) for (const z of [-field.z, field.z]) {
-    fitPoints.push(new T.Vector3(x, 2.55, z));
-  }
-  // Fit the playable pitch and both goals in portrait so the apron can crop at the sides.
-  const portraitFitPoints = [];
   for (const side of [-1, 1]) for (const edge of [-1, 1]) {
-    portraitFitPoints.push(
-      new T.Vector3(side * (field.x + .38), 0, edge * (field.z + .38)),
+    fitPoints.push(
+      new T.Vector3(side * field.x, 0, edge * field.z),
       new T.Vector3(side * (field.x + .06), field.bar + .06, edge * (field.goal + .06)),
       new T.Vector3(side * (field.x + field.depth + .04), 0, edge * (field.goal + .06))
     );
@@ -1141,12 +1271,25 @@ function boot(T) {
   const projected = new T.Vector3();
   let distance = 37, cameraX = 0;
   function placeCamera(d, x) {
-    // The steeper portrait view faces along +X, a quarter turn about Y from landscape.
-    const targetX = portrait ? -2 : x;
     camera.position.copy(portrait ? portraitOffset : cameraOffset).multiplyScalar(d);
-    camera.position.x += targetX;
-    camera.lookAt(targetX, .3, 0);
+    camera.position.x += x;
+    camera.lookAt(x, .3, 0);
     camera.updateMatrixWorld();
+  }
+  function projectPitch(d) {
+    let left = Infinity, right = -Infinity, bottom = Infinity, top = -Infinity;
+    // Reserve room for both extremes of the ball follow before centering the image.
+    for (const x of [-field.x * cameraFollow, field.x * cameraFollow]) {
+      placeCamera(d, x);
+      for (const point of fitPoints) {
+        projected.copy(point).project(camera);
+        left = Math.min(left, projected.x);
+        right = Math.max(right, projected.x);
+        bottom = Math.min(bottom, projected.y);
+        top = Math.max(top, projected.y);
+      }
+    }
+    return { left, right, bottom, top };
   }
   function resize() {
     const { clientWidth: width, clientHeight: height } = $('arena');
@@ -1157,19 +1300,18 @@ function boot(T) {
     $('attack-direction').textContent = portrait ? '你执蓝队，攻向上方球门。' : '你执蓝队，攻向右侧球门。';
     camera.aspect = width / height;
     camera.updateProjectionMatrix();
-    const bounds = portrait ? portraitFitPoints : fitPoints;
     let near = 18, far = 155;
     for (let i = 0; i < 20; i++) {
       const middle = (near + far) / 2;
-      placeCamera(middle, 0);
-      const fits = bounds.every((corner) => {
-        projected.copy(corner).project(camera);
-        return Math.abs(projected.x) < .94 && Math.abs(projected.y) < .93;
-      });
-      if (fits) far = middle;
+      const { left, right, bottom, top } = projectPitch(middle);
+      if (right - left <= 1.94 && top - bottom <= 1.92) far = middle;
       else near = middle;
     }
     distance = far;
+    const { left, right, bottom, top } = projectPitch(distance);
+    camera.projectionMatrix.elements[8] = (left + right) / 2;
+    camera.projectionMatrix.elements[9] = (bottom + top) / 2;
+    camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
     placeCamera(distance, cameraX);
     if (paused) renderer.render(scene, camera);
   }
@@ -1198,6 +1340,21 @@ function boot(T) {
     p.halo.material.opacity = p.flash > 0 ? .96 : .64;
     p.shadow.position.set(p.pos.x + .13, .019, p.pos.y + .17);
   }
+  function animateKeeper(g) {
+    g.model.position.set(g.pos.x, 0, g.pos.y);
+    g.model.rotation.y = g.face.x * Math.PI / 2;
+    const dive = Math.sin(Math.PI * g.dive / keeper.diveTime);
+    const swing = Math.sin(g.stride) * Math.abs(g.vel.y) / keeper.speed;
+    g.body.position.y = -.38 * dive;
+    g.body.rotation.x = .14 + .39 * dive;
+    g.body.rotation.z = -g.goalSide * g.diveSign * dive * 1.05;
+    g.legs[0].rotation.x = swing * .45;
+    g.legs[1].rotation.x = -swing * .45;
+    g.arms[0].rotation.x = g.arms[1].rotation.x = -.42 - .78 * dive;
+    g.arms[0].rotation.z = -.38 - .52 * dive;
+    g.arms[1].rotation.z = .38 + .52 * dive;
+    g.shadow.position.set(g.pos.x + .13, .019, g.pos.y + .17);
+  }
   let last = 0, accumulator = 0, renderedCharge = -1, frameId;
   function frame(now) {
     const dt = Math.min(.05, (now - (last || now)) / 1000);
@@ -1208,10 +1365,12 @@ function boot(T) {
       accumulator -= params.step;
     }
     players.forEach(animatePlayer);
+    keepers.forEach(animateKeeper);
     ballModel.position.set(ball.pos.x, ball.y, ball.pos.y);
     ballShadow.position.set(ball.pos.x + .05, .024, ball.pos.y + .065);
     ballShadow.material.opacity = clamp(1.1 - ball.y * .41, .3, 1);
-    cameraX = lerp(cameraX, reduced.matches ? 0 : ball.pos.x * .077, 1 - Math.exp(-2.5 * dt));
+    cameraX = lerp(cameraX, reduced.matches ? 0 : clamp(ball.pos.x, -field.x, field.x) * cameraFollow,
+      1 - Math.exp(-2.5 * dt));
     placeCamera(distance, cameraX);
     const charging = phase === 'playing' && owner === player && shotInputs.size > 0;
     $('charge').hidden = !charging;
@@ -1243,11 +1402,24 @@ function boot(T) {
         players: Object.fromEntries(players.map((p) => [p.side, {
           x: p.pos.x, z: p.pos.y, tackleCooldown: p.tackleLeft,
           skillCooldown: p.skillLeft, dodging: p.dodge > 0
-        }]))
+        }])),
+        keepers: Object.fromEntries(keepers.map((g) => [g.side, {
+          x: g.pos.x, z: g.pos.y, diving: g.dive > 0
+        }])),
+        sounds: [...soundLog]
       };
     },
     forceGoal,
-    reset
+    reset,
+    placeBall({ x = 0, z = 0, vx = 0, vz = 0, vy = 0, y = params.radius } = {}) {
+      owner = null;
+      ball.pos.set(x, z);
+      ball.vel.set(vx, vz);
+      ball.y = y;
+      ball.vy = vy;
+      ball.lock = 0;
+      ball.kicker = null;
+    }
   };
   $('start').disabled = false;
   $('reset').disabled = false;
