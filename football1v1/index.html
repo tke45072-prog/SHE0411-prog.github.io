@@ -236,7 +236,7 @@ function boot(T) {
   const lerp = T.MathUtils.lerp;
   const vector = (x = 0, z = 0) => new T.Vector2(x, z);
   const field = { x: 13, z: 7.5, goal: 2.6, bar: 2.15, depth: 1.9 };
-  const params = { score: 3, radius: .27, charge: .92, minShot: 10, maxShot: 30,
+  const params = { score: 3, radius: .27, charge: .5, minShot: 10, maxShot: 30,
     tackle: .83, skill: 1.85, dodge: .34, goalPause: 1.35, step: 1 / 120 };
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const renderer = new T.WebGLRenderer({ antialias: true, alpha: true });
