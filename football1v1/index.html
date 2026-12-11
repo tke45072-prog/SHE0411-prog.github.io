@@ -77,7 +77,7 @@
   .rule { margin: 4px 0 0; font-size: 13px; color: var(--muted); }
   #ai-status:not(:empty) { margin-inline-start: 10px; color: var(--red); font-weight: 750; }
   #arena { position: relative; min-height: 0; }
-  #arena canvas { display: block; width: 100%; height: 100%; position: absolute; inset: 0; }
+  #arena canvas { display: block; position: absolute; inset: 0; margin: auto; }
   .overlay { position: absolute; z-index: 3; inset: 0; display: grid; place-items: center; padding: 12px; background: #11171340; overflow: auto; }
   .panel {
     width: min(100%, 400px); padding: clamp(17px, 3vw, 28px); border: 1px solid #5a6957; border-top: 3px solid var(--lime);
@@ -147,9 +147,13 @@
     .subtitle { margin-block: 6px; }
   }
   @media (pointer: coarse) and (max-height: 520px) and (orientation: landscape) {
+    #arena { margin-inline: min(104px, 24%); }
     #touch { position: absolute; bottom: 1px; z-index: 2; pointer-events: none; }
     #touch > *, #touch button { pointer-events: auto; }
     #touch .stick { width: 68px; height: 68px; }
+    .touch-actions { display: grid; grid-template-columns: repeat(2, auto); gap: 4px; }
+    .touch-actions button { min-width: 44px; min-height: 44px; }
+    .touch-actions #shoot { width: 52px; height: 52px; }
   }
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
@@ -259,12 +263,14 @@ function boot(T) {
   renderer.domElement.setAttribute('aria-hidden', 'true');
   $('arena').append(renderer.domElement);
   const scene = new T.Scene();
-  const camera = new T.PerspectiveCamera(46, 1, .1, 180);
-  const cameraOffset = new T.Vector3(0, .88, .475).normalize();
-  const portraitOffset = new T.Vector3(-.26, .966, 0).normalize();
-  const cameraFollow = .055;
-  const portraitViewport = matchMedia('(aspect-ratio < 1)');
-  let portrait = portraitViewport.matches;
+  const camera = new T.PerspectiveCamera(17, 1, .1, 180);
+  const broadcast = { width: 21.5, elevation: T.MathUtils.degToRad(28), aimY: .45,
+    deadZone: 1.45, reducedDeadZone: 3.25, limit: 6.5, minAspect: 1.65, maxAspect: 2.1 };
+  const cameraSin = Math.sin(broadcast.elevation);
+  const cameraCos = Math.cos(broadcast.elevation);
+  const cameraTan = Math.tan(T.MathUtils.degToRad(camera.fov / 2));
+  const cameraState = { x: 0, target: 0, distance: 0 };
+  let cameraFollowX = 0, cameraBaseDistance = 0;
   scene.add(new T.HemisphereLight(0xf4ffe7, 0x7a8882, 2.25));
   const sun = new T.DirectionalLight(0xffedc9, 2.15);
   sun.position.set(-7, 13, -9);
@@ -349,9 +355,10 @@ function boot(T) {
   const push = (list, start, end) => list.push(...start, ...end);
   for (const sign of [-1, 1]) {
     const z = sign * (field.z + .17);
-    const wallHeight = sign < 0 ? .78 : .37;
+    // Keep the near touchline above the foreground boards in the broadcast view.
+    const wallHeight = sign < 0 ? .78 : .08;
     box(scene, concrete, 26.4, wallHeight, .34, 0, wallHeight / 2, z);
-    box(scene, trim, 26.5, .08, .40, 0, wallHeight + .02, z);
+    box(scene, trim, 26.5, sign < 0 ? .08 : .03, .40, 0, wallHeight + (sign < 0 ? .02 : .008), z);
     for (let i = -13; i <= 13; i++) {
       box(scene, rail, .075, wallHeight, .38, i, wallHeight / 2, z);
       if (sign < 0) {
@@ -371,7 +378,7 @@ function boot(T) {
       box(scene, trim, .39, .07, length, x, .58, middle);
     }
   }
-  lines(fence, 0xa0b298, .4);
+  lines(fence, 0xa0b298, .25);
 
   const goalFrame = matte(0xe7eade);
   const goalPieces = [];
@@ -955,8 +962,6 @@ function boot(T) {
     const horizontal = Number(held.has('KeyD') || held.has('ArrowRight')) - Number(held.has('KeyA') || held.has('ArrowLeft'));
     const vertical = Number(held.has('KeyS') || held.has('ArrowDown')) - Number(held.has('KeyW') || held.has('ArrowUp'));
     humanInput.set(horizontal, vertical).add(joystick).clampLength(0, 1);
-    // In portrait, screen up is world +X and screen right is world +Z.
-    if (portrait) humanInput.set(-humanInput.y, humanInput.x);
     return humanInput;
   }
   function think(dt) {
@@ -1362,63 +1367,87 @@ function boot(T) {
   });
   $('resume').addEventListener('click', () => setPaused(false));
 
-  const fitPoints = [];
-  for (const side of [-1, 1]) for (const edge of [-1, 1]) {
-    fitPoints.push(
-      new T.Vector3(side * field.x, 0, edge * field.z),
-      new T.Vector3(side * (field.x + .06), field.bar + .06, edge * (field.goal + .06)),
-      new T.Vector3(side * (field.x + field.depth + .04), 0, edge * (field.goal + .06))
-    );
+  function placeCamera() {
+    const { x, distance } = cameraState;
+    camera.position.set(x, broadcast.aimY + distance * cameraSin, distance * cameraCos);
+    camera.lookAt(x, broadcast.aimY, 0);
   }
-  const projected = new T.Vector3();
-  let distance = 37, cameraX = 0;
-  function placeCamera(d, x) {
-    camera.position.copy(portrait ? portraitOffset : cameraOffset).multiplyScalar(d);
-    camera.position.x += x;
-    camera.lookAt(x, .3, 0);
-    camera.updateMatrixWorld();
-  }
-  function projectPitch(d) {
-    let left = Infinity, right = -Infinity, bottom = Infinity, top = -Infinity;
-    // Reserve room for both extremes of the ball follow before centering the image.
-    for (const x of [-field.x * cameraFollow, field.x * cameraFollow]) {
-      placeCamera(d, x);
-      for (const point of fitPoints) {
-        projected.copy(point).project(camera);
-        left = Math.min(left, projected.x);
-        right = Math.max(right, projected.x);
-        bottom = Math.min(bottom, projected.y);
-        top = Math.max(top, projected.y);
-      }
+  function getCameraFraming(ballX, horizontalSlope) {
+    const verticalSlope = cameraTan * .97;
+    let minCenter = -Infinity, maxCenter = Infinity;
+    let verticalDistance = cameraBaseDistance;
+    function include(minX, maxX, nearZ, farZ, topY) {
+      const height = topY - broadcast.aimY;
+      // Points closer to the camera have less horizontal room at the same distance.
+      const depth = height * cameraSin + nearZ * cameraCos;
+      const reach = (cameraBaseDistance - depth) * horizontalSlope;
+      minCenter = Math.max(minCenter, maxX - reach);
+      maxCenter = Math.min(maxCenter, minX + reach);
+      const top = height * cameraCos - farZ * cameraSin;
+      verticalDistance = Math.max(verticalDistance, height * cameraSin + farZ * cameraCos + top / verticalSlope);
     }
-    return { left, right, bottom, top };
+    const nearLine = field.z - .20;
+    const bottom = broadcast.aimY * cameraCos + nearLine * cameraSin;
+    verticalDistance = Math.max(verticalDistance,
+      nearLine * cameraCos - broadcast.aimY * cameraSin + bottom / verticalSlope);
+
+    include(ball.pos.x - radius, ball.pos.x + radius, ball.pos.y + radius, ball.pos.y - radius, ball.y + radius);
+    for (const p of players) {
+      include(p.pos.x - 1.05, p.pos.x + 1.05, p.pos.y + 1.05, p.pos.y - .65, 2.78);
+    }
+    const goalWeight = T.MathUtils.smoothstep(Math.abs(ballX), field.x - 5.5, field.x - 3.5);
+    if (goalWeight > 0) {
+      const side = Math.sign(ballX);
+      const inside = lerp(ballX, side * (keeper.line - 1.35), goalWeight);
+      const outside = lerp(ballX, side * (field.x + field.depth + .15), goalWeight);
+      include(Math.min(inside, outside), Math.max(inside, outside), 3.45 * goalWeight, -3.45 * goalWeight, 2.75);
+    }
+    return { minCenter, maxCenter, verticalDistance };
+  }
+  function cameraDistance(framing, horizontalSlope) {
+    const { x } = cameraState;
+    const overflow = Math.max(0, framing.minCenter - x, x - framing.maxCenter);
+    return Math.max(framing.verticalDistance, cameraBaseDistance + overflow / horizontalSlope);
+  }
+  function updateCamera(dt) {
+    const ballX = clamp(ball.pos.x, -field.x, field.x);
+    const deadZone = reduced.matches ? broadcast.reducedDeadZone : broadcast.deadZone;
+    cameraFollowX = clamp(clamp(cameraFollowX, ballX - deadZone, ballX + deadZone), -broadcast.limit, broadcast.limit);
+    const horizontalSlope = camera.aspect * cameraTan * .96;
+    const framing = getCameraFraming(ballX, horizontalSlope);
+    const { minCenter, maxCenter } = framing;
+    const center = minCenter <= maxCenter
+      ? clamp(cameraFollowX, minCenter, maxCenter) : (minCenter + maxCenter) / 2;
+    cameraState.target = clamp(center, -broadcast.limit, broadcast.limit);
+    cameraState.x = lerp(cameraState.x, cameraState.target, 1 - Math.exp(-(reduced.matches ? 2.5 : 5) * dt));
+    const needed = cameraDistance(framing, horizontalSlope);
+    // Enlarge immediately when needed to keep the subjects visible, then ease back in.
+    cameraState.distance = Math.max(needed, lerp(cameraState.distance, needed, 1 - Math.exp(-3 * dt)));
+    placeCamera();
   }
   function resize() {
-    const { clientWidth: width, clientHeight: height } = $('arena');
-    if (!width || !height) return;
+    const { clientWidth, clientHeight } = $('arena');
+    if (!clientWidth || !clientHeight) return;
+    // Portrait phones get a tighter broadcast window so players stay readable;
+    // the follow/zoom-out framing still keeps both players and the goal in shot.
+    const portraitArena = clientHeight > clientWidth;
+    const minAspect = portraitArena ? 1.42 : broadcast.minAspect;
+    const viewWidth = portraitArena ? 16.8 : broadcast.width;
+    const width = Math.min(clientWidth, Math.floor(clientHeight * broadcast.maxAspect));
+    const height = Math.min(clientHeight, Math.max(1, Math.floor(width / minAspect)));
     renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
-    renderer.setSize(width, height, false);
-    portrait = portraitViewport.matches;
-    $('attack-direction').textContent = portrait ? '你执蓝队，攻向上方球门。' : '你执蓝队，攻向右侧球门。';
+    renderer.setSize(width, height);
     camera.aspect = width / height;
     camera.updateProjectionMatrix();
-    let near = 18, far = 155;
-    for (let i = 0; i < 20; i++) {
-      const middle = (near + far) / 2;
-      const { left, right, bottom, top } = projectPitch(middle);
-      if (right - left <= 1.94 && top - bottom <= 1.92) far = middle;
-      else near = middle;
-    }
-    distance = far;
-    const { left, right, bottom, top } = projectPitch(distance);
-    camera.projectionMatrix.elements[8] = (left + right) / 2;
-    camera.projectionMatrix.elements[9] = (bottom + top) / 2;
-    camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
-    placeCamera(distance, cameraX);
-    if (paused) renderer.render(scene, camera);
+    const zoom = cameraBaseDistance ? cameraState.distance / cameraBaseDistance : 1;
+    cameraBaseDistance = viewWidth / (2 * camera.aspect * cameraTan);
+    const horizontalSlope = camera.aspect * cameraTan * .96;
+    const framing = getCameraFraming(clamp(ball.pos.x, -field.x, field.x), horizontalSlope);
+    cameraState.distance = Math.max(cameraBaseDistance * zoom, cameraDistance(framing, horizontalSlope));
+    placeCamera();
+    if (frameId !== undefined) renderer.render(scene, camera);
   }
   new ResizeObserver(resize).observe($('arena'));
-  portraitViewport.addEventListener('change', resize);
 
   const poseBounds = new T.Box3();
   function groundBody(p, lift = 0) {
@@ -1494,9 +1523,7 @@ function boot(T) {
     ballModel.position.set(ball.pos.x, ball.y, ball.pos.y);
     ballShadow.position.set(ball.pos.x + .05, .024, ball.pos.y + .065);
     ballShadow.material.opacity = clamp(1.1 - ball.y * .41, .3, 1);
-    cameraX = lerp(cameraX, reduced.matches ? 0 : clamp(ball.pos.x, -field.x, field.x) * cameraFollow,
-      1 - Math.exp(-2.5 * dt));
-    placeCamera(distance, cameraX);
+    updateCamera(dt);
     const charging = phase === 'playing' && owner === player && shotInputs.size > 0;
     $('charge').hidden = !charging;
     const percent = Math.round(charge * 100);
@@ -1522,6 +1549,7 @@ function boot(T) {
         paused,
         aiFrozen,
         score: { player: playerGoals, ai: aiGoals },
+        camera: { ...cameraState },
         ball: { x: ball.pos.x, y: ball.y, z: ball.pos.y },
         possession: owner?.side ?? null,
         charge,
