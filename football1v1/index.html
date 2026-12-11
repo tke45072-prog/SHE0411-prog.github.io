@@ -137,6 +137,13 @@
     .touch-actions button { min-width: 44px; min-height: 44px; }
     .touch-actions #shoot { width: 56px; height: 56px; }
   }
+  @media (pointer: coarse) and (orientation: portrait) {
+    #app { padding-inline: 0; }
+    main { border-inline: 0; }
+    header, footer {
+      padding-inline: max(12px, env(safe-area-inset-left)) max(12px, env(safe-area-inset-right));
+    }
+  }
   @media (max-height: 520px) and (orientation: landscape) {
     #app { padding-block: 4px; }
     header { padding-block: 0 4px; }
@@ -248,14 +255,18 @@ function boot(T) {
   const clamp = T.MathUtils.clamp;
   const lerp = T.MathUtils.lerp;
   const vector = (x = 0, z = 0) => new T.Vector2(x, z);
-  const field = { x: 13, z: 7.5, goal: 2.6, bar: 2.15, depth: 1.9, frame: .105 };
-  const params = { score: 3, radius: .27, charge: .5, minShot: 10, maxShot: 30,
+  const field = { x: 18, z: 10.5, goal: 3, bar: 2.48, depth: 2.2, frame: .12 };
+  const scaleX = field.x / 13, scaleZ = field.z / 7.5;
+  const fieldScale = Math.min(scaleX, scaleZ);
+  const playerScale = 1.14;
+  const dribbleOffset = .83 * playerScale;
+  const params = { score: 3, radius: .32, charge: .5, minShot: 11.5, maxShot: 32,
     tackle: .83, skill: 1.85, dodge: .34, goalPause: 1.35, step: 1 / 120 };
-  const slide = { duration: .4, startSpeed: 10.5, endSpeed: 3.25, cooldown: 2,
-    recovery: .7, stumble: .4, stumbleSpeed: .58, footOffset: .76, ballReach: .57,
-    ballHeight: .65, playerReach: .69, aiMinRange: 1.65, aiMaxRange: 3.1, aiFacing: .78, aiChance: .075 };
-  const keeper = { line: field.x - 2.4, speed: 3.4, reaction: .14, lane: 1.85,
-    bodyRadius: .76, maxSaveSpeed: 24, diveTime: .36 };
+  const slide = { duration: .4, startSpeed: 11.7, endSpeed: 3.6, cooldown: 2,
+    recovery: .7, stumble: .4, stumbleSpeed: .58, footOffset: .85, ballReach: .64,
+    ballHeight: .72, playerReach: .77, aiMinRange: 1.8, aiMaxRange: 3.4, aiFacing: .78, aiChance: .075 };
+  const keeper = { line: field.x - 2.4 * scaleX, speed: 4.1, reaction: .14, lane: field.goal * .73,
+    bodyRadius: .86, maxSaveSpeed: 26, diveTime: .36 };
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const renderer = new T.WebGLRenderer({ antialias: true, alpha: true });
   renderer.setClearColor(0, 0);
@@ -264,13 +275,11 @@ function boot(T) {
   $('arena').append(renderer.domElement);
   const scene = new T.Scene();
   const camera = new T.PerspectiveCamera(17, 1, .1, 180);
-  const broadcast = { width: 21.5, elevation: T.MathUtils.degToRad(28), aimY: .45,
-    deadZone: 1.45, reducedDeadZone: 3.25, limit: 6.5, minAspect: 1.65, maxAspect: 2.1 };
+  const broadcast = { elevation: T.MathUtils.degToRad(28), aspect: 2.45, margin: .955 };
   const cameraSin = Math.sin(broadcast.elevation);
   const cameraCos = Math.cos(broadcast.elevation);
   const cameraTan = Math.tan(T.MathUtils.degToRad(camera.fov / 2));
   const cameraState = { x: 0, target: 0, distance: 0 };
-  let cameraFollowX = 0, cameraBaseDistance = 0;
   scene.add(new T.HemisphereLight(0xf4ffe7, 0x7a8882, 2.25));
   const sun = new T.DirectionalLight(0xffedc9, 2.15);
   sun.position.set(-7, 13, -9);
@@ -318,11 +327,11 @@ function boot(T) {
   const ground = new T.Mesh(new T.PlaneGeometry(2 * field.x, 2 * field.z), turf);
   ground.rotation.x = -Math.PI / 2;
   scene.add(ground);
-  box(scene, asphalt, 31.7, .34, 18.5, 0, -.20, 0);
-  box(scene, rail, 32.05, .18, 18.85, 0, -.44, 0);
+  box(scene, asphalt, 31.7 * scaleX, .34 * fieldScale, 18.5 * scaleZ, 0, -.20 * fieldScale, 0);
+  box(scene, rail, 32.05 * scaleX, .18 * fieldScale, 18.85 * scaleZ, 0, -.44 * fieldScale, 0);
 
   function stripe(x, z, w, d) {
-    box(scene, paint, w, .012, d, x, .008, z);
+    box(scene, paint, w * scaleX, .012, d * scaleZ, x * scaleX, .008, z * scaleZ);
   }
   function fieldRing(inner, outer, x, z, mat, host = scene) {
     const mesh = new T.Mesh(new T.RingGeometry(inner, outer, 52), mat);
@@ -331,19 +340,20 @@ function boot(T) {
     host.add(mesh);
     return mesh;
   }
+  const lineX = field.x / scaleX - .24, lineZ = field.z / scaleZ - .24;
+  const boxX = field.x / scaleX - 4.25, goalBoxX = keeper.line / scaleX;
   for (const sign of [-1, 1]) {
-    stripe(0, sign * (field.z - .24), 2 * (field.x - .24), .07);
-    stripe(sign * (field.x - .24), 0, .07, 2 * (field.z - .24));
-    stripe(sign * (field.x - 4.25), 0, .07, 7.8);
-    stripe(sign * (field.x - 2.24), -3.9, 4.01, .07);
-    stripe(sign * (field.x - 2.24), 3.9, 4.01, .07);
-    stripe(sign * keeper.line, 0, .055, 5.8);
-    for (const edge of [-2.9, 2.9]) stripe(sign * (keeper.line + 1.08), edge, 2.16, .055);
-    fieldRing(0, .075, sign * (field.x - 5.3), 0, paint);
+    stripe(0, sign * lineZ, 2 * lineX, .07);
+    stripe(sign * lineX, 0, .07, 2 * lineZ);
+    stripe(sign * boxX, 0, .07, 7.8);
+    for (const edge of [-3.9, 3.9]) stripe(sign * (boxX + lineX) / 2, edge, lineX - boxX, .07);
+    stripe(sign * goalBoxX, 0, .055, 5.8);
+    for (const edge of [-2.9, 2.9]) stripe(sign * (goalBoxX + lineX) / 2, edge, lineX - goalBoxX, .055);
+    fieldRing(0, .075 * fieldScale, sign * (field.x - 5.3 * scaleX), 0, paint);
   }
-  stripe(0, 0, .075, 2 * (field.z - .24));
-  fieldRing(2.22, 2.29, 0, 0, paint);
-  fieldRing(0, .105, 0, 0, paint);
+  stripe(0, 0, .075, 2 * lineZ);
+  fieldRing(2.22 * fieldScale, 2.29 * fieldScale, 0, 0, paint);
+  fieldRing(0, .105 * fieldScale, 0, 0, paint);
 
   function lines(points, color, opacity) {
     const geometry = new T.BufferGeometry();
@@ -353,35 +363,42 @@ function boot(T) {
   }
   const fence = [];
   const push = (list, start, end) => list.push(...start, ...end);
+  const fenceTop = 2.4 * fieldScale;
+  const fenceZ = field.z + .17 * scaleZ;
+  const nearWallHeight = .08 * fieldScale;
   for (const sign of [-1, 1]) {
-    const z = sign * (field.z + .17);
+    const z = sign * fenceZ;
     // Keep the near touchline above the foreground boards in the broadcast view.
-    const wallHeight = sign < 0 ? .78 : .08;
-    box(scene, concrete, 26.4, wallHeight, .34, 0, wallHeight / 2, z);
-    box(scene, trim, 26.5, sign < 0 ? .08 : .03, .40, 0, wallHeight + (sign < 0 ? .02 : .008), z);
+    const wallHeight = sign < 0 ? .78 * fieldScale : nearWallHeight;
+    box(scene, concrete, 26.4 * scaleX, wallHeight, .34 * scaleZ, 0, wallHeight / 2, z);
+    box(scene, trim, 26.5 * scaleX, (sign < 0 ? .08 : .03) * fieldScale, .40 * scaleZ,
+      0, wallHeight + (sign < 0 ? .02 : .008) * fieldScale, z);
     for (let i = -13; i <= 13; i++) {
-      box(scene, rail, .075, wallHeight, .38, i, wallHeight / 2, z);
+      const x = i * scaleX;
+      box(scene, rail, .075 * scaleX, wallHeight, .38 * scaleZ, x, wallHeight / 2, z);
       if (sign < 0) {
-        push(fence, [i, .81, z], [i, 2.35, z]);
-        if (i % 4 === 1 || i % 4 === -3) box(scene, trim, .09, 2.4, .10, i, 1.2, z);
+        push(fence, [x, .81 * fieldScale, z], [x, 2.35 * fieldScale, z]);
+        if ((i + 15) % 4 === 0) box(scene, trim, .09 * scaleX, fenceTop, .10 * scaleZ, x, fenceTop / 2, z);
       }
     }
     if (sign < 0) {
-      for (let y = .88; y < 2.4; y += .24) push(fence, [-13.2, y, z], [13.2, y, z]);
-      box(scene, trim, 26.5, .065, .095, 0, 2.36, z);
+      const end = field.x + .2 * scaleX;
+      for (let y = .88; y < 2.4; y += .24) push(fence, [-end, y * fieldScale, z], [end, y * fieldScale, z]);
+      box(scene, trim, 26.5 * scaleX, .065 * fieldScale, .095 * scaleZ, 0, 2.36 * fieldScale, z);
     }
-    const x = sign * (field.x + .17);
+    const x = sign * (field.x + .17 * scaleX);
     for (const half of [-1, 1]) {
-      const length = field.z - field.goal + .34;
+      const length = field.z - field.goal + .34 * scaleZ;
       const middle = half * (field.goal + length / 2);
-      box(scene, concrete, .34, .56, length, x, .28, middle);
-      box(scene, trim, .39, .07, length, x, .58, middle);
+      box(scene, concrete, .34 * scaleX, .56 * fieldScale, length, x, .28 * fieldScale, middle);
+      box(scene, trim, .39 * scaleX, .07 * fieldScale, length, x, .58 * fieldScale, middle);
     }
   }
   lines(fence, 0xa0b298, .25);
 
   const goalFrame = matte(0xe7eade);
   const goalPieces = [];
+  const netSlope = field.depth * (.42 / 1.9);
   for (const side of [-1, 1]) {
     const x = side * field.x;
     const back = x + side * field.depth;
@@ -392,21 +409,21 @@ function boot(T) {
       box(scene, goalFrame, depth, .07, .07, (x + back) / 2, .07, edge);
       for (let level = 0; level <= 7; level++) {
         const y = level * bar / 7;
-        const bend = back - side * .42 * y / bar;
+        const bend = back - side * netSlope * y / bar;
         push(net, [x, y, edge], [bend, y, edge]);
         if (edge > 0) push(net, [bend, y, -goal], [bend, y, goal]);
       }
       for (let i = 1; i <= 5; i++) {
         const t = i / 5;
-        push(net, [lerp(x, back, t), 0, edge], [lerp(x, back - side * .42, t), bar, edge]);
+        push(net, [lerp(x, back, t), 0, edge], [lerp(x, back - side * netSlope, t), bar, edge]);
       }
     }
     box(scene, goalFrame, frame, frame, goal * 2 + frame, x, bar, 0);
     box(scene, goalFrame, .07, .07, goal * 2, back, .07, 0);
     for (let i = 0; i <= 18; i++) {
       const z = lerp(-goal, goal, i / 18);
-      push(net, [back, 0, z], [back - side * .42, bar, z]);
-      push(net, [back - side * .42, bar, z], [x, bar, z]);
+      push(net, [back, 0, z], [back - side * netSlope, bar, z]);
+      push(net, [back - side * netSlope, bar, z], [x, bar, z]);
     }
     lines(net, 0xe5f1e0, .42);
     const mouth = matte(side < 0 ? 0x486887 : 0x8f594f);
@@ -435,6 +452,7 @@ function boot(T) {
   }
   function makePlayer(side, color, light, skin, number, inGoal = false) {
     const model = new T.Group();
+    model.scale.setScalar(playerScale);
     const body = new T.Group();
     model.add(body);
     scene.add(model);
@@ -499,8 +517,8 @@ function boot(T) {
     aim.position.set(0, .025, 1);
     model.add(aim);
     return {
-      side, speed: side === 'player' ? 6.35 : 5.37,
-      model, body, legs, arms, ring, halo, marker, aim, shadow: shadow(1.9, 1.49),
+      side, speed: side === 'player' ? 7.6 : 6.45,
+      model, body, legs, arms, ring, halo, marker, aim, shadow: shadow(1.9 * playerScale, 1.49 * playerScale),
       pos: vector(), vel: vector(), face: vector(), dodgeDir: vector()
     };
   }
@@ -550,7 +568,7 @@ function boot(T) {
   });
   const ballModel = new T.Mesh(new T.SphereGeometry(params.radius, 28, 20),
     new T.MeshStandardMaterial({ map: ballMap, roughness: .64 }));
-  const ballShadow = shadow(.9, .72);
+  const ballShadow = shadow(1.06, .85);
   scene.add(ballModel);
   const ball = { pos: vector(), vel: vector(), y: params.radius, vy: 0, lock: 0, kicker: null };
 
@@ -725,7 +743,8 @@ function boot(T) {
     for (const p of players) {
       if (p === ai && aiFrozen) continue;
       const sign = p === player ? 1 : -1;
-      p.pos.set(sign * (p === starter ? -.83 : -5.8), p === ai && p !== starter ? 2.5 : 0);
+      p.pos.set(-sign * (p === starter ? dribbleOffset : 5.8 * scaleX),
+        p === ai && p !== starter ? 2.5 * scaleZ : 0);
       p.vel.set(0, 0);
       p.face.set(sign, 0);
       p.dodgeDir.copy(p.face);
@@ -823,15 +842,16 @@ function boot(T) {
 
   function shotDirection(p, power) {
     const x = p === player ? field.x : -field.x;
+    const insidePost = field.goal - params.radius - halfFrame - .12;
     if (p === ai) {
-      const aimZ = clamp(-player.pos.y * .29 + (Math.random() - .5) * .85, -1.65, 1.65);
+      const aimZ = clamp(-player.pos.y * .29 + (Math.random() - .5) * 1.1, -insidePost, insidePost);
       return vector(x - ball.pos.x, aimZ - ball.pos.y).normalize();
     }
     const aim = p.face.clone();
     const goal = vector(x - ball.pos.x, -ball.pos.y);
     const aligned = goal.clone().normalize();
     if (goal.x > 0 && aim.dot(aligned) > .78 && aim.x > .25) {
-      const targetZ = clamp(ball.pos.y + (goal.x / aim.x) * aim.y, -2.18, 2.18);
+      const targetZ = clamp(ball.pos.y + (goal.x / aim.x) * aim.y, -insidePost, insidePost);
       aim.lerp(vector(goal.x, targetZ - ball.pos.y).normalize(), .60 + .31 * power).normalize();
     }
     return aim;
@@ -841,7 +861,7 @@ function boot(T) {
     const direction = shotDirection(p, power);
     owner = null;
     ball.vel.copy(direction).multiplyScalar(lerp(params.minShot, params.maxShot, power));
-    ball.vy = p === ai ? lerp(1.55, 3.9, power) : lerp(1.55, 8.2, power ** 2);
+    ball.vy = p === ai ? lerp(1.55, 4.1, power) : power * (2.3 + 4.2 * power);
     ball.lock = .31;
     ball.kicker = p;
     p.kickAnim = .24;
@@ -868,7 +888,7 @@ function boot(T) {
     const toBall = ball.pos.clone().sub(p.pos);
     const distance = toBall.length();
     const facing = distance > .04 ? p.face.dot(toBall.normalize()) : 1;
-    const canReach = distance < 1.54 && (facing > -.28 || distance < .92) && ball.y < .85;
+    const canReach = distance < 1.7 && (facing > -.28 || distance < 1) && ball.y < .93;
     const probability = clamp(.93 - Math.max(0, distance - .55) * .24 - (p === ai ? .15 : 0), .44, .93);
     if (canReach && !(owner === opponent && opponent.dodge > 0) && Math.random() < probability) {
       owner = p;
@@ -934,12 +954,12 @@ function boot(T) {
     ball.vy = ball.lock = 0;
     ball.kicker = null;
     burst(ball.pos.x, ball.y, ball.pos.y, 8, .08);
-    ball.pos.copy(p.pos).addScaledVector(p.face, .83);
+    ball.pos.copy(p.pos).addScaledVector(p.face, dribbleOffset);
     if (ball.pos.distanceToSquared(opponent.pos) < .66 ** 2) {
       const offset = slideFoot.copy(opponent.pos).sub(p.pos);
       const side = p.face.cross(offset) > 0 ? -1 : 1;
       p.face.rotateAround(vector(), side * Math.PI / 3);
-      ball.pos.copy(p.pos).addScaledVector(p.face, .83);
+      ball.pos.copy(p.pos).addScaledVector(p.face, dribbleOffset);
     }
     p.flash = .24;
     p.flashColor = 0xdcfa77;
@@ -973,24 +993,25 @@ function boot(T) {
       const distanceToGoal = ai.pos.x + field.x;
       const pressure = ai.pos.distanceTo(player.pos);
       const shootingLane = player.pos.x >= ai.pos.x || Math.abs(player.pos.y - ai.pos.y) > 1.45;
-      const closeEnough = distanceToGoal < 7.5 && Math.abs(ai.pos.y) < 3.65;
-      if (ai.windup > 0 || (closeEnough && (shootingLane || distanceToGoal < 3.05))) {
+      const closeEnough = distanceToGoal < 10.2 && Math.abs(ai.pos.y) < field.goal + 1.25;
+      if (ai.windup > 0 || (closeEnough && (shootingLane || distanceToGoal < 4.4))) {
         ai.windup += .16;
         if (ai.windup >= .46) {
-          shoot(ai, clamp(.44 + distanceToGoal * .052, .48, .87));
+          shoot(ai, clamp(.54 + distanceToGoal * .039, .68, .92));
           ai.windup = 0;
         }
         target.set(-.31, -ai.pos.y * .11);
         return;
       }
-      target.set(-field.x + .75, Math.abs(ai.pos.y) > 4.4 ? 0 : 2.8 * aiLane).sub(ai.pos);
+      target.set(-field.x + 2, (field.goal + .25) * aiLane).sub(ai.pos);
       if (pressure < 2.1 && ai.skillLeft <= 0 && Math.random() < .26) skill(ai, target);
     } else if (owner === player) {
       ai.windup = 0;
       const distance = ai.pos.distanceTo(player.pos);
-      const retreat = ai.pos.x < player.pos.x - .4 && distance > 1.45 && player.pos.x < field.x - 2.4;
+      const retreat = ai.pos.x < player.pos.x - .4 && distance > 1.45 && player.pos.x < keeper.line;
       if (retreat) {
-        target.set(Math.min(field.x - .9, player.pos.x + 2.8), clamp(player.pos.y * .78, -5.8, 5.8)).sub(ai.pos);
+        target.set(Math.min(field.x - .9, player.pos.x + 3.5),
+          clamp(player.pos.y * .78, -field.z * .77, field.z * .77)).sub(ai.pos);
       } else {
         target.copy(ball.pos).addScaledVector(player.vel, .13).sub(ai.pos);
         const ballDistance = ai.pos.distanceTo(ball.pos);
@@ -999,7 +1020,7 @@ function boot(T) {
             ballDistance <= slide.aiMaxRange && ai.face.dot(approach) >= slide.aiFacing &&
             Math.random() < slide.aiChance && startSlide(ai, approach)) return;
         ai.face.lerp(approach, .45).normalize();
-        if (ballDistance < 1.47 && player.dodge <= 0 && Math.random() < .88) tackle(ai);
+        if (ballDistance < 1.62 && player.dodge <= 0 && Math.random() < .88) tackle(ai);
       }
     } else {
       ai.windup = 0;
@@ -1011,7 +1032,7 @@ function boot(T) {
     target.clampLength(0, 1);
   }
 
-  const pitchLimit = .48;
+  const pitchLimit = .54;
   function confine(p) {
     p.pos.x = clamp(p.pos.x, -field.x + pitchLimit, field.x - pitchLimit);
     p.pos.y = clamp(p.pos.y, -field.z + pitchLimit, field.z - pitchLimit);
@@ -1053,10 +1074,11 @@ function boot(T) {
   function resolvePlayers() {
     const normal = ai.pos.clone().sub(player.pos);
     const distance = normal.length();
-    if (distance >= .94) return;
+    const contact = .94 * playerScale;
+    if (distance >= contact) return;
     if (distance > .001) normal.multiplyScalar(1 / distance);
     else normal.set(1, 0);
-    const separation = .94 - distance;
+    const separation = contact - distance;
     const playerShare = aiFrozen ? 1 : player.dodge > 0 ? .18 : ai.dodge > 0 ? .82 : .5;
     player.pos.addScaledVector(normal, -separation * playerShare);
     ai.pos.addScaledVector(normal, separation * (1 - playerShare));
@@ -1098,19 +1120,19 @@ function boot(T) {
     }
   }
   function saveBall(g) {
-    if (keeperFrozen(g) || g.dive > 0 || Math.abs(ball.pos.x - g.pos.x) > .68) return;
+    if (keeperFrozen(g) || g.dive > 0 || Math.abs(ball.pos.x - g.pos.x) > .77) return;
     const offset = ball.pos.y - g.pos.y;
     const speed = ball.vel.length();
     const incoming = ball.vel.x * g.goalSide;
-    const clearance = speed < 2.2 && ball.y < .52 && ball.pos.distanceToSquared(g.pos) < .85 ** 2;
+    const clearance = speed < 2.2 && ball.y < .59 && ball.pos.distanceToSquared(g.pos) < .96 ** 2;
     const difficulty = clamp((speed - 8) / (keeper.maxSaveSpeed - 8), 0, 1);
-    const reach = lerp(1.06, .52, difficulty);
+    const reach = lerp(1.19, .59, difficulty);
     if (!clearance) {
       if (incoming <= 0 || speed >= keeper.maxSaveSpeed || Math.abs(offset) > reach ||
-          ball.y > lerp(1.75, 1.12, difficulty)) return;
+          ball.y > lerp(1.97, 1.26, difficulty)) return;
       const toGoal = (field.x - ball.pos.x * g.goalSide) / incoming;
       const goalZ = ball.pos.y + ball.vel.y * toGoal;
-      if (Math.abs(goalZ) > field.goal - .48) return;
+      if (Math.abs(goalZ) > field.goal - radius - halfFrame) return;
     }
     g.dive = keeper.diveTime;
     g.diveSign = clamp(offset / reach, -1, 1);
@@ -1183,7 +1205,7 @@ function boot(T) {
     ball.lock = Math.max(0, ball.lock - dt);
     if (owner) {
       const p = owner;
-      const target = p.pos.clone().addScaledVector(p.face, .83);
+      const target = p.pos.clone().addScaledVector(p.face, dribbleOffset);
       if (p.dodge > 0) {
         const sideways = vector(-p.face.y, p.face.x);
         target.addScaledVector(sideways, .39 * p.dodgeSign * Math.sin(Math.PI * (1 - p.dodge / params.dodge)));
@@ -1211,16 +1233,16 @@ function boot(T) {
         if (ball.lock > 0 && p === ball.kicker) continue;
         const offset = ball.pos.clone().sub(p.pos);
         const distance = offset.length();
-        if ((p !== ai || !aiFrozen) && !slideBusy(p) && distance < .83 && ball.y < .68 && ball.vel.length() < 8.8) {
+        if ((p !== ai || !aiFrozen) && !slideBusy(p) && distance < dribbleOffset && ball.y < .76 && ball.vel.length() < 8.8) {
           owner = p;
           break;
         }
-        if (distance < .70 && distance > .001 && ball.y < 1.62) {
+        if (distance < .79 && distance > .001 && ball.y < 1.82) {
           const normal = offset.divideScalar(distance);
           const impact = ball.vel.dot(normal);
           if (impact < 0) {
             ball.vel.addScaledVector(normal, -1.48 * impact);
-            ball.pos.copy(p.pos).addScaledVector(normal, .72);
+            ball.pos.copy(p.pos).addScaledVector(normal, .81);
             ball.vy = Math.max(ball.vy, 1.25);
             if (Math.abs(impact) > 3) sound('miss');
           }
@@ -1367,84 +1389,61 @@ function boot(T) {
   });
   $('resume').addEventListener('click', () => setPaused(false));
 
-  function placeCamera() {
-    const { x, distance } = cameraState;
-    camera.position.set(x, broadcast.aimY + distance * cameraSin, distance * cameraCos);
-    camera.lookAt(x, broadcast.aimY, 0);
+  // The frame is symmetric along x, so one end supplies both horizontal limits.
+  const framingPoints = [
+    [field.x, 0, field.z],
+    [field.x, 0, -field.z],
+    [13.25 * scaleX, nearWallHeight, fenceZ + .2 * scaleZ],
+    [13.25 * scaleX, fenceTop, -fenceZ - .05 * scaleZ]
+  ];
+  for (const z of [-field.goal - halfFrame, field.goal + halfFrame]) {
+    framingPoints.push(
+      [field.x + halfFrame, 0, z],
+      [field.x + halfFrame, field.bar + halfFrame, z],
+      [field.x + field.depth, 0, z],
+      [field.x + field.depth - netSlope, field.bar, z]
+    );
   }
-  function getCameraFraming(ballX, horizontalSlope) {
-    const verticalSlope = cameraTan * .97;
-    let minCenter = -Infinity, maxCenter = Infinity;
-    let verticalDistance = cameraBaseDistance;
-    function include(minX, maxX, nearZ, farZ, topY) {
-      const height = topY - broadcast.aimY;
-      // Points closer to the camera have less horizontal room at the same distance.
-      const depth = height * cameraSin + nearZ * cameraCos;
-      const reach = (cameraBaseDistance - depth) * horizontalSlope;
-      minCenter = Math.max(minCenter, maxX - reach);
-      maxCenter = Math.min(maxCenter, minX + reach);
-      const top = height * cameraCos - farZ * cameraSin;
-      verticalDistance = Math.max(verticalDistance, height * cameraSin + farZ * cameraCos + top / verticalSlope);
-    }
-    const nearLine = field.z - .20;
-    const bottom = broadcast.aimY * cameraCos + nearLine * cameraSin;
-    verticalDistance = Math.max(verticalDistance,
-      nearLine * cameraCos - broadcast.aimY * cameraSin + bottom / verticalSlope);
+  const framing = framingPoints.map(([x, y, z]) => ({
+    x, depth: y * cameraSin + z * cameraCos, height: y * cameraCos - z * cameraSin
+  }));
 
-    include(ball.pos.x - radius, ball.pos.x + radius, ball.pos.y + radius, ball.pos.y - radius, ball.y + radius);
-    for (const p of players) {
-      include(p.pos.x - 1.05, p.pos.x + 1.05, p.pos.y + 1.05, p.pos.y - .65, 2.78);
+  function fitCamera() {
+    const verticalSlope = cameraTan * broadcast.margin;
+    const horizontalSlope = verticalSlope * camera.aspect;
+    let distance = 0;
+    for (const top of framing) {
+      distance = Math.max(distance, top.depth + top.x / horizontalSlope);
+      for (const bottom of framing) {
+        // Top and bottom rays must enclose both points at their own perspective depths.
+        distance = Math.max(distance, (top.depth + bottom.depth) / 2 +
+          (top.height - bottom.height) / (2 * verticalSlope));
+      }
     }
-    const goalWeight = T.MathUtils.smoothstep(Math.abs(ballX), field.x - 5.5, field.x - 3.5);
-    if (goalWeight > 0) {
-      const side = Math.sign(ballX);
-      const inside = lerp(ballX, side * (keeper.line - 1.35), goalWeight);
-      const outside = lerp(ballX, side * (field.x + field.depth + .15), goalWeight);
-      include(Math.min(inside, outside), Math.max(inside, outside), 3.45 * goalWeight, -3.45 * goalWeight, 2.75);
+
+    let lowestCenter = -Infinity, highestCenter = Infinity;
+    for (const point of framing) {
+      const reach = (distance - point.depth) * verticalSlope;
+      lowestCenter = Math.max(lowestCenter, point.height - reach);
+      highestCenter = Math.min(highestCenter, point.height + reach);
     }
-    return { minCenter, maxCenter, verticalDistance };
+    const center = (lowestCenter + highestCenter) / 2;
+    const aimY = center * cameraCos, aimZ = -center * cameraSin;
+    cameraState.distance = distance;
+    camera.position.set(0, aimY + distance * cameraSin, aimZ + distance * cameraCos);
+    camera.lookAt(0, aimY, aimZ);
   }
-  function cameraDistance(framing, horizontalSlope) {
-    const { x } = cameraState;
-    const overflow = Math.max(0, framing.minCenter - x, x - framing.maxCenter);
-    return Math.max(framing.verticalDistance, cameraBaseDistance + overflow / horizontalSlope);
-  }
-  function updateCamera(dt) {
-    const ballX = clamp(ball.pos.x, -field.x, field.x);
-    const deadZone = reduced.matches ? broadcast.reducedDeadZone : broadcast.deadZone;
-    cameraFollowX = clamp(clamp(cameraFollowX, ballX - deadZone, ballX + deadZone), -broadcast.limit, broadcast.limit);
-    const horizontalSlope = camera.aspect * cameraTan * .96;
-    const framing = getCameraFraming(ballX, horizontalSlope);
-    const { minCenter, maxCenter } = framing;
-    const center = minCenter <= maxCenter
-      ? clamp(cameraFollowX, minCenter, maxCenter) : (minCenter + maxCenter) / 2;
-    cameraState.target = clamp(center, -broadcast.limit, broadcast.limit);
-    cameraState.x = lerp(cameraState.x, cameraState.target, 1 - Math.exp(-(reduced.matches ? 2.5 : 5) * dt));
-    const needed = cameraDistance(framing, horizontalSlope);
-    // Enlarge immediately when needed to keep the subjects visible, then ease back in.
-    cameraState.distance = Math.max(needed, lerp(cameraState.distance, needed, 1 - Math.exp(-3 * dt)));
-    placeCamera();
-  }
+
   function resize() {
     const { clientWidth, clientHeight } = $('arena');
     if (!clientWidth || !clientHeight) return;
-    // Portrait phones get a tighter broadcast window so players stay readable;
-    // the follow/zoom-out framing still keeps both players and the goal in shot.
-    const portraitArena = clientHeight > clientWidth;
-    const minAspect = portraitArena ? 1.42 : broadcast.minAspect;
-    const viewWidth = portraitArena ? 16.8 : broadcast.width;
-    const width = Math.min(clientWidth, Math.floor(clientHeight * broadcast.maxAspect));
-    const height = Math.min(clientHeight, Math.max(1, Math.floor(width / minAspect)));
+    const width = Math.min(clientWidth, Math.floor(clientHeight * broadcast.aspect));
+    const height = Math.min(clientHeight, Math.max(1, Math.round(width / broadcast.aspect)));
     renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
     renderer.setSize(width, height);
     camera.aspect = width / height;
     camera.updateProjectionMatrix();
-    const zoom = cameraBaseDistance ? cameraState.distance / cameraBaseDistance : 1;
-    cameraBaseDistance = viewWidth / (2 * camera.aspect * cameraTan);
-    const horizontalSlope = camera.aspect * cameraTan * .96;
-    const framing = getCameraFraming(clamp(ball.pos.x, -field.x, field.x), horizontalSlope);
-    cameraState.distance = Math.max(cameraBaseDistance * zoom, cameraDistance(framing, horizontalSlope));
-    placeCamera();
+    fitCamera();
     if (frameId !== undefined) renderer.render(scene, camera);
   }
   new ResizeObserver(resize).observe($('arena'));
@@ -1523,7 +1522,6 @@ function boot(T) {
     ballModel.position.set(ball.pos.x, ball.y, ball.pos.y);
     ballShadow.position.set(ball.pos.x + .05, .024, ball.pos.y + .065);
     ballShadow.material.opacity = clamp(1.1 - ball.y * .41, .3, 1);
-    updateCamera(dt);
     const charging = phase === 'playing' && owner === player && shotInputs.size > 0;
     $('charge').hidden = !charging;
     const percent = Math.round(charge * 100);
