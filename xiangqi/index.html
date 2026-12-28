@@ -1,0 +1,399 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>中国象棋 · 人机对战</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;font-family:-apple-system,"PingFang SC","Microsoft YaHei",serif;background:radial-gradient(120% 90% at 50% 0%,#5a3a22,#2c1a0e 70%);color:#f5e6cf;user-select:none;touch-action:manipulation;min-height:100dvh}
+#app{max-width:440px;margin:0 auto;padding:10px 12px calc(14px + env(safe-area-inset-bottom))}
+header{text-align:center}
+h1{margin:4px 0 2px;font-size:27px;letter-spacing:8px;color:#ffd98a;text-shadow:0 2px 10px rgba(0,0,0,.6)}
+#status{font-size:15px;font-weight:700;min-height:22px;color:#ffe9c4}
+#status.check{color:#ff7b6b;animation:blink .5s 4}
+@keyframes blink{50%{opacity:.35}}
+#bar{display:flex;gap:8px;justify-content:center;margin:8px 0}
+#bar button,#bar select{border:1px solid #a97c50;background:linear-gradient(180deg,#7a5230,#5d3c20);color:#ffe9c4;font-size:14px;font-weight:700;padding:8px 14px;border-radius:999px;cursor:pointer}
+#bar button:active{transform:translateY(2px)}
+#boardWrap{position:relative;width:100%;aspect-ratio:9/10.4;background:linear-gradient(145deg,#e8c184,#d9a960 55%,#c9954e);border:6px solid #6e4520;border-radius:14px;box-shadow:0 18px 40px rgba(0,0,0,.55),inset 0 0 40px rgba(120,70,20,.35);overflow:hidden}
+#boardWrap.shake{animation:shake .45s}
+@keyframes shake{20%{transform:translateX(-6px)}40%{transform:translateX(6px)}60%{transform:translateX(-4px)}80%{transform:translateX(3px)}}
+svg#lines{position:absolute;inset:0;width:100%;height:100%}
+.river{position:absolute;left:0;right:0;top:47.5%;text-align:center;font-size:21px;letter-spacing:26px;color:#7a4a1e;font-weight:700;pointer-events:none}
+.cell{position:absolute;width:11.11%;height:9.62%;transform:translate(-50%,-50%);z-index:3;cursor:pointer}
+.piece{position:absolute;width:10.2%;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:clamp(19px,6vw,27px);font-weight:900;z-index:5;pointer-events:none;
+background:radial-gradient(circle at 35% 30%,#fff6df,#f3d9a4 55%,#dfba7c);border:2px solid #a97c50;box-shadow:0 4px 7px rgba(60,35,10,.5),inset 0 0 0 3px rgba(255,250,235,.75),inset 0 0 0 5px rgba(169,124,80,.55);
+transition:left .42s cubic-bezier(.3,1.35,.45,1),top .42s cubic-bezier(.3,1.35,.45,1),transform .18s}
+.piece.red{color:#c81e1e}.piece.black{color:#26221f}
+.piece.sel{transform:translate(-50%,-58%) scale(1.14);box-shadow:0 12px 18px rgba(60,35,10,.55),0 0 0 3px #ffd34d,0 0 22px #ffb340;z-index:8}
+.piece.last{box-shadow:0 4px 7px rgba(60,35,10,.5),0 0 0 3px rgba(255,170,40,.9),0 0 16px rgba(255,170,40,.8)}
+.dot{position:absolute;width:17px;height:17px;transform:translate(-50%,-50%);border-radius:50%;background:rgba(46,160,67,.85);box-shadow:0 0 0 3px rgba(255,255,255,.85),0 0 12px rgba(46,160,67,.8);z-index:4;pointer-events:none;animation:dotPulse .8s infinite}
+.dot.capture{width:10.6%;aspect-ratio:1;height:auto;background:transparent;border:4px solid rgba(230,50,50,.92);box-shadow:0 0 16px rgba(230,50,50,.75)}
+@keyframes dotPulse{50%{transform:translate(-50%,-50%) scale(1.25)}}
+.spark{position:absolute;width:8px;height:8px;border-radius:50%;z-index:20;pointer-events:none}
+.ring{position:absolute;border:4px solid rgba(255,190,60,.95);border-radius:50%;transform:translate(-50%,-50%);z-index:19;pointer-events:none;animation:ring .55s forwards}
+@keyframes ring{from{width:12px;height:12px;opacity:1}to{width:110px;height:110px;opacity:0}}
+#banner{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%) scale(.6);font-size:64px;font-weight:900;color:#ff3b30;text-shadow:0 3px 0 #fff,0 10px 34px rgba(0,0,0,.55);z-index:30;opacity:0;pointer-events:none;letter-spacing:6px}
+#banner.show{animation:banner .95s cubic-bezier(.2,1.7,.4,1) forwards}
+@keyframes banner{18%{opacity:1;transform:translate(-50%,-50%) scale(1.15)}32%{transform:translate(-50%,-50%) scale(1)}78%{opacity:1}100%{opacity:0;transform:translate(-50%,-56%) scale(1.02)}}
+#captured{display:flex;justify-content:space-between;font-size:15px;margin-top:9px;min-height:22px}
+#captured .r{color:#ff9d8a}#captured .b{color:#d8cfc0}
+#moves{margin-top:6px;font-size:13px;color:#d9c39a;text-align:center;min-height:18px}
+.confetti{position:absolute;width:9px;height:14px;z-index:31;pointer-events:none}
+</style></head>
+<body><div id="app">
+<header><h1>中国象棋</h1><div id="status">你执红先行，点棋子走棋</div></header>
+<div id="bar">
+<select id="level"><option value="1">简单</option><option value="2" selected>中等</option><option value="3">困难</option></select>
+<button id="undo">悔棋</button><button id="restart">重开</button>
+</div>
+<div id="boardWrap">
+<svg id="lines" viewBox="0 0 900 1040" preserveAspectRatio="none"></svg>
+<div class="river">楚河&nbsp;&nbsp;汉界</div>
+<div id="banner">将军</div>
+</div>
+<div id="captured"><div class="r" id="capR"></div><div class="b" id="capB"></div></div>
+<div id="moves"></div>
+</div>
+<script>
+// ===== 棋盘模型: board[y][x], y0黑方顶行, y9红方底行; 棋子 {t:'R',side:'red'} =====
+const NAMES={red:{K:'帅',A:'仕',B:'相',N:'傌',R:'俥',C:'炮',P:'兵'},black:{K:'将',A:'士',B:'象',N:'馬',R:'車',C:'炮',P:'卒'}};
+const VAL={K:100000,R:600,C:300,N:270,B:120,A:120,P:60};
+let board,turn,selected,history,gameOver,lastMove,animating;
+function initBoard(){
+  board=Array.from({length:10},()=>Array(9).fill(null));
+  const back=['R','N','B','A','K','A','B','N','R'];
+  back.forEach((t,x)=>{board[0][x]={t,side:'black'};board[9][x]={t,side:'red'};});
+  [1,7].forEach(x=>{board[2][x]={t:'C',side:'black'};board[7][x]={t:'C',side:'red'};});
+  [0,2,4,6,8].forEach(x=>{board[3][x]={t:'P',side:'black'};board[6][x]={t:'P',side:'red'};});
+  turn='red';selected=null;history=[];gameOver=false;lastMove=null;animating=false;
+}
+const inB=(x,y)=>x>=0&&x<9&&y>=0&&y<10;
+function pseudoMoves(b,x,y){
+  const p=b[y][x];if(!p)return[];
+  const moves=[],own=q=>q&&q.side===p.side;
+  const add=(nx,ny)=>{if(inB(nx,ny)&&!own(b[ny][nx]))moves.push([nx,ny]);};
+  if(p.t==='R'||p.t==='C'){
+    for(const[dx,dy]of[[1,0],[-1,0],[0,1],[0,-1]]){
+      let nx=x+dx,ny=y+dy,jumped=false;
+      while(inB(nx,ny)){
+        const q=b[ny][nx];
+        if(p.t==='R'){if(!q)moves.push([nx,ny]);else{if(q.side!==p.side)moves.push([nx,ny]);break;}}
+        else{
+          if(!jumped){if(!q)moves.push([nx,ny]);else jumped=true;}
+          else if(q){if(q.side!==p.side)moves.push([nx,ny]);break;}
+        }
+        nx+=dx;ny+=dy;
+      }
+    }
+  }else if(p.t==='N'){
+    for(const[dx,dy,lx,ly]of[[1,2,0,1],[-1,2,0,1],[1,-2,0,-1],[-1,-2,0,-1],[2,1,1,0],[2,-1,1,0],[-2,1,-1,0],[-2,-1,-1,0]]){
+      if(inB(x+lx,y+ly)&&!b[y+ly][x+lx])add(x+dx,y+dy);
+    }
+  }else if(p.t==='B'){
+    for(const[dx,dy]of[[2,2],[2,-2],[-2,2],[-2,-2]]){
+      const nx=x+dx,ny=y+dy;
+      if(p.side==='red'&&ny<5)continue;
+      if(p.side==='black'&&ny>4)continue;
+      if(inB(nx,ny)&&!b[y+dy/2][x+dx/2])add(nx,ny);
+    }
+  }else if(p.t==='A'){
+    for(const[dx,dy]of[[1,1],[1,-1],[-1,1],[-1,-1]]){
+      const nx=x+dx,ny=y+dy;
+      if(nx<3||nx>5)continue;
+      if(p.side==='red'&&(ny<7||ny>9))continue;
+      if(p.side==='black'&&(ny<0||ny>2))continue;
+      add(nx,ny);
+    }
+  }else if(p.t==='K'){
+    for(const[dx,dy]of[[1,0],[-1,0],[0,1],[0,-1]]){
+      const nx=x+dx,ny=y+dy;
+      if(nx<3||nx>5)continue;
+      if(p.side==='red'&&(ny<7||ny>9))continue;
+      if(p.side==='black'&&(ny<0||ny>2))continue;
+      add(nx,ny);
+    }
+    // 飞将
+    const dir=p.side==='red'?-1:1;let ny=y+dir;
+    while(inB(x,ny)){const q=b[ny][x];if(q){if(q.t==='K'&&q.side!==p.side)moves.push([x,ny]);break;}ny+=dir;}
+  }else if(p.t==='P'){
+    const fwd=p.side==='red'?-1:1;
+    add(x,y+fwd);
+    const crossed=p.side==='red'?y<=4:y>=5;
+    if(crossed){add(x+1,y);add(x-1,y);}
+  }
+  return moves;
+}
+function findKing(b,side){for(let y=0;y<10;y++)for(let x=0;x<9;x++){const p=b[y][x];if(p&&p.t==='K'&&p.side===side)return[x,y];}return null;}
+function inCheck(b,side){
+  const k=findKing(b,side);if(!k)return true;
+  const opp=side==='red'?'black':'red';
+  for(let y=0;y<10;y++)for(let x=0;x<9;x++){
+    const p=b[y][x];if(p&&p.side===opp){
+      if(pseudoMoves(b,x,y).some(m=>m[0]===k[0]&&m[1]===k[1]))return true;
+    }
+  }
+  return false;
+}
+function legalMoves(b,x,y){
+  const p=b[y][x];if(!p)return[];
+  return pseudoMoves(b,x,y).filter(([nx,ny])=>{
+    const cap=b[ny][nx];b[ny][nx]=p;b[y][x]=null;
+    const ok=!inCheck(b,p.side);
+    b[y][x]=p;b[ny][nx]=cap;return ok;
+  });
+}
+function allLegal(b,side){
+  const res=[];
+  for(let y=0;y<10;y++)for(let x=0;x<9;x++){
+    const p=b[y][x];if(p&&p.side===side)
+      for(const[nx,ny]of legalMoves(b,x,y))res.push({fx:x,fy:y,tx:nx,ty:ny,cap:b[ny][nx]});
+  }
+  return res;
+}
+// ===== AI: alpha-beta =====
+function evaluate(b){
+  let s=0;
+  for(let y=0;y<10;y++)for(let x=0;x<9;x++){
+    const p=b[y][x];if(!p)continue;
+    let v=VAL[p.t];
+    if(p.t==='P'){const adv=p.side==='black'?y:9-y;v+=adv*7;if(p.side==='black'?y>=5:y<=4)v+=55;}
+    if(p.t==='N'||p.t==='C')v+= (4-Math.abs(x-4))*4;
+    if(p.t==='R')v+= (4-Math.abs(x-4))*3;
+    s+=p.side==='black'?v:-v;
+  }
+  return s;
+}
+function search(b,depth,alpha,beta,side){
+  if(depth===0)return evaluate(b);
+  const moves=allLegal(b,side);
+  if(!moves.length)return side==='black'?-99999-depth:99999+depth;
+  moves.sort((a,c)=>(c.cap?VAL[c.cap.t]:0)-(a.cap?VAL[a.cap.t]:0));
+  if(side==='black'){
+    let best=-Infinity;
+    for(const m of moves){
+      const p=b[m.fy][m.fx],cap=b[m.ty][m.tx];
+      b[m.ty][m.tx]=p;b[m.fy][m.fx]=null;
+      best=Math.max(best,search(b,depth-1,alpha,beta,'red'));
+      b[m.fy][m.fx]=p;b[m.ty][m.tx]=cap;
+      alpha=Math.max(alpha,best);if(beta<=alpha)break;
+    }
+    return best;
+  }else{
+    let best=Infinity;
+    for(const m of moves){
+      const p=b[m.fy][m.fx],cap=b[m.ty][m.tx];
+      b[m.ty][m.tx]=p;b[m.fy][m.fx]=null;
+      best=Math.min(best,search(b,depth-1,alpha,beta,'black'));
+      b[m.fy][m.fx]=p;b[m.ty][m.tx]=cap;
+      beta=Math.min(beta,best);if(beta<=alpha)break;
+    }
+    return best;
+  }
+}
+function aiMove(){
+  const depth=+document.getElementById('level').value+1; // 2/3/4
+  const moves=allLegal(board,'black');
+  if(!moves.length)return null;
+  moves.sort((a,c)=>(c.cap?VAL[c.cap.t]:0)-(a.cap?VAL[a.cap.t]:0));
+  let best=-Infinity,cands=[];
+  for(const m of moves){
+    const p=board[m.fy][m.fx],cap=board[m.ty][m.tx];
+    board[m.ty][m.tx]=p;board[m.fy][m.fx]=null;
+    const s=search(board,depth-1,-Infinity,Infinity,'red')+Math.random()*8;
+    board[m.fy][m.fx]=p;board[m.ty][m.tx]=cap;
+    if(s>best+0.01){best=s;cands=[m];}else if(Math.abs(s-best)<=0.01)cands.push(m);
+  }
+  return cands[Math.floor(Math.random()*cands.length)];
+}
+// ===== 渲染 =====
+const wrap=document.getElementById('boardWrap');
+const posX=x=>(x+0.5)/9*100,posY=y=>(y+0.5)/10.4*100;
+(function drawLines(){
+  const svg=document.getElementById('lines');let s='';
+  const X=x=>(x+0.5)*100,Y=y=>(y+0.5)*100;
+  for(let y=0;y<10;y++)s+=`<line x1="${X(0)}" y1="${Y(y)}" x2="${X(8)}" y2="${Y(y)}" stroke="#7a4a1e" stroke-width="3"/>`;
+  for(let x=0;x<9;x++){
+    if(x===0||x===8)s+=`<line x1="${X(x)}" y1="${Y(0)}" x2="${X(x)}" y2="${Y(9)}" stroke="#7a4a1e" stroke-width="3"/>`;
+    else s+=`<line x1="${X(x)}" y1="${Y(0)}" x2="${X(x)}" y2="${Y(4)}" stroke="#7a4a1e" stroke-width="3"/><line x1="${X(x)}" y1="${Y(5)}" x2="${X(x)}" y2="${Y(9)}" stroke="#7a4a1e" stroke-width="3"/>`;
+  }
+  s+=`<line x1="${X(3)}" y1="${Y(0)}" x2="${X(5)}" y2="${Y(2)}" stroke="#7a4a1e" stroke-width="3"/><line x1="${X(5)}" y1="${Y(0)}" x2="${X(3)}" y2="${Y(2)}" stroke="#7a4a1e" stroke-width="3"/>`;
+  s+=`<line x1="${X(3)}" y1="${Y(7)}" x2="${X(5)}" y2="${Y(9)}" stroke="#7a4a1e" stroke-width="3"/><line x1="${X(5)}" y1="${Y(7)}" x2="${X(3)}" y2="${Y(9)}" stroke="#7a4a1e" stroke-width="3"/>`;
+  const marks=[[1,2],[7,2],[1,7],[7,7],[0,3],[2,3],[4,3],[6,3],[8,3],[0,6],[2,6],[4,6],[6,6],[8,6]];
+  for(const[mx,my]of marks)for(const[sx,sy]of[[-1,-1],[1,-1],[-1,1],[1,1]]){
+    if((mx===0&&sx<0)||(mx===8&&sx>0))continue;
+    s+=`<path d="M ${X(mx)+sx*22} ${Y(my)+sy*10} L ${X(mx)+sx*10} ${Y(my)+sy*10} L ${X(mx)+sx*10} ${Y(my)+sy*22}" fill="none" stroke="#7a4a1e" stroke-width="3"/>`;
+  }
+  svg.innerHTML=s;
+  for(let y=0;y<10;y++)for(let x=0;x<9;x++){
+    const c=document.createElement('div');c.className='cell';
+    c.style.left=posX(x)+'%';c.style.top=posY(y)+'%';
+    c.addEventListener('click',()=>onCell(x,y));
+    wrap.appendChild(c);
+  }
+})();
+let pieceEls={};
+function render(){
+  wrap.querySelectorAll('.piece,.dot').forEach(e=>e.remove());pieceEls={};
+  const legal=selected?legalMoves(board,selected[0],selected[1]):[];
+  for(const[nx,ny]of legal){
+    const d=document.createElement('div');
+    d.className='dot'+(board[ny][nx]?' capture':'');
+    d.style.left=posX(nx)+'%';d.style.top=posY(ny)+'%';
+    wrap.appendChild(d);
+  }
+  for(let y=0;y<10;y++)for(let x=0;x<9;x++){
+    const p=board[y][x];if(!p)continue;
+    const el=document.createElement('div');
+    el.className='piece '+p.side;
+    if(selected&&selected[0]===x&&selected[1]===y)el.classList.add('sel');
+    if(lastMove&&((lastMove.fx===x&&lastMove.fy===y)||(lastMove.tx===x&&lastMove.ty===y)))el.classList.add('last');
+    el.textContent=NAMES[p.side][p.t];
+    el.style.left=posX(x)+'%';el.style.top=posY(y)+'%';
+    wrap.appendChild(el);pieceEls[x+','+y]=el;
+  }
+  updatePanels();
+}
+function updatePanels(){
+  const capR=[],capB=[];
+  for(const h of history)if(h.cap)(h.cap.side==='black'?capR:capB).push(NAMES[h.cap.side][h.cap.t]);
+  document.getElementById('capR').textContent=capR.length?'你吃掉：'+capR.join(' '):'';
+  document.getElementById('capB').textContent=capB.length?'电脑吃掉：'+capB.join(' '):'';
+  const last=history[history.length-1];
+  document.getElementById('moves').textContent=last?('第 '+Math.ceil(history.length/2)+' 手 · '+last.desc):'';
+}
+function setStatus(txt,check){
+  const st=document.getElementById('status');
+  st.textContent=txt;st.classList.toggle('check',!!check);
+}
+// ===== 音效(合成) =====
+let audioCtx=null;
+function sound(kind){
+  try{
+    audioCtx=audioCtx||new(window.AudioContext||window.webkitAudioContext)();
+    const t=audioCtx.currentTime;
+    const tone=(f,start,dur,type,gain)=>{
+      const o=audioCtx.createOscillator(),g=audioCtx.createGain();
+      o.type=type||'sine';o.frequency.value=f;
+      g.gain.setValueAtTime(gain||0.16,t+start);
+      g.gain.exponentialRampToValueAtTime(0.001,t+start+dur);
+      o.connect(g).connect(audioCtx.destination);o.start(t+start);o.stop(t+start+dur);
+    };
+    if(kind==='move'){tone(340,0,0.09,'triangle',0.2);tone(170,0,0.12,'sine',0.22);}
+    if(kind==='capture'){tone(520,0,0.1,'square',0.1);tone(210,0.02,0.2,'triangle',0.25);tone(90,0.02,0.28,'sine',0.3);}
+    if(kind==='check'){tone(880,0,0.16,'square',0.08);tone(880,0.2,0.22,'square',0.08);}
+    if(kind==='win'){[523,659,784,1046].forEach((f,i)=>tone(f,i*0.14,0.32,'triangle',0.18));}
+    if(kind==='lose'){[392,330,262].forEach((f,i)=>tone(f,i*0.18,0.34,'triangle',0.16));}
+  }catch(e){}
+}
+// ===== 特效 =====
+function burst(x,y,big){
+  const colors=['#ffd34d','#ff8a3d','#ff4d6d','#fff3c4','#ffb340'];
+  const n=big?34:18;
+  for(let i=0;i<n;i++){
+    const s=document.createElement('div');s.className='spark';
+    s.style.background=colors[i%colors.length];
+    s.style.left=posX(x)+'%';s.style.top=posY(y)+'%';
+    wrap.appendChild(s);
+    const ang=Math.random()*Math.PI*2,dist=34+Math.random()*(big?95:58);
+    s.animate([
+      {transform:'translate(-50%,-50%) scale(1)',opacity:1},
+      {transform:`translate(${Math.cos(ang)*dist-4}px,${Math.sin(ang)*dist+26}px) scale(0.15)`,opacity:0}
+    ],{duration:520+Math.random()*320,easing:'cubic-bezier(.2,.8,.4,1)'}).onfinish=()=>s.remove();
+  }
+  const r=document.createElement('div');r.className='ring';
+  r.style.left=posX(x)+'%';r.style.top=posY(y)+'%';
+  wrap.appendChild(r);setTimeout(()=>r.remove(),580);
+}
+function banner(txt){
+  const b=document.getElementById('banner');b.textContent=txt;
+  b.classList.remove('show');void b.offsetWidth;b.classList.add('show');
+}
+function confetti(){
+  const colors=['#ffd34d','#ff4d6d','#4dc3ff','#7be495','#ff9f43'];
+  for(let i=0;i<70;i++){
+    const c=document.createElement('div');c.className='confetti';
+    c.style.background=colors[i%colors.length];
+    c.style.left=Math.random()*100+'%';c.style.top='-20px';
+    wrap.appendChild(c);
+    c.animate([
+      {transform:'translateY(0) rotate(0)',opacity:1},
+      {transform:`translateY(${wrap.clientHeight+40}px) translateX(${(Math.random()-0.5)*90}px) rotate(${540+Math.random()*540}deg)`,opacity:0.9}
+    ],{duration:1900+Math.random()*1300,delay:Math.random()*450,easing:'cubic-bezier(.2,.7,.4,1)'}).onfinish=()=>c.remove();
+  }
+}
+// ===== 走棋 =====
+function describe(m,p,cap){
+  return (p.side==='red'?'红':'黑')+NAMES[p.side][p.t]+(cap?' 吃 '+NAMES[cap.side][cap.t]:'');
+}
+function doMove(m,done){
+  const p=board[m.fy][m.fx],cap=board[m.ty][m.tx];
+  const el=pieceEls[m.fx+','+m.fy];
+  animating=true;selected=null;
+  wrap.querySelectorAll('.dot').forEach(e=>e.remove());
+  if(el){el.style.zIndex=12;el.style.left=posX(m.tx)+'%';el.style.top=posY(m.ty)+'%';}
+  setTimeout(()=>{
+    board[m.ty][m.tx]=p;board[m.fy][m.fx]=null;
+    lastMove=m;
+    history.push({...m,cap,desc:describe(m,p,cap)});
+    if(cap){burst(m.tx,m.ty,cap.t==='R'||cap.t==='C');sound('capture');
+      if(cap.t==='R'||cap.t==='C'){wrap.classList.remove('shake');void wrap.offsetWidth;wrap.classList.add('shake');}
+    }else sound('move');
+    animating=false;render();
+    done&&done(cap);
+  },430);
+}
+function afterMove(sideMoved){
+  const opp=sideMoved==='red'?'black':'red';
+  const oppMoves=allLegal(board,opp);
+  const checked=inCheck(board,opp);
+  if(!oppMoves.length){
+    gameOver=true;
+    if(opp==='black'){setStatus('🎉 你赢了！绝杀');banner('绝杀');confetti();sound('win');}
+    else{setStatus('电脑赢了，再来一局？');banner('输了');sound('lose');}
+    return;
+  }
+  if(checked){
+    banner('将军');sound('check');
+    setStatus(opp==='red'?'⚠️ 电脑将军！快应将':'将军！电脑想办法中…',true);
+  }
+  if(opp==='black'){
+    turn='black';
+    if(!checked)setStatus('电脑思考中…');
+    setTimeout(()=>{
+      const m=aiMove();
+      if(m)doMove(m,()=>afterMove('black'));
+    },380);
+  }else{
+    turn='red';
+    if(!checked)setStatus('轮到你走');
+  }
+}
+function onCell(x,y){
+  if(gameOver||animating||turn!=='red')return;
+  const p=board[y][x];
+  if(selected){
+    const legal=legalMoves(board,selected[0],selected[1]);
+    if(legal.some(m=>m[0]===x&&m[1]===y)){
+      doMove({fx:selected[0],fy:selected[1],tx:x,ty:y},()=>afterMove('red'));
+      return;
+    }
+  }
+  if(p&&p.side==='red'){selected=[x,y];sound('move');render();}
+  else{selected=null;render();}
+}
+document.getElementById('restart').addEventListener('click',()=>{
+  initBoard();render();setStatus('新局开始，你执红先行');
+});
+document.getElementById('undo').addEventListener('click',()=>{
+  if(animating||!history.length)return;
+  const steps=turn==='red'&&history.length>=2?2:1;
+  for(let i=0;i<steps;i++){
+    const h=history.pop();if(!h)break;
+    board[h.fy][h.fx]=board[h.ty][h.tx];board[h.ty][h.tx]=h.cap||null;
+  }
+  gameOver=false;turn='red';selected=null;
+  lastMove=history[history.length-1]||null;
+  render();setStatus('已悔棋，轮到你走');
+});
+initBoard();render();
+</script></body></html>
