@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="zh-CN"><head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data: blob:; media-src 'none'; connect-src 'self' https://itunes.apple.com; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data: blob: https://coverartarchive.org https://archive.org https://*.archive.org; media-src 'none'; connect-src 'self' https://itunes.apple.com https://musicbrainz.org; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#000000">
 <title>8AM · Top 10</title>
@@ -933,7 +933,7 @@ function add(item,fromEl){
   const ghost=document.querySelector('#shelf .slot:not([data-k])');
   const done=()=>{
     if(generation!==shelfGeneration||!canAdd(item))return;
-    S.items.push(item);S.edit=false;render({flip:true,grow:item.k,shrinkGhost:false});save();applyReference(item);enrich(item);
+    S.items.push(item);S.edit=false;render({flip:true,grow:item.k,shrinkGhost:false});save();applyReference(item);enrich(item);hydrateItem(item);
     if(S.items.length===10)setTimeout(celebrate,600)
   };
   if(!fromEl||!ghost){done();return true}
@@ -957,11 +957,12 @@ $('q').addEventListener('input',e=>{
   if(!v){$('res').innerHTML='';$('busy').classList.remove('on');return}
   tm=setTimeout(()=>search(v,my),300);
 });
-function renderSearchResults(rows,v,my,loading){if(my!==seq)return;const R=$('res');R.replaceChildren();const q=cfld(v);const out=distinctRows(rows,q);let count=0;const info=document.createElement('div');info.className='hint';info.style.gridColumn='1/-1';info.textContent=out.length?`找到 ${out.length} 首${crewQuery(q)?' · '+crewQuery(q)+'作品':''}${loading?' · 正在查找更多曲目':''}`:loading?'正在查找歌曲…':'暂未搜到，试试歌名或歌手，也可以 DIY。';R.appendChild(info);
+function renderSearchResults(rows,v,my,loading){if(my!==seq)return;const R=$('res');R.replaceChildren();const q=cfld(v);const out=distinctRows(rows,q);let count=0;const attemptedAlbums=new Set();const info=document.createElement('div');info.className='hint';info.style.gridColumn='1/-1';info.textContent=out.length?`找到 ${out.length} 首${crewQuery(q)?' · '+crewQuery(q)+'作品':''}${loading?' · 正在查找更多曲目':''}`:loading?'正在查找歌曲…':'暂未搜到，试试歌名或歌手，也可以 DIY。';R.appendChild(info);
  function more(){if(my!==seq)return;const old=R.querySelector('.result-more');if(old)old.remove();const stop=Math.min(count+24,out.length);for(;count<stop;count++){const raw=out[count],fallback=designedCover(raw),cover=digitalCover(raw),o={...raw,art:cover?.thumb||fallback.art,bg:cover?.color||fallback.bg};const d=document.createElement('div');d.className='it';d._o=o;d.style.animationDelay=Math.min(count%24,8)*25+'ms';
  d.innerHTML=`<div class="cv" style="background-image:url('${o.art}')"></div><p><b>${esc(o.s)}</b></p><span>${esc(o.a)} ·《${esc(o.n)}》</span>`;if(!cover){const t=document.createElement('small');t.style.cssText='display:block;font-size:11px;opacity:.58;margin-top:5px';t.textContent='设计封面';d.appendChild(t)}
+ const k=refKey(o),known=mappedRelease(o),allow=known||attemptedAlbums.has(k)||attemptedAlbums.size<3;if(allow){attemptedAlbums.add(k);resolveCover(o,true).then(c=>{if(!c||my!==seq||!d.isConnected)return;o.coverRef=c;d.querySelector('.cv').style.backgroundImage='url("'+c.art+'")';const note=d.querySelector('small');if(note)note.textContent='原版封面参考 · CAA'}).catch(()=>{})}
  d.addEventListener('pointerdown',()=>d.classList.add('down'));['pointerup','pointerleave','pointercancel'].forEach(ev=>d.addEventListener(ev,()=>d.classList.remove('down')));
- d.onclick=()=>{add({a:o.a,n:o.n,art:cover?.art||fallback.art,s:o.s,bg:o.bg,meta:o.meta},d.querySelector('.cv'))};R.appendChild(d)}if(count<out.length){const btn=document.createElement('button');btn.type='button';btn.className='btn result-more';btn.style.gridColumn='1/-1';btn.textContent=`加载更多 (${out.length-count})`;btn.onclick=more;R.appendChild(btn)}markUsed()}
+ d.onclick=()=>{add({a:o.a,n:o.n,art:fallback.art,s:o.s,bg:o.bg,meta:o.meta,coverRef:o.coverRef,designArt:fallback.art},d.querySelector('.cv'))};R.appendChild(d)}if(count<out.length){const btn=document.createElement('button');btn.type='button';btn.className='btn result-more';btn.style.gridColumn='1/-1';btn.textContent=`加载更多 (${out.length-count})`;btn.onclick=more;R.appendChild(btn)}markUsed()}
  more();}
 async function search(v,my){$('busy').classList.add('on');let local=instantRows(v),remote=[],doneL=false,doneR=false;const update=()=>{if(my!==seq)return;const pending=!(doneL&&doneR);$('busy').classList.toggle('on',pending);renderSearchResults([...local,...remote],v,my,pending)};update();const lp=api('/songs',{title:v}).catch(()=>[]).then(rows=>{local=rows.length?rows:local;doneL=true;update()});const rp=appleTracks(v,my).then(rows=>{remote=rows;doneR=true;update()});await Promise.allSettled([lp,rp]);}
 function markUsed(){const ks=new Set(S.items.map(keyOf));document.querySelectorAll('#res .it').forEach(d=>d.classList.toggle('used',ks.has(keyOf(d._o))))}
@@ -1014,7 +1015,7 @@ async function makePoster(){const W=1080,H=1560,c=document.createElement('canvas
   if(hm&&raw.includes(hm)){const pre=raw.slice(0,raw.indexOf(hm));const px=tx+x.measureText(pre).width,hw=x.measureText(hm).width;x.fillStyle='#FFD84D';if(DKP){x.fillStyle="#FFFFFF";x.fillText(raw,tx,ty);x.fillStyle='#FFD84D';rr(x,px-12,ty-fs*.8,hw+24,fs*1.02,16);x.fill();x.fillStyle='#111';x.fillText(hm,px,ty)}else x.fillRect(px-4,ty-fs*.36,hw+8,fs*.42)}
   if(!DKP||!(hm&&raw.includes(hm))){x.fillStyle=DKP?"#FFFFFF":"#1E1B17";x.textBaseline="alphabetic";x.fillText(raw,tx,ty)}
   const its=S.items.slice(0,10),n=10,KP=DKP?.84:1,gap=DKP?19:23,sw=Math.min(92,(W-120-gap*(n-1))/n)*KP,tot=sw*n+gap*(n-1),x0=(W-tot)/2,y0=DKP?400:330,sh=Math.round(900*KP);
-  const imgs=await Promise.all(its.map(it=>loadImg(it.art)));const icImgs={};await Promise.all(Object.keys(ICONS).map(async k=>{icImgs[k]=await loadImg(ICONS[k])}));const STY=styleList();
+  const imgs=await Promise.all(its.map(it=>loadImg(it.coverRef?(it.designArt||designedCover(it).art):it.art)));const icImgs={};await Promise.all(Object.keys(ICONS).map(async k=>{icImgs[k]=await loadImg(ICONS[k])}));const STY=styleList();
   const OY=24,D=0,DY=0,FLAT=true;
   const spines=document.createElement('canvas');spines.width=W;spines.height=sh+OY+30;const s2=spines.getContext('2d');s2.translate(0,OY);
   const rgb=c=>{const m=(c||'').match(/\d+/g);return m?m.slice(0,3).map(Number):[43,43,43]};
@@ -1034,7 +1035,7 @@ async function makePoster(){const W=1080,H=1560,c=document.createElement('canvas
     s2.fillStyle='rgba(255,255,255,.55)';s2.fillRect(X+2+D*.5,DY*.5-0.6,sw-2,1.2);}
     // front
     s2.save();rr(s2,X,0,sw,sh,5);s2.clip();s2.fillStyle=col.bg;s2.fillRect(X,0,sw,sh);
-    const fo=(imgs[i]&&!it.diy)?(cf[it.art]||focusOf(imgs[i])):null;let FG=col.fg;
+    const fo=(imgs[i]&&!it.diy)?(it.coverRef?focusOf(imgs[i]):(cf[it.art]||focusOf(imgs[i]))):null;let FG=col.fg;
     if(fo){const im=imgs[i],iw=im.naturalWidth,ih=im.naturalHeight,srcW=iw*(sw/sh)*(ih/iw)*(iw/ih);const sW=Math.min(iw,ih*sw/sh);let sx=fo.fx*iw-sW/2;sx=Math.max(0,Math.min(iw-sW,sx));s2.drawImage(im,sx,0,sW,ih,X,0,sw,sh);
       const lt=(fo.lumT!=null?fo.lumT:fo.lum)>145;FG=lt?'#111111':'#FFFFFF';const sg=s2.createLinearGradient(X,0,X+sw,0);const a1=lt?'rgba(255,255,255,.18)':'rgba(0,0,0,.22)',a2=lt?'rgba(255,255,255,.08)':'rgba(0,0,0,.08)';sg.addColorStop(0,a1);sg.addColorStop(.5,a2);sg.addColorStop(1,a1);s2.fillStyle=sg;s2.fillRect(X,0,sw,sh)}
     let gv=s2.createLinearGradient(0,0,0,sh);gv.addColorStop(0,'rgba(255,255,255,.12)');gv.addColorStop(.5,'rgba(255,255,255,0)');gv.addColorStop(1,'rgba(0,0,0,.16)');s2.fillStyle=gv;s2.fillRect(X,0,sw,sh);
@@ -1333,8 +1334,55 @@ function credit(parent,it){
  const m=it.meta;if(!m?.release)return;
  const link=document.createElement('a');link.href=m.source||(m.provider==='MusicBrainz'?'https://musicbrainz.org/release/'+encodeURIComponent(m.release):'https://www.discogs.com/release/'+Number(m.release));link.target='_blank';link.rel='noopener';link.textContent=m.provider==='MusicBrainz'?'MusicBrainz · 真实发行资料':'Data provided by Discogs.';parent.append(' ',link)
 }
-function fillDetails(it){const d=$('details');d.textContent=[describe(it),it.diy?'':digitalCover(it)?'高清专辑原图 · 私人参考，公开许可未核':'设计封面'].filter(Boolean).join(' · ');credit(d,it);if(digitalCover(it)&&!it.diy){const a=document.createElement('a');a.href=digitalCover(it).source;a.target='_blank';a.rel='noopener';a.textContent='数字封面来源';d.append(' · ',a)}}
+function fillDetails(it){const d=$('details');d.textContent=[describe(it),it.diy?'':it.coverRef?'原版封面参考 · CAA，版权归权利人，未确认再分发许可':'设计封面'].filter(Boolean).join(' · ');credit(d,it);if(it.coverRef&&!it.diy){const a=document.createElement('a');a.href=it.coverRef.source;a.target='_blank';a.rel='noopener';a.textContent='数字封面来源';d.append(' · ',a)}}
 const DIGITAL_COVERS={};
+
+const COVER_IDS={"drake|nothing was the same":"1f510573-a6f2-40ba-9b60-c9538e50efaa","dave|psychodrama":"630ffe0a-8678-41aa-a044-2123d97cc3e0","tems|born in the wild":"793f7f24-2c69-4bb7-87e4-9b5c6f535535","sza|sos":"a38f8a03-faf9-4f09-849e-e6596c16ae5c","frank ocean|channel orange":"a942130d-bf15-4a5b-9903-a2bd69792e0a","kendrick lamar|damn.":"2a74f401-f412-4fec-b059-c287d69801e2","kendrick lamar|good kid, m.a.a.d city":"ce66bd3d-bba5-47cb-80fa-a635942f1e8f","kanye west|808s & heartbreak":"2e817d2f-34a3-3e6a-97e9-376453421fea","ariana grande|sweetener":"684576b2-3200-4089-9205-760c893fcbae","post malone|hollywood’s bleeding":"a469e741-04b1-415f-a36f-d55b60f30067","mula sakee|永玄大典":"59d397ae-e907-495e-921f-0a74e5b9fb06"};
+const coverPromises=new Map();let mbNext=0,mbQueue=Promise.resolve(),coverLoads=0,coverWait=[],pendingCoverItems=new Set(),coverTimer=0;
+const albumNorm=t=>cfld(String(t||'').replace(/\s*[-–]\s*(Single|EP)\s*$/i,'').replace(/\s*\(THE OMNI ORACLE\)\s*$/i,''));
+function refKey(it){return cfld(it.a)+'|'+albumNorm(it.n)}
+function mappedRelease(it){
+ const direct=COVER_IDS[(it.a+'|'+it.n).toLowerCase()]; if(direct)return direct;
+ const norm=albumNorm(it.n);for(const [key,id] of Object.entries(COVER_IDS)){const sep=key.indexOf('|'),a=key.slice(0,sep),n=key.slice(sep+1);if(albumNorm(n)===norm&&hasArtist(it,cfld(a)))return id}
+ if(it.meta?.provider==='MusicBrainz'&&/^[a-f0-9-]{36}$/i.test(it.meta.release))return it.meta.release;
+ return null
+}
+function queueMB(it){
+ const run=async()=>{let wait=Math.max(0,mbNext-Date.now());if(wait)await new Promise(r=>setTimeout(r,wait));mbNext=Date.now()+1200;
+ const ac=new AbortController(),timer=setTimeout(()=>ac.abort(),3500);
+ try{const u=new URL('https://musicbrainz.org/ws/2/release/'); const clean=x=>String(x||'').replace(/["\\]/g,' ').slice(0,130);u.searchParams.set('query','release:"'+clean(String(it.n).replace(/\s*[-–]\s*(Single|EP)\s*$/i,''))+'" AND artist:"'+clean(it.a)+'"');u.searchParams.set('fmt','json');u.searchParams.set('limit','8');
+ const res=await fetch(u,{signal:ac.signal});if(!res.ok)return null;const j=await res.json();
+ const rows=(j.releases||[]).filter(r=>albumNorm(r.title)===albumNorm(it.n)&&(r['artist-credit']||[]).some(a=>cfld(a.name||a.artist?.name)===cfld(it.a)||hasArtist(it,cfld(a.name||a.artist?.name)))&&(!r.status||r.status==='Official'));
+ rows.sort((a,b)=>(b.media?.some(m=>m.format==='Digital Media')?1:0)-(a.media?.some(m=>m.format==='Digital Media')?1:0));return rows[0]?.id||null
+ }catch{return null}finally{clearTimeout(timer)}};
+ const p=mbQueue.then(run,run);mbQueue=p.then(()=>null,()=>null);return p
+}
+async function imageSlot(fn){if(coverLoads>=4)await new Promise(r=>coverWait.push(r));coverLoads++;try{return await fn()}finally{coverLoads--;coverWait.shift()?.()}}
+function probeCover(url){return new Promise(resolve=>{let settled=false;const im=new Image();im.decoding='async';im.referrerPolicy='no-referrer';const done=v=>{if(settled)return;settled=true;clearTimeout(t);im.onload=im.onerror=null;resolve(v)};const t=setTimeout(()=>done(null),9000);im.onload=()=>done(im.naturalWidth>=250&&im.naturalHeight>=250?im:null);im.onerror=()=>done(null);im.src=url})}
+function resolveCover(it,allowSearch=true){
+ const known=mappedRelease(it),k=known?'release:'+known:'album:'+refKey(it);
+ if(!known&&!allowSearch)return Promise.resolve(null);
+ if(coverPromises.has(k))return coverPromises.get(k);
+ const p=(async()=>{const id=known||await queueMB(it);if(!id)return null;return imageSlot(async()=>{for(const size of (id===COVER_IDS["drake|nothing was the same"]?[1200,500,250]:[500,1200,250])){const url='https://coverartarchive.org/release/'+id+'/front-'+size,im=await probeCover(url);if(im)return {art:url,source:'https://musicbrainz.org/release/'+id+'/cover-art',img:im,mbid:id,size:im.naturalWidth}}return null})})();
+ coverPromises.set(k,p);p.then(v=>{if(!v)setTimeout(()=>{if(coverPromises.get(k)===p)coverPromises.delete(k)},30000)});return p
+}
+function applyCoverToItem(it,c){
+ if(!c||it.diy||!S.items.includes(it)||it.coverRef?.mbid===c.mbid)return;
+ it.pendingCover=c;pendingCoverItems.add(it);scheduleCovers()
+}
+function scheduleCovers(){if(coverTimer)return;coverTimer=setTimeout(()=>{coverTimer=0;if(flowDown||flowRAF){scheduleCovers();return}
+ for(const it of pendingCoverItems){pendingCoverItems.delete(it);const c=it.pendingCover;if(!S.items.includes(it)||!c||it.diy)continue;
+ it.designArt=it.designArt||it.art;it.coverRef=c;it.art=c.art;delete it.pendingCover;
+ const i=S.items.indexOf(it),card=flowNodes[i],sp=$('shelf').querySelectorAll('.slot')[i]?.querySelector('.cover img');
+ if(sp){sp.src=c.art;sp.alt='原版专辑封面参考'}
+ if(card?._plateParts){flowComposePlate(card,c.img)}else if(card){const front=card.querySelector('.flow-front');if(front){front.src=c.art;front.onload=()=>{flowArtColor(front,it);flowQueuePrint()}}}
+ if(openIdx===i){const readerImg=document.querySelector('#reader .cov img');if(readerImg)readerImg.src=c.art;fillDetails(it)}
+ const line=$('credit').children[i];if(line){const a=document.createElement('a');a.href=c.source;a.rel='noopener';a.target='_blank';a.textContent=' · 原版封面来源（CAA）';line.append(a)}
+ }
+ flowQueuePrint()
+ },80)}
+function hydrateItem(it){if(!it.diy){if(it.coverRef){const c=it.coverRef;it.coverRef=null;applyCoverToItem(it,c)}else resolveCover(it,true).then(c=>applyCoverToItem(it,c)).catch(()=>{})}}
+
 function digitalCover(it){return DIGITAL_COVERS[(it.a+"|"+it.n).toLowerCase()]}
 function frontArt(it){return it.diy?it.art:(digitalCover(it)?.art||it.art)}
 const flowEl=$('flow'),flowToggle=$('view-toggle');
@@ -1381,9 +1429,9 @@ function flowPrintEngraving(card){
  for(const rect of barcode.querySelectorAll('rect'))ctx.fillRect(bx+padX,by+padY+Number(rect.getAttribute('y'))*(bh-padY*2)/100,Math.max(.1,bw-padX*2),Math.max(.16,Number(rect.getAttribute('height'))*(bh-padY*2)/100));
  engr.querySelector('.flow-engr-print')?.remove();engr.append(canvas);engr.classList.add('print-ready');engr._printKey=key;flowComposePlate(card);
 }
-function flowComposePlate(card){
+function flowComposePlate(card,newFront){
  if(flowDown||flowRAF)return;
- const box=card.querySelector('.flow-box'),engr=card.querySelector('.flow-engr-print'),front=card.querySelector('.flow-front'),shell=card.querySelector('.flow-shell'),lid=card.querySelector('.flow-lid');
+ const box=card.querySelector('.flow-box'),parts=card._plateParts||{},engr=card.querySelector('.flow-engr-print')||parts.engr,front=newFront||card.querySelector('.flow-front')||parts.front,shell=card.querySelector('.flow-shell')||parts.shell,lid=card.querySelector('.flow-lid')||parts.lid;
  if(!engr||![front,shell,lid].every(im=>im&&im.complete&&im.naturalWidth))return;
  const W=1200,H=1060,G=25,R=371,face=document.createElement('canvas');face.width=W;face.height=H;const ctx=face.getContext('2d');if(!ctx)return;
  const g=ctx.createLinearGradient(0,0,W,0);g.addColorStop(0,'#17191fbb');g.addColorStop(.132,'#17191f88');g.addColorStop(.155,'#17191f00');g.addColorStop(1,'#17191f00');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
@@ -1392,7 +1440,7 @@ function flowComposePlate(card){
  ctx.globalAlpha=.9;ctx.drawImage(lid,0,0,W,H);ctx.globalAlpha=1;ctx.drawImage(engr,W*.031,H*.14,W*.066,H*.73);
  const out=document.createElement('canvas');out.className='flow-plate';out.width=W;out.height=H+G+R;out.setAttribute('aria-hidden','true');const o=out.getContext('2d');o.drawImage(face,0,0);
  const ref=document.createElement('canvas');ref.width=W;ref.height=R;const r=ref.getContext('2d');r.translate(0,H);r.scale(1,-1);r.drawImage(face,0,0);r.setTransform(1,0,0,1,0,0);r.globalCompositeOperation='destination-in';const fade=r.createLinearGradient(0,0,0,R);fade.addColorStop(0,'rgba(0,0,0,.18)');fade.addColorStop(1,'rgba(0,0,0,0)');r.fillStyle=fade;r.fillRect(0,0,W,R);o.drawImage(ref,0,H+G);
- box.replaceChildren(out);box.classList.add('plate-only');face.width=face.height=ref.width=ref.height=0;
+ card._plateParts={engr,front,shell,lid};box.replaceChildren(out);box.classList.add('plate-only');face.width=face.height=ref.width=ref.height=0;
 }
 function flowQueuePrint(){
  if(!flowPrintFontsReady||flowPrintTimer||flowDown||flowRAF)return;
@@ -1549,7 +1597,7 @@ function paintAll(){
   node.title=describe(it);
   paintSpine(node,it);
 
-  const line=document.createElement('div');line.textContent=[it.s,describe(it),it.meta?.release?'设计封面':''].filter(Boolean).join(' · ');credit(line,it);box.append(line);
+  const line=document.createElement('div');line.textContent=[it.s,describe(it),it.coverRef?'原版封面参考 · CAA（版权归权利人，不含再分发许可）':'设计封面'].filter(Boolean).join(' · ');credit(line,it);if(it.coverRef){const a=document.createElement('a');a.href=it.coverRef.source;a.target='_blank';a.rel='noopener';a.textContent=' · 封面来源';line.append(a)}box.append(line);
   if(openIdx===i)fillDetails(it);
  });flowRefresh()
 }
@@ -1587,7 +1635,7 @@ if(location.pathname==='/chouka/'){
  const item=artPool[Math.floor(Math.random()*artPool.length)];
  S.items=[{...item,k:'demo',diy:true}];
 }
-render();
+render();S.items.forEach(hydrateItem);
 if(location.pathname==='/chouka/')requestAnimationFrame(()=>openCD(0));
 })();
 </script></body></html>
