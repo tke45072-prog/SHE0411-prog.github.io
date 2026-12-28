@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>小猫吃奶酪</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;background:linear-gradient(180deg,#bfe6f7 0%,#e8f7ff 45%,#fff6e0 100%);min-height:100dvh;overflow:hidden;color:#5b4636;user-select:none}
+#app{position:relative;max-width:430px;margin:0 auto;height:100dvh;overflow:hidden}
+.cloud{position:absolute;background:#fff;border-radius:999px;opacity:.9;filter:blur(.4px)}
+.cloud:before,.cloud:after{content:"";position:absolute;background:#fff;border-radius:50%}
+.c1{width:110px;height:34px;top:90px;left:24px}.c1:before{width:52px;height:52px;top:-26px;left:16px}.c1:after{width:38px;height:38px;top:-18px;right:14px}
+.c2{width:84px;height:26px;top:150px;right:30px}.c2:before{width:40px;height:40px;top:-20px;left:12px}.c2:after{width:30px;height:30px;top:-14px;right:10px}
+header{position:absolute;top:calc(14px + env(safe-area-inset-top));left:0;right:0;text-align:center;z-index:5}
+h1{margin:0;font-size:30px;letter-spacing:2px;color:#6b4a2f;text-shadow:0 2px 0 #fff}
+.sub{margin-top:4px;font-size:13px;color:#8a6a4d}
+#hud{position:absolute;top:calc(84px + env(safe-area-inset-top));left:16px;right:16px;display:flex;justify-content:space-between;z-index:5;font-size:13px}
+.pill{background:rgba(255,255,255,.82);border:2px solid #ffd98a;border-radius:999px;padding:6px 12px;font-weight:700}
+#stage{position:absolute;inset:0}
+#cheesePile{position:absolute;left:50%;bottom:31%;transform:translateX(-50%);width:250px;height:250px}
+.cheese{position:absolute;width:64px;height:52px;transition:transform .45s cubic-bezier(.2,1.6,.4,1),opacity .35s}
+.cheese svg{width:100%;height:100%;overflow:visible;filter:drop-shadow(0 3px 2px rgba(120,80,20,.25))}
+.cheese.eaten{opacity:0;transform:translateY(-46px) scale(.4) rotate(24deg)!important}
+.cheese.shake{animation:shake .4s}
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-4px) rotate(-3deg)}75%{transform:translateX(4px) rotate(3deg)}}
+#plate{position:absolute;left:50%;bottom:29.5%;transform:translateX(-50%);width:290px;height:44px;background:radial-gradient(ellipse at center,#fff 55%,#dbe9f2 78%,#b9cfdf 100%);border-radius:50%;box-shadow:0 10px 18px rgba(90,120,150,.25)}
+#cat{position:absolute;left:50%;bottom:7%;transform:translateX(-50%);width:190px;z-index:4;transition:transform .38s cubic-bezier(.2,1.4,.4,1)}
+#cat.pounce{transform:translateX(-50%) translateY(-120px) scale(1.06) rotate(-2deg)}
+#cat svg{width:100%;overflow:visible;filter:drop-shadow(0 8px 8px rgba(90,60,30,.2))}
+#target{position:absolute;left:50%;width:64px;height:64px;margin-left:-32px;z-index:6;pointer-events:none}
+#target .ring{position:absolute;inset:0;border:4px solid #ff5a5a;border-radius:50%;box-shadow:0 0 0 3px rgba(255,255,255,.85),0 4px 10px rgba(0,0,0,.15)}
+#target .dot{position:absolute;left:50%;top:50%;width:10px;height:10px;margin:-5px;background:#ff5a5a;border-radius:50%}
+#target:before,#target:after{content:"";position:absolute;background:#ff5a5a}
+#target:before{left:50%;top:-12px;width:4px;height:16px;margin-left:-2px}
+#target:after{left:50%;bottom:-12px;width:4px;height:16px;margin-left:-2px}
+#centerMark{position:absolute;left:50%;width:14px;height:14px;margin-left:-7px;border:3px solid rgba(255,255,255,.95);border-radius:50%;box-shadow:0 0 0 2px rgba(255,170,0,.8);z-index:3}
+#tapHint{position:absolute;left:0;right:0;bottom:calc(18px + env(safe-area-inset-bottom));text-align:center;font-size:15px;font-weight:700;color:#7a5a38;z-index:5;animation:pulse 1.2s infinite}
+@keyframes pulse{50%{opacity:.45}}
+#result{position:absolute;inset:0;display:none;align-items:center;justify-content:center;background:rgba(70,50,30,.28);backdrop-filter:blur(3px);z-index:10}
+#result.show{display:flex}
+.card{background:#fffdf6;border:3px solid #ffd98a;border-radius:26px;padding:26px 30px;text-align:center;box-shadow:0 18px 40px rgba(90,60,20,.3);width:min(320px,86vw);animation:pop .35s cubic-bezier(.2,1.6,.4,1)}
+@keyframes pop{from{transform:scale(.8);opacity:0}}
+.card .big{font-size:44px;font-weight:900;color:#f59e0b;line-height:1.1}
+.card .line{margin:8px 0;font-size:15px}
+.card button{margin-top:14px;border:0;background:linear-gradient(180deg,#ffb340,#ff8a00);color:#fff;font-size:18px;font-weight:800;padding:13px 34px;border-radius:999px;box-shadow:0 6px 0 #d96f00;cursor:pointer}
+.card button:active{transform:translateY(4px);box-shadow:0 2px 0 #d96f00}
+.float{position:absolute;font-weight:900;color:#f59e0b;text-shadow:0 2px 0 #fff;z-index:7;animation:rise 1s forwards;pointer-events:none}
+@keyframes rise{to{transform:translateY(-70px);opacity:0}}
+</style></head>
+<body><div id="app">
+<div class="cloud c1"></div><div class="cloud c2"></div>
+<header><h1>🧀 小猫吃奶酪</h1><div class="sub">靶心对准奶酪堆中心时，点击屏幕让小猫扑上去吃！</div></header>
+<div id="hud"><div class="pill">🧀 共 <span id="total">32</span> 块</div><div class="pill">🏆 最高纪录 <span id="best">0</span> 块</div></div>
+<div id="stage">
+  <div id="plate"></div>
+  <div id="cheesePile"></div>
+  <div id="centerMark"></div>
+  <div id="target"><div class="ring"></div><div class="dot"></div></div>
+  <div id="cat"></div>
+</div>
+<div id="tapHint">👆 点任意位置 · 扑！</div>
+<div id="result"><div class="card">
+  <div style="font-size:40px">🐱🧀</div>
+  <div class="big" id="rCount">吃掉 0 块</div>
+  <div class="line" id="rAngle"></div>
+  <div class="line" id="rBest"></div>
+  <button id="again">再吃一次</button>
+</div></div>
+</div>
+<script>
+const $=id=>document.getElementById(id);
+const pile=$('cheesePile'),target=$('target'),cat=$('cat'),centerMark=$('centerMark');
+const TOTAL=32;
+let best=+(localStorage.getItem('catCheeseBest')||0);
+$('best').textContent=best;$('total').textContent=TOTAL;
+
+// 猫 SVG
+cat.innerHTML=`<svg viewBox="0 0 200 170">
+<path d="M38 62 L30 18 L72 40 Z" fill="#f4a259"/><path d="M162 62 L170 18 L128 40 Z" fill="#f4a259"/>
+<path d="M44 56 L39 30 L64 44 Z" fill="#ffc9c9"/><path d="M156 56 L161 30 L136 44 Z" fill="#ffc9c9"/>
+<ellipse cx="100" cy="96" rx="72" ry="62" fill="#f7b267"/>
+<ellipse cx="100" cy="118" rx="42" ry="34" fill="#ffe8cf"/>
+<path d="M62 48 q6 10 0 20 M100 40 q0 12 0 20 M138 48 q-6 10 0 20" stroke="#d97f36" stroke-width="6" fill="none" stroke-linecap="round"/>
+<circle cx="72" cy="92" r="7" fill="#3a2a1c"/><circle cx="128" cy="92" r="7" fill="#3a2a1c"/>
+<circle cx="74.5" cy="89.5" r="2.4" fill="#fff"/><circle cx="130.5" cy="89.5" r="2.4" fill="#fff"/>
+<path d="M94 108 h12 l-6 7 z" fill="#e56b7f"/>
+<path d="M100 115 q0 8 -10 8 M100 115 q0 8 10 8" stroke="#8a5a33" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+<ellipse cx="52" cy="112" rx="11" ry="7" fill="#ffb3b3" opacity=".8"/><ellipse cx="148" cy="112" rx="11" ry="7" fill="#ffb3b3" opacity=".8"/>
+<path d="M14 100 h34 M18 116 l32 -6 M186 100 h-34 M182 116 l-32 -6" stroke="#c98d54" stroke-width="3" stroke-linecap="round"/>
+<ellipse cx="58" cy="154" rx="20" ry="11" fill="#f7b267"/><ellipse cx="142" cy="154" rx="20" ry="11" fill="#f7b267"/>
+</svg>`;
+
+// 奶酪堆：金字塔排布
+const cheeseSVG=`<svg viewBox="0 0 64 52">
+<path d="M4 44 L60 44 L32 8 Z" fill="#ffcf4d" stroke="#e8a317" stroke-width="3" stroke-linejoin="round"/>
+<circle cx="32" cy="34" r="6" fill="#f0a81e"/><circle cx="20" cy="41" r="4" fill="#f0a81e"/><circle cx="45" cy="40" r="4.5" fill="#f0a81e"/><circle cx="33" cy="22" r="3.4" fill="#f0a81e"/>
+</svg>`;
+let cheeses=[];
+function buildPile(){
+  pile.innerHTML='';cheeses=[];
+  const rows=[8,7,6,5,4,2];let idx=0;
+  rows.forEach((n,r)=>{
+    for(let i=0;i<n;i++){
+      const d=document.createElement('div');d.className='cheese';d.innerHTML=cheeseSVG;
+      const x=125+(i-(n-1)/2)*34+(Math.random()*8-4);
+      const y=196-r*34+(Math.random()*6-3);
+      d.style.left=(x-32)+'px';d.style.top=(y-26)+'px';
+      d.style.transform=`rotate(${(Math.random()*16-8).toFixed(1)}deg)`;
+      d.style.zIndex=10-r;
+      pile.appendChild(d);cheeses.push({el:d,x,y,row:r});
+      idx++;
+    }
+  });
+}
+buildPile();
+
+// 靶心上下移动
+let playing=true,t0=performance.now(),targetY=0,centerY=0;
+function layout(){
+  const pileRect=pile.getBoundingClientRect(),appRect=$('app').getBoundingClientRect();
+  centerY=pileRect.top-appRect.top+118;
+  centerMark.style.top=(centerY-7)+'px';
+}
+layout();addEventListener('resize',layout);
+function loop(now){
+  if(playing){
+    const t=(now-t0)/1000;
+    const amp=190;
+    targetY=centerY+Math.sin(t*2.6)*amp;
+    target.style.top=(targetY-32)+'px';
+  }
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+
+function floatText(txt,x,y,size){
+  const f=document.createElement('div');f.className='float';f.textContent=txt;
+  f.style.left=x+'px';f.style.top=y+'px';f.style.fontSize=(size||22)+'px';
+  $('app').appendChild(f);setTimeout(()=>f.remove(),1000);
+}
+
+function pounce(){
+  if(!playing)return;playing=false;
+  $('tapHint').style.display='none';
+  const dy=targetY-centerY;                 // 像素偏差
+  const angle=Math.round(Math.abs(dy)/190*45); // 换算角度 0-45°
+  const ratio=Math.max(0,1-Math.abs(dy)/200);  // 命中率
+  const eaten=Math.round(TOTAL*Math.pow(ratio,1.35));
+  cat.classList.add('pounce');
+  // 按离中心距离排序，吃掉最近的 eaten 块
+  const sorted=[...cheeses].sort((a,b)=>{
+    const da=Math.hypot(a.x-125,a.y-118),db=Math.hypot(b.x-125,b.y-118);return da-db;
+  });
+  setTimeout(()=>{
+    sorted.forEach((c,i)=>{
+      if(i<eaten)setTimeout(()=>{c.el.classList.add('eaten');
+        if(i%6===0)floatText('😋',innerWidth/2-60+Math.random()*120,centerY-40,24);
+      },i*45);
+      else c.el.classList.add('shake');
+    });
+    floatText(eaten>=28?'太准了！！':eaten>=18?'好吃！':eaten>=8?'还不错':'扑空啦…',innerWidth/2-50,centerY-110,30);
+  },360);
+  setTimeout(()=>{
+    cat.classList.remove('pounce');
+    if(eaten>best){best=eaten;localStorage.setItem('catCheeseBest',best);$('best').textContent=best;}
+    $('rCount').textContent='吃掉 '+eaten+' 块';
+    $('rAngle').textContent='偏了 '+angle+'°'+(angle===0?' · 正中靶心！🎯':'');
+    $('rBest').textContent='最高纪录 '+best+' 块';
+    $('result').classList.add('show');
+  },360+eaten*45+700);
+}
+$('app').addEventListener('pointerdown',e=>{
+  if(e.target.id==='again')return;
+  pounce();
+});
+$('again').addEventListener('click',e=>{
+  e.stopPropagation();
+  $('result').classList.remove('show');
+  buildPile();layout();
+  $('tapHint').style.display='block';
+  playing=true;t0=performance.now();
+});
+</script></body></html>
